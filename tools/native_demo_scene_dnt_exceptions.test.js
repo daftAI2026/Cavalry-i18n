@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * [INPUT]: 依赖原生语言pack选择器与官方100条demo leaf身份摘要；译文仅用合成样例
+ * [INPUT]: 依赖原生语言pack选择器与官方100条demo leaf身份摘要；另核2.8.2显示例外与三语绑定
  * [OUTPUT]: 验证DNT显示例外的默认关闭、精确三语审批、身份漂移和越界拒绝
  * [POS]: tools的离线构建合同；不批准真实译文，不构建资源包或启动Cavalry
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -100,7 +100,7 @@ test('unapproved, incomplete, and vendor-correction-shaped approvals fail closed
   assert.throws(() => api().validateDemoSceneDntDisplayApprovals(entries, [vendorCorrection], [KEY]), /three-locale/i);
 });
 
-test('audio orphan, JavaScript category, non-demo DNT, and unknown keys are not selectable', () => {
+test('JavaScript category, unapproved DNT and unknown keys are not selectable', () => {
   const source = [
     { type: 'strings', value: {
       [KEY]: leaf(SOURCE),
@@ -110,7 +110,7 @@ test('audio orphan, JavaScript category, non-demo DNT, and unknown keys are not 
     } },
   ];
   const entries = api().collectNativeCatalog(CATALOG, source, pair().japanese).entries;
-  for (const rejected of ['demoScene.audio.audioSolver', 'demoScene.javascript', 'otherIdentity.keep', 'unknown.demo.leaf']) {
+  for (const rejected of ['demoScene.javascript', 'otherIdentity.keep', 'unknown.demo.leaf']) {
     assert.throws(() => api().indexDemoSceneDntDisplayExceptions(entries, [rejected]), /unapproved or stale/i, rejected);
   }
 });
@@ -130,4 +130,23 @@ test('source, catalog, notes, DNT, and vendor identity drift invalidate the exce
   }
   assert.throws(() => api().indexDemoSceneDntDisplayExceptions([row()], [KEY, KEY]), /duplicate/i);
   assert.throws(() => api().indexDemoSceneDntDisplayExceptions([row()], KEY), /array/i);
+});
+
+test('2.8.2 approved labels override only exact display leaves with all three translations', () => {
+  const { displayExceptions } = require('../languages/native/display_2_8_2');
+  assert.equal(displayExceptions.size, 13);
+  assert.equal(Object.keys(OFFICIAL_DEMO_SCENE_DNT_IDENTITIES).length, 100);
+  for (const [key, approval] of displayExceptions) {
+    const { translations, ...source } = approval;
+    for (const language of ['zh-Hans','zh-Hant','ja_JP']) {
+      const reviews = [{ key, source: source.source, ...translations[language] }];
+      assert.equal(api().resolveTranslations([source], language, reviews).rows[0].text, source.source);
+      const translated = api().resolveTranslations([source], language, reviews, [], [approval]);
+      assert.equal(translated.rows[0].text, translations[language].text);
+    }
+    assert.throws(() => api().indexDemoSceneDntDisplayExceptions([{...source, notes:['changed']}], [key]), /stale/);
+    const wrong = structuredClone(approval);
+    wrong.translations.ja_JP.text += '!';
+    assert.throws(() => api().validateDemoSceneDntDisplayApprovals([source], [wrong], [key]), /three-locale/);
+  }
 });

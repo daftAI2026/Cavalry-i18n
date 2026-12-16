@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖编译期资源manifest、共享catalog冻结目标与平台宿主facade；Windows资源按实际盘符根验证reparse。
- * [OUTPUT]: 按preview/production-2.8模式验证当前2.8.1资源；固定目标及补充计数在编译期绑定。
+ * [OUTPUT]: 按preview/production-2.8模式验证当前2.8.2资源；固定目标及补充计数在编译期绑定。
  * [POS]: commands的资源边界；不写App、profile或状态。
  * manifest自报digest不作审批；preview与production分别绑定kind；production拒绝不完整pack；target摘要供baseline source复用。
  * status逐字绑定manifest，只核三份regular文件和长度，不读payload。
@@ -22,7 +22,7 @@ const TARGET_BYTES: &[u8] = include_bytes!("../../../tools/cavalry_native_target
 const COMPILED_MANIFEST: &[u8] =
     include_bytes!(concat!(env!("OUT_DIR"), "/native_resource_manifest.json"));
 const COMPILED_BUILD_MODE: &str = include_str!(concat!(env!("OUT_DIR"), "/native_build_mode.txt"));
-pub(crate) const NATIVE_VERSION: &str = "2.8.1";
+pub(crate) const NATIVE_VERSION: &str = "2.8.2";
 pub(crate) const PLUGIN_CAPTION_SUPPLEMENT_KEYS: usize = 1;
 pub(crate) const BACKGROUND_RENDERING_GAP_KEYS: usize = 1;
 const LANGUAGES: [&str; 3] = ["zh-Hans", "zh-Hant", "ja_JP"];
@@ -147,13 +147,13 @@ fn target() -> Result<Target, String> {
         || target.cavalry_version != NATIVE_VERSION
         || target.bundle_id != "com.scenegroup.cavalry"
         || target.executable != "Contents/MacOS/Cavalry"
-        || target.native_keys != 10468
+        || target.native_keys != 10485
         || target.supplemental_keys != 373
         || target.source_files.len() != 1
         || target.source_files[0].path != "Definitions/nodeDefinitions.json"
         || target.source_files[0].sha256
-            != "d3acdbcc8da60354d57674cc3ae0025409f06e66758646114f808a43c29321af"
-        || target.vendor_japanese_keys != 390
+            != "f9418d0e0f5b5e7925d00287297aa4aa06e3c3dc6c9af9760284b205aaa3881d"
+        || target.vendor_japanese_keys != 389
         || target.catalogs.len() != 17
         || paths
             != [

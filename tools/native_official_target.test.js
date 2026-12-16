@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖当前2.8.1官方target bytes及其完整SHA-256 source lock。
+ * [INPUT]: 依赖当前2.8.2官方target bytes及其完整SHA-256 source lock。
  * [OUTPUT]: 证明默认target精确绑定当前官方源、运行时、架构计数和schema source。
  * [POS]: native source/provenance合同；不保留并行2.8.0生产target。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -16,12 +16,12 @@ const TARGET_PATH = path.join(__dirname, 'cavalry_native_target.json');
 const targetBytes = fs.readFileSync(TARGET_PATH);
 const canonicalBytes = target => Buffer.from(`${JSON.stringify(target, null, 2)}\n`);
 
-test('the default official target is the exact Cavalry 2.8.1 production lock', () => {
+test('the default official target is the exact Cavalry 2.8.2 production lock', () => {
   const { target, targetSha256 } = assertOfficialTarget(targetBytes);
-  assert.equal(target.cavalryVersion, '2.8.1');
-  assert.equal(target.nativeKeys, 10468);
+  assert.equal(target.cavalryVersion, '2.8.2');
+  assert.equal(target.nativeKeys, 10485);
   assert.equal(target.catalogs.length, 17);
-  assert.equal(target.vendorJapaneseKeys, 390);
+  assert.equal(target.vendorJapaneseKeys, 389);
   assert.equal(targetSha256, OFFICIAL_TARGET_SHA256);
   assert.equal(CURRENT_FIELDS.at(-1), 'sourceFiles');
 });

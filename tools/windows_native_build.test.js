@@ -24,7 +24,7 @@ const IDENTITY = {
   kind: 'WindowsCMakeToolchainIdentity',
   platform: 'windows-x86_64',
   architecture: 'x86_64',
-  version: '4.4.3',
+  version: '4.5.1',
   executable: 'C:/pinned/cmake.exe',
   ctest: 'C:/pinned/ctest.exe',
 };

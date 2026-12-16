@@ -1,5 +1,5 @@
-#if defined(CAVALRY_NATIVE_TARGET_281)
-#include "abi_2_8_1/title_format_abi_contract.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include "abi_2_8_2/title_format_abi_contract.h"
 #else
 /**
  * [INPUT]: 依赖Cavalry 2.8 arm64 Extension/fmt10调用与libc++源对象证据。
@@ -176,4 +176,4 @@ static_assert(kLibCppShortLengthOffset + 1 == kLibCppStringObjectBytes);
 }  // namespace contract
 }  // namespace native_title_format_abi
 
-#endif  // CAVALRY_NATIVE_TARGET_281
+#endif  // CAVALRY_NATIVE_TARGET_282

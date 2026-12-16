@@ -1,7 +1,7 @@
 {
   "name": "cavalry-i18n",
   "private": true,
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Tauri desktop language patcher for Cavalry-i18n",
   "scripts": {
     "check:ui-coverage": "node tools/check_runtime_ui_coverage.js --inventory \"$SESSION_DIR/runtime/${LANGUAGE:-zh-Hans}-merged-inventory.json\" --threshold 100 --extraction-inventory \"$SESSION_DIR/extraction-inventory.json\"",
@@ -72,20 +72,20 @@
     "test:ui:sdk": "node tools/ui-parity/run.js --contract sdk-default"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.12.4",
-    "@ui-sdk/core": "0.1.0-beta.5",
-    "@ui-sdk/web": "0.1.0-beta.5"
+    "@tauri-apps/api": "2.13.0",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/web": "0.1.0-beta.25"
   },
   "devDependencies": {
-    "@formatjs/icu-messageformat-parser": "3.5.22",
-    "@tauri-apps/cli": "2.12.4",
+    "@formatjs/icu-messageformat-parser": "3.5.23",
+    "@tauri-apps/cli": "2.13.1",
     "esbuild": "0.28.2",
-    "playwright": "1.60.0",
+    "playwright": "1.66.0",
     "pngjs": "7.0.0",
     "yaml": "2.9.1"
   },
   "engines": {
-    "node": ">=24.22.3 <25"
+    "node": ">=24.24.0 <25"
   },
-  "packageManager": "npm@12.2.2"
+  "packageManager": "npm@12.2.3"
 }

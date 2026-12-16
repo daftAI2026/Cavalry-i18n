@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖同目录已登记UI审批批次；2.8.1只选择独立source-bound delta并过滤已删除键。
+ * [INPUT]: 依赖同目录已登记UI审批批次；依次应用 2.8.1 和 2.8.2 源绑定增量，过滤移除的键并补译旧版显示项。
  * [OUTPUT]: 提供按Cavalry版本选择的显式原生UI审批列表；默认仍为2.8.0。
  * [POS]: languages/native 的审批装配边界；构建不依赖AGY/Grok或私库。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -38,14 +38,20 @@ const APPROVED_MODULES = Object.freeze([
   'schema_attribute_gap_a',
   'schema_attribute_gap_b', 'plugin_caption_supplement',
 ]);
+function applyDelta(base, { entries, removedEntries = [] }) {
+  const replaced = new Set([...entries, ...removedEntries].map(row => row.key));
+  return [...base.filter(row => !replaced.has(row.key)), ...entries];
+}
+
 function approvedEntries(cavalryVersion = '2.8.0') {
   const base = APPROVED_MODULES.flatMap(name => require(`./${name}.js`).entries);
   if (cavalryVersion === '2.8.0') return base;
-  if (cavalryVersion !== '2.8.1') throw new Error(`unsupported native approval target: ${cavalryVersion}`);
-
-  const { entries, removedEntries } = require('./release_2_8_1_delta');
-  const replacedKeys = new Set(entries.map(row => row.key));
-  const removedKeys = new Set(removedEntries.map(row => row.key));
-  return [...base.filter(row => !replacedKeys.has(row.key) && !removedKeys.has(row.key)), ...entries];
+  if (!['2.8.1', '2.8.2'].includes(cavalryVersion)) {
+    throw new Error(`unsupported native approval target: ${cavalryVersion}`);
+  }
+  const previous = applyDelta(base, require('./release_2_8_1_delta'));
+  if (cavalryVersion === '2.8.1') return previous;
+  const current = applyDelta(previous, require('./release_2_8_2_delta'));
+  return applyDelta(current, require('./display_2_8_2'));
 }
 module.exports = { APPROVED_MODULES, approvedEntries };

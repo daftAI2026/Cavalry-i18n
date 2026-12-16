@@ -2,6 +2,7 @@
  * [INPUT]: 依赖native baseline核心、source fixture和隔离Unix bundle。
  * [OUTPUT]: 汇总schema 1/2基线合同；提供NRT终结器的fixture捕获与全树验证入口。
  * [POS]: baseline测试地图；所有普通合同只使用临时目录，不证明vendor真实性。
+ * 按冻结的2.8.1目标生成历史记录，仅用于升级归档测试。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 use std::{
@@ -83,6 +84,22 @@ pub(crate) fn capture_fixture_baseline(app: &Path, state: &Path) -> String {
         .unwrap()
         .baseline_id()
         .to_string()
+}
+
+/// 重绑定临时fixture的目标与ID，不改写任何真实安装或备份。
+pub(crate) fn as_previous_target(f: &Fixture, id: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let target = include_bytes!("../../tools/fixtures/cavalry_native_target_2_8_1.json");
+    assert_eq!(format!("{:x}", Sha256::digest(target)), super::TARGET_281);
+    let dir = generation_path(f, id);
+    let file = dir.join(super::MANIFEST_NAME);
+    let mut manifest: super::BaselineManifest =
+        serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    manifest.target_sha256 = super::TARGET_281.into();
+    manifest.baseline_id = super::manifest_id(&manifest).unwrap();
+    fs::write(file, serde_json::to_vec(&manifest).unwrap()).unwrap();
+    fs::rename(dir, generation_path(f, &manifest.baseline_id)).unwrap();
+    manifest.baseline_id
 }
 
 /// 按旧schema 1槽集构造真实的九项固定槽fixture，不从schema 2 manifest降版。

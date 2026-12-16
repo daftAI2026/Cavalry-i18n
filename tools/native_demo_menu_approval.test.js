@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖批准模块、官方100项DNT身份表与原生资源producer的纯投影接口
- * [OUTPUT]: 锁定300个三语值、完整官方身份、精确DNT例外与production profile透传
+ * [OUTPUT]: 锁定300个三语值、完整官方身份、示例与其他显示项分组的精确DNT例外与production profile透传
  * [POS]: tools 的源绑定数据合同；合成官方catalog，不生成磁盘包或启动Cavalry
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -95,7 +95,7 @@ test('approved assembly totals 10753 unique keys while the default builder keeps
   }
 });
 
-test('asset-root production path opts in only through the approved demo module', () => {
+test('asset-root production explicitly selects approved demos and source-bound display labels', () => {
   const pairs = makeFixture(demoMenus.entries);
   const result = buildNativeResourceBundle(pairs, demoMenus.entries,
     undefined, [], demoMenus.DEMO_MENU_DNT_KEYS);
@@ -114,6 +114,6 @@ test('asset-root production path opts in only through the approved demo module',
 
   const producer = fs.readFileSync(path.join(__dirname, 'native_resource_bundle.js'), 'utf8');
   assert.match(producer,
-    /buildNativeResourceBundle\(pairs, approvedEntries\(target\.cavalryVersion\), undefined, supplements, DEMO_MENU_DNT_KEYS, profile\)/,
+    /buildNativeResourceBundle\(pairs, approvedEntries\(target\.cavalryVersion\), undefined, supplements,\s+\[\.\.\.DEMO_MENU_DNT_KEYS, \.\.\.displayExceptions\.keys\(\)\], profile\)/,
     'buildFromAssetRoot must use the narrowly approved producer');
 });

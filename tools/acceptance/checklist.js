@@ -3,6 +3,7 @@
  * [INPUT]: 依赖schema2 case、source inventory与人工填写的整轮表单。
  * [OUTPUT]: 生成、记账、检查与收口整轮表；提供scope迁移、父场景修订和路径包含判定。
  * [POS]: 离线验收入口；不执行产品，不替人工授予显示PASS。
+ * 仅带场景修订归档的历史表沿用旧版帮助审批。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 'use strict';
@@ -63,7 +64,7 @@ function check(out) {
   const expected = new Set(manifest.cases.map(c=>c.id));
   const seen = new Set(), errors = [], counts = {};
   errors.push(...verifySceneScope(out,manifest));
-  const current=buildCatalog();
+  const current=buildCatalog({legacyHelpScope:Boolean(manifest.sceneScopeAmendment)});
   const selected=current.cases.filter(c=>c.platform===manifest.platform || (manifest.platform!=='release' && c.platform==='shared'));
   const canonical=items=>JSON.stringify([...items].sort((a,b)=>a.id.localeCompare(b.id)));
   if (!['macos','windows','release'].includes(manifest.platform) || canonical(selected)!==canonical(manifest.cases)) errors.push('目标目录或平台范围已变更，先对账，不得删项收口');

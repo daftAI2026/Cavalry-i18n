@@ -1,7 +1,7 @@
 /*
  * [INPUT]: Windows节点header适配器、合成MSVC对象与三语完整/省略文字，不依赖Cavalry安装。
  * [OUTPUT]: 验证直属两header、可选child、坏指针与未知owner拒绝，单次字体选择及UTF8测量/绘制span一致。
- * [POS]: Windows2.8.1 NodeView回归合同；不替代真实字体与实屏验收。
+ * [POS]: Windows2.8.2 NodeView回归合同；不替代真实字体与实屏验收。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #include "dependency_node_adapter.h"
@@ -91,7 +91,7 @@ int main() {
         Objects::put(objects.node.data(), nd::abi::kChildrenOffset + 8, 1);
         require(!objects.owns(objects.type.data()), "invalid vector rejected");
     }
-    for (const std::string source : {u8"简体节点测试 281", u8"繁體節點測試 281", u8"日本語ノード 281", u8"Mixed 混排 281"}) {
+    for (const std::string source : {u8"简体节点测试 282", u8"繁體節點測試 282", u8"日本語ノード 282", u8"Mixed 混排 282"}) {
         nd::PaintFrame frame;
         const auto original = source;
         require(frame.capture(source.data(), source.size(), 0), "complete source captured");

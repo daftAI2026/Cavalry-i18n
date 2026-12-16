@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖仓外表生成器、合成行与可选的SHA锁定官方MetaData目录。
- * [OUTPUT]: 验证C++转义、仓外边界、384/17说明表及401根排版表。
+ * [OUTPUT]: 验证C++转义、仓外边界、分版本三语说明表及根排版表。
  * [POS]: 纯构建期合同；不读取安装profile，不启动App，不证明live consumer。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -36,7 +36,7 @@ test('escapes C++ UTF-8 literals without losing byte length', () => {
       ja_JP: 'デフォーマ平面を生成します。',
     },
   }]);
-  assert.match(table, /\[OUTPUT\]: 提供384个非def根和17个def根的独立三语说明表。/);
+  assert.match(table, /\[OUTPUT\]: 提供1个非def根和1个def根的独立三语说明表。/);
   assert.match(table, /std::string_view\{u8"\\u5e73\\u9762\\u3002", 9\}/);
   assert.match(table, /kApprovedRuntimeDefHelp\[\]/);
   assert.match(table, /makePlaneDef/);
@@ -79,7 +79,7 @@ test('rejects unpaired UTF-16 surrogates before generating UTF-8 source', () => 
 test('2.8.1 metadata requires an explicit supported version', () => {
   const args = ['--metadata-dir', path.join(os.tmpdir(), 'metadata'), '--out', path.join(os.tmpdir(), 'help.inc')];
   assert.equal(generator.parseArguments([...args, '--cavalry-version', '2.8.1']).cavalryVersion, '2.8.1');
-  assert.throws(() => generator.parseArguments([...args, '--cavalry-version', '2.8.2']), /unsupported metadata/);
+  assert.throws(() => generator.parseArguments([...args, '--cavalry-version', '2.8.3']), /unsupported metadata/);
 });
 
 test('projects layout strings separately without description or locale data', () => {
@@ -152,6 +152,29 @@ test('2.8.1 keeps all help roots while replacing changed descriptions and encode
     assert.match(table, /u8"encode"/);
     assert.match(table, /u8"encodeFile"/);
     assert.doesNotMatch(table, /u8"encrypt(?:File)?"/);
+  } finally {
+    fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('2.8.2 validates 514 descriptions and projects both new API roots', {
+  skip: !process.env.CAVALRY_2_8_2_METADATA_DIR,
+}, () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'cavalry-282-help.'));
+  const outputFile = path.join(directory, 'help.inc');
+  try {
+    const metadataDirectory = process.env.CAVALRY_2_8_2_METADATA_DIR;
+    assert.throws(() => generator.generate({ metadataDirectory, outputFile, cavalryVersion: '2.8.1' }),
+      /locked official 2.8.1/);
+    const receipt = generator.generate({ metadataDirectory, outputFile, cavalryVersion: '2.8.2' });
+    assert.equal(receipt.counts.descriptionLeaves, 514);
+    assert.equal(receipt.output.runtimeRootEntries, 386);
+    assert.equal(receipt.output.runtimeDefEntries, 17);
+    assert.equal(receipt.output.layoutRootEntries, 403);
+    const table = fs.readFileSync(outputFile, 'utf8');
+    for (const name of ['getKeyframeVelocity', 'getPaletteFromFile', 'getOutFrame']) {
+      assert.ok(table.includes(`u8"${name}"`));
+    }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
   }

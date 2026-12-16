@@ -1,7 +1,7 @@
 /*
- * [INPUT]: Windows 2.8.1 ScriptDocumentation ABI薄适配与main/def隔离表、原对象及模拟consumer。
+ * [INPUT]: Windows 2.8.2 ScriptDocumentation ABI薄适配与main/def隔离表、原对象及模拟consumer。
  * [OUTPUT]: 验证双caller/三语投影、同名异源隔离、所有opaque成员/原像保全及异常单次传播。
- * [POS]: Windows 2.8.1文档布局合同；检查main/def真实caller边界，不加载宿主或创建UI。
+ * [POS]: Windows 2.8.2文档布局合同；检查main/def真实caller边界，不加载宿主或创建UI。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #include "help_adapter.h"

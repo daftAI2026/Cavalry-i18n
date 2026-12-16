@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 windows_qpa 内部 policy seam、临时 x64 PE fixture 与真实 ReplaceFileW 文件语义。
- * [OUTPUT]: 证明激活持久化、English清理自有generic/recovery、只读观察句柄阻断qwindows替换并在释放后安全重试、编译profile身份正反例、native 2.8.1 EXE SHA回退/漂移拒绝及manifest/rollback边界。
+ * [OUTPUT]: 证明激活持久化、English清理自有generic/recovery、只读观察句柄阻断qwindows替换并在释放后安全重试、编译profile身份正反例、native 2.8.2 EXE SHA回退/漂移拒绝及manifest/rollback边界。
  * [POS]: windows_qpa 的 Windows 单元合同；只写 tempfile 安装根，不读取或修改真实 Cavalry。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -569,11 +569,11 @@ fn production_policy_uses_the_approved_windows_identity_for_its_build_profile() 
     let policy = Policy::production();
     #[cfg(cavalry_native_windows)]
     {
-        assert_eq!(policy.cavalry_version, "2.8.1");
+        assert_eq!(policy.cavalry_version, "2.8.2");
         assert_eq!(policy.qt_version, "6.9.2");
         assert_eq!(
             policy.vendor_hash,
-            "0673d9050ee2f04c108f7673abdbee57c5bbb5bf84fab39e4a82eb96b1bcc8e8"
+            "947f7b05847bdfd7e8d6cb683732d98ee22802ac8340b40e1db86211063a606a"
         );
     }
     #[cfg(not(cavalry_native_windows))]
@@ -592,10 +592,10 @@ fn cavalry_version_gate_rejects_the_previous_release_for_the_native_profile() {
     let fixture = Fixture::new();
     let mut policy = fixture.policy.clone();
     policy.cavalry_version = super::SUPPORTED_CAVALRY_VERSION.to_string();
-    let previous_version = if super::SUPPORTED_CAVALRY_VERSION == "2.8.1" {
-        "2.8.0"
-    } else {
+    let previous_version = if super::SUPPORTED_CAVALRY_VERSION == "2.8.2" {
         "2.8.1"
+    } else {
+        "2.8.2"
     };
     let request = ActivationRequest {
         layout: &fixture.layout,

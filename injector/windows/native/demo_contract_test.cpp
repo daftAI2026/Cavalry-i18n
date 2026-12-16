@@ -1,5 +1,5 @@
 /*
- * [INPUT]: Windows 2.8.1 optional ABI、旧Create菜单与新Onboarding两条官方100 Presets .js reader、共享有限投影及模拟原厂结果。
+ * [INPUT]: Windows 2.8.2 optional ABI、旧Create菜单与新Onboarding两条官方100 Presets .js reader、共享有限投影及模拟原厂结果。
  * [OUTPUT]: 验证双caller三语同源投影、nullopt、.cvp importer/runGuiScript返回点拒绝、源漂移和原异常单次传播。
  * [POS]: vendor-free Windows Demo合同；两条产品入口分别准入，保持导入对话框和执行下游caller透传，不创建Scene或授实屏信用。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -38,7 +38,7 @@ int main(){
     const auto drift=native_windows_demo::forward(original,"path",base+kOnboardingDemoReturn,base,[]{return Locale::Hans;},
         [&](std::string_view input,auto&&locale,std::string*out){return projectVerifiedScript(input,file,texts,slots,locale,out);});
     if(calls!=1 || drift!=result)return 3;
-    for(const auto caller:{base+kOnboardingDemoReturn+1,base+kMenuPresetReaderReturn+1,base+0x87f117,base+0xca51e9,base+0x4b59d4}){
+    for(const auto caller:{base+kOnboardingDemoReturn+1,base+kMenuPresetReaderReturn+1,base+0x885427,base+0xcb6289,base+0x4b8d04}){
         result=source;calls=0;int probes=0;
         const auto untouched=native_windows_demo::forward(original,"path",caller,base,[]{return Locale::Hans;},[&](auto,auto&&,auto*){++probes;return true;});
         if(calls!=1 || probes!=0 || untouched!=result)return 6;

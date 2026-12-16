@@ -2,6 +2,7 @@
  * [INPUT]: 依赖场景、批准源表、帮助词表及插件实屏范围清单。
  * [OUTPUT]: 提供整轮case、插件/ToolHelp库存与场景观察库存。
  * [POS]: 离线验收目录；旧场景矩阵由legacySceneScope保留给显式迁移。
+ * 当前表复用生产帮助增量；历史迁移保留原512条审批。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 'use strict';
@@ -26,7 +27,7 @@ function sortCases(cases) {
   return [...cases].sort((a,b)=>(a.batch==='17-closeout')-(b.batch==='17-closeout') ||
     order.indexOf(a.locale)-order.indexOf(b.locale) || a.batch.localeCompare(b.batch) || a.id.localeCompare(b.id));
 }
-function buildCatalog({includeLegacyCases = false, legacySceneScope = false} = {}) {
+function buildCatalog({includeLegacyCases = false, legacySceneScope = false, legacyHelpScope = includeLegacyCases || legacySceneScope} = {}) {
   const cases = [];
   const legacyCases = [];
   const legacySceneCases = [];
@@ -89,8 +90,15 @@ function buildCatalog({includeLegacyCases = false, legacySceneScope = false} = {
   for (const id of approved.keys()) if (!sourceEntries.has(id)) throw new Error(`approved plugin source key missing: ${id.replace('\0','/')}`);
   if (approved.size !== 69) throw new Error('approved plugin scope count changed');
 
+  // 版本增量覆盖欢迎页等原有行的预期，稳定 ID 仍绑定原审批文件。
+  const uiUpdates = new Map();
+  if (!legacyHelpScope) {
+    for (const file of ['languages/native/release_2_8_2_delta.js','languages/native/display_2_8_2.js']) {
+      for (const row of source(file).entries) uiUpdates.set(row.key, row);
+    }
+  }
   function entryCase(file, batch, ids, entry, locale) {
-    const translated = entry.translations[locale];
+    const translated = (uiUpdates.get(entry.key) || entry).translations[locale];
     const action = actionFor(entry.key);
     return {id: `key-${digest(`${file}\0${entry.key}`).slice(0,16)}:${locale}`,
       batch: typeof batch === 'function' ? batch(entry) : batch,
@@ -151,8 +159,28 @@ function buildCatalog({includeLegacyCases = false, legacySceneScope = false} = {
   entries('languages/native/guides.js', e => `07-guide-${e.key.split('.')[1] || 'common'}`, ['C-3']);
   entries('languages/native/official_demo_menus.js', '10-demo-menu', ['C-3']);
   // -- 帮助审批域：旧语言源仅用于namespace，不冒2.8源全文 ------
-  const approvedHelp = source('languages/native/metadata_reuse_manifest.js').approvals;
-  const supplemental = source('languages/native/metadata_supplement.js').entries;
+  const reuse = source('languages/native/metadata_reuse_manifest.js');
+  const supplement = source('languages/native/metadata_supplement.js');
+  let approvedHelp = reuse.approvals, supplemental = supplement.entries;
+  const overlays = new Map();
+  if (!legacyHelpScope) {
+    const target = source('tools/cavalry_native_target.json');
+    const { approvedMetadataEntries } = source('tools/build_native_help_description_table.js');
+    ({ reuseApprovals: approvedHelp, supplementEntries: supplemental } =
+      approvedMetadataEntries(target.cavalryVersion, reuse, supplement, file => {
+        const delta = source(file);
+        for (const entry of delta.entries) overlays.set(entry.key, file);
+        return delta;
+      }));
+    const titles = {
+      'help-approval': '514帮助审批；403根与111 nested各守范围',
+      translation: '2.8.2三语增量及旧审批复核；核对官方日语389条与欢迎页英文回退',
+    };
+    for (const item of cases) if (Object.hasOwn(titles, item.key)) {
+      item.title = item.expected = titles[item.key];
+      item.source = 'tools/cavalry_native_target.json';
+    }
+  }
   const defKeys = new Set();
   const helpApi=source('tools/native_metadata_help.js');
   const approvedHelpText={};
@@ -173,7 +201,7 @@ function buildCatalog({includeLegacyCases = false, legacySceneScope = false} = {
     if (!expected || (entry.translationSha256 && digest(expected)!==entry.translationSha256[locale])) throw new Error(`help approval mismatch ${locale}/${entry.key}`);
     cases.push({id:`help-${digest(entry.key).slice(0,16)}:${locale}`, locale,
       batch: nested ? '09-help-nested-scope' : defKeys.has(entry.key) ? '09-def-help' : '08-main-help',
-      masters:['C-4'], platform:'shared', source:'languages/native/metadata_reuse_manifest.js + metadata_supplement.js',
+      masters:['C-4'], platform:'shared', source:overlays.get(entry.key) || 'languages/native/metadata_reuse_manifest.js + metadata_supplement.js',
       key:entry.key, title:`${entry.key}：${nested ? '当前根loader不可达范围复核；不得假勾显示PASS' : '实际同popup全文、原图、字形及清空'}`,
       expected,
       scoped: nested});

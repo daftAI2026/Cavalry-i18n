@@ -1,5 +1,5 @@
 {
-  "sdkVersion": "0.1.0-beta.5",
+  "sdkVersion": "0.1.0-beta.25",
   "esbuildVersion": "0.28.2",
   "components": [
     "button",
@@ -116,8 +116,8 @@
   "files": [
     {
       "path": "ui-sdk.js",
-      "bytes": 256819,
-      "sha256": "308dc013bc60b609e8dd5803997d7fc586b72ee82ce505ecbc660da130cf458d"
+      "bytes": 316992,
+      "sha256": "8a6ede04220fb13ce8bbaa7b85e3e6037aeedad7a17d509f1e13007b00abdb2e"
     },
     {
       "path": "ui-sdk.LICENSE",

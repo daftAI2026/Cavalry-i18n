@@ -1,5 +1,5 @@
-#if defined(CAVALRY_NATIVE_TARGET_281)
-#include "abi_2_8_1/save_scene_caption_abi_contract.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include "abi_2_8_2/save_scene_caption_abi_contract.h"
 #else
 /**
  * [INPUT]: 依赖官方2.8各架构QFileDialog调用窗、QtWidgets UUID与导出符号。
@@ -112,4 +112,4 @@ static_assert(static_cast<std::int64_t>(kCallOffset) +
 #endif
 }  // namespace native_save_scene_caption::contract
 
-#endif  // CAVALRY_NATIVE_TARGET_281
+#endif  // CAVALRY_NATIVE_TARGET_282

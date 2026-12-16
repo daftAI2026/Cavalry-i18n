@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 [INPUT]: 依赖项目skill中的timeline-six-names.cv与固定Dependency Graph case数据。
-[OUTPUT]: 生成自有六节点CV、读回预期和run_flow.py未绑定步骤模板。
+[OUTPUT]: 为 2.8.2 复用原六节点名称，生成自有六节点CV、读回预期和run_flow.py未绑定步骤模板。
 [POS]: 双平台共享的离线fixture producer；不运行Cavalry、不写模型脚本、不授PASS。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -312,7 +312,7 @@ def prepare(out: Path, locale: str) -> dict[str, Any]:
         'suite': 'dependency-graph-node-font',
         'locale': locale,
         'locales': list(LOCALES),
-        'cavalryTarget': '2.8.1',
+        'cavalryTarget': '2.8.2',
         'scene': 'dependency-graph-six-names.cv',
         'sceneFileVersion': scene.get('version'),
         'activeComposition': info['sourceExpected']['activeComposition'],

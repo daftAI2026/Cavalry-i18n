@@ -1,20 +1,20 @@
 <!--
-[INPUT]: 依赖当前2.8.1 arm64源码、Qt 6.9.2公开头与官方Frameworks；保留2.8.0历史组件记录。
+[INPUT]: 依赖当前2.8.2 arm64源码、Qt 6.9.2公开头与官方Frameworks；保留2.8.0历史组件记录。
 [OUTPUT]: 说明当前macOS arm64构建入口，以及历史实现与平台验收边界。
-[POS]: 当前原生运行时源码入口；Intel与Windows的2.8.1迁移和验收另行完成。
+[POS]: 当前原生运行时源码入口；Intel与Windows的2.8.2迁移和验收另行完成。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
 # Cavalry 2.8 native candidate
 
-The current macOS arm64 target is Cavalry 2.8.1:
+The current macOS arm64 target is Cavalry 2.8.2:
 
 ```sh
 CAVALRY_QT_PREFIX=<Qt-6.9.2-public-headers> \
-  bash injector/native/build_candidate.sh <Cavalry-2.8.1.app/Contents/Frameworks>
+  bash injector/native/build_candidate.sh <Cavalry-2.8.2.app/Contents/Frameworks>
 ```
 
-The default entry delegates to `build_candidate_2_8_1.py`, which composes the
-shared implementation with `abi_2_8_1` inputs in a temporary source tree.
+The default entry delegates to `build_candidate_2_8_2.py`, which composes the
+shared implementation with `abi_2_8_2` inputs in a temporary source tree.
 The profile snapshot test preserves the 14 historical default ABI headers.
 Production Tauri packaging embeds the explicitly supplied, validated runtime
 through the existing `production-2.8` profile. Build success does not establish
@@ -22,10 +22,10 @@ live display, Intel support, Windows support, or a published release.
 
 ## Scope
 
-Current macOS arm64 builds target 2.8.1 only. Users of 2.8.0 use historical
+Current macOS arm64 builds target 2.8.2 only. Users of 2.8.0 use historical
 releases. The Intel implementation and the detailed offsets and acceptance
-records below describe the 2.8.0 baseline; they do not establish 2.8.1 support.
-Current 2.8.1 ABI inputs live in `abi_2_8_1`.
+records below describe the 2.8.0 baseline; they do not establish 2.8.2 support.
+Current 2.8.2 ABI inputs live in `abi_2_8_2`.
 This directory does not sign, install, or start Cavalry; the Switcher owns that
 transaction. The historical 2.7 build and release path stays separate.
 
@@ -63,8 +63,8 @@ The wrapper calls its original once, then publishes one `gLocale` snapshot for t
 The wrapper does not catch or replace original getter exceptions.
 
 GetPath accepts the FPS direct owner or the verified Core→cache→producer chain.
-FPS requires Core return `+0x69a70` and Extension return `+0x23c7bc`.
-The candidate verifies the FPS `MakePathFromText` call at Extension `+0x23c7b8`.
+FPS requires Core return `+0x63498` and Extension return `+0x2399c8`.
+The candidate verifies the FPS `MakePathFromText` call at Extension `+0x2399c4`.
 This owner stays separate from the Viewport quality cache owner.
 It copies at most 512 UTF-8 bytes into the existing text snapshot.
 It selects one of three 75-entry fixed UI lanes from `gLocale`.
@@ -87,7 +87,7 @@ It does not parse or rewrite the formatted frame-rate suffix.
 ## Graph Editor empty state
 
 The Graph empty-state message reaches the existing GetPath owner through the
-verified Extension caller at `+0x59afd8`. The adapter reads that caller frame
+verified Extension caller at `+0x585120`. The adapter reads that caller frame
 once. It selects a separate three-locale table only for the exact
 `GraphEditorEmptyState` owner and full source string. The existing 225-entry
 lane remains byte-for-byte unchanged. Unknown callers, locales, and strings
@@ -160,7 +160,7 @@ Its static tests do not prove a loaded runtime hook or a live window title.
 The selected Cavalry 2.8 Extension constructs `Save Scene` in `saveScene` and
 `incrementAndSaveScene`. It constructs `Save as .cv` in `saveSceneAs` and the
 encrypted Save As path. Both values use the same imported Qt
-`QFileDialog::getSaveFileName` call. The exact return PC is `+0x6e4b8c`.
+`QFileDialog::getSaveFileName` call. The exact return PC is `+0x6cc0a8`.
 The runtime gate checks the Extension and QtWidgets UUIDs, Qt 6.9.2, the full
 arm64 argument-setup/call window, and the exported QtWidgets symbol.
 
@@ -170,10 +170,10 @@ It leaves the selected directory, filter, selected-filter pointer, options,
 return value and every other caption unchanged. It does not translate the
 native panel's Save/Cancel controls.
 
-The explicit 2.8.1 arm64 profile also covers the fixed Open-panel caption.
-`chooseSceneOpen` constructs `Load .cv` at Extension offset `0x626704` and
-calls `presentOpenFile` at `0x626760`; that helper passes the caption to
-`QFileDialog::getOpenFileName` at `0x6c1220` (return PC `0x6c1224`). The
+The explicit 2.8.2 arm64 profile also covers the fixed Open-panel caption.
+`chooseSceneOpen` constructs `Load .cv` at Extension offset `0x62f9cc` and
+calls `presentOpenFile` at `0x62fa2c`; that helper passes the caption to
+`QFileDialog::getOpenFileName` at `0x6cbb64` (return PC `0x6cbb68`). The
 profile verifies the exact source-construction and argument/call windows,
 QtWidgets 6.9.2 export, and Extension two-level import. Only that return PC
 with caption `Load .cv` is projected to the existing three TS translations.
@@ -183,21 +183,29 @@ remain unchanged, as do every other caller and caption.
 The QtCore-only contract exercises the real Qt `QString` type without loading
 Cavalry or opening a dialog. It verifies the returned `QString`, const-reference
 arguments, translated temporary lifetime, one original call, and exact caller
-and source gates. The 281 candidate runs this Save test in both the default
-2.8.0 contract mode and the 2.8.1 profile mode. A contract pass is not live UI
+and source gates. The 282 candidate runs this Save test in both the default
+2.8.0 contract mode and the 2.8.2 profile mode. A contract pass is not live UI
 evidence.
+
+## Update notices and links
+
+The update and beta banners use the native messageBar catalog. Three dialog
+templates insert a hyperlink after localization. The 2.8.2 adapter checks
+both image identities, the QtWidgets export and four Extension call sites
+per architecture before changing only the visible link label. The URL,
+remaining rich text and dialog actions pass through unchanged.
 
 ## Help description boundary
 
-The build-time producer binds 512 reviewed descriptions to official metadata.
+The build-time producer binds 514 reviewed descriptions to official metadata.
 The main `addCompletionsToTextEdit` caller requests the four API namespaces.
 The `formatForCompleter` caller adds `cavalry/ctx/def` only for the exact
 `javaScriptDeformer` condition. Both paths call the same metadata loader and
 the same `TextEdit::addScriptDocumentationEntry` import.
-The generated tables keep 384 main roots and 17 def roots separate.
+The generated tables keep 386 main roots and 17 def roots separate.
 `getBoundingBox` occurs in both namespaces with different English sources.
 The 111 nested class descriptions remain outside both proven root consumers.
-The 384+17 roots still do not prove all 512 reviewed descriptions are consumed.
+The 386+17 roots still do not prove all 514 reviewed descriptions are consumed.
 
 The candidate source links the same bundle's `libCavalryUI.dylib`.
 It checks the Extension/UI identities, the def condition and both exact callers.
@@ -219,7 +227,7 @@ The generated table and hidden fixture do not prove popup consumption.
 ## Guide body boundary
 
 The adapter admits only the `wireStepConnections::$_24` caller at Extension
-return offset `0x4b9e48`. `overrideBodyLabel` tail-branches to QtWidgets
+return offset `0x4aec2c`. `overrideBodyLabel` tail-branches to QtWidgets
 `QTextEdit::setText`. The constructor checks the Extension and QtWidgets UUIDs,
 both caller instructions, and the exact exported setter address.
 The adapter reuses `gLocale` and changes only the exact source `Keep going...`.
@@ -251,7 +259,7 @@ do not prove a loaded hook or live menu consumption.
 
 ## Help popup layout boundary
 
-The same metadata producer emits a second compile-time table with all 401 root
+The same metadata producer emits a second compile-time table with all 403 root
 API names, kinds, parameter rows, and return rows. This table contains no help
 body, translation, user input, or runtime file path.
 
@@ -261,7 +269,7 @@ The constructor binds the original QtWidgets export from the selected bundle
 and checks the CavalryUI call bytes, import stub, UUIDs, and Qt version.
 An unknown call invokes the original `activate` exactly once.
 
-The first approved popup measures the 401 metadata rows with hidden QLabel
+The first approved popup measures the 403 metadata rows with hidden QLabel
 probes that inherit the current popup's font, text format, style, padding, and
 alignment. The process retains one integer width. The adapter performs no
 catalog scan, locale lookup, or file I/O after that measurement.
@@ -274,7 +282,7 @@ line height. It activates only parameter and return row layouts whose wrapper
 widgets are not explicitly hidden. The vendor root activation and `adjustSize`
 remain in their original order and each runs once. No event loop is pumped.
 
-The hidden Qt fixture exercises the 401-row table and source-bound long/short
+The hidden Qt fixture exercises the 403-row table and source-bound long/short
 help examples in Hans, Hant, and Japanese. It checks the width ceiling, the
 host minimum-width property, full visible-label geometry, no early wrapping,
 stable wrapping and natural heights across content changes, and one cached
@@ -317,7 +325,7 @@ The reviewed arm64 Extension UUID is
 `448DD50E-75F4-3F2D-A46B-2C9F00DF9408`; the spdlog UUID is
 `F9429837-12E6-3A4A-8436-97E5257E75EA`.
 The selected `libspdlog.1.13.dylib` export must resolve to offset `0x992c`.
-The Extension import is at `0x6a4e1c`; its return PC is `0x6a4e20`.
+The Extension import is at `0x68f550`; its return PC is `0x68f554`.
 The runtime publishes that PC only when the exact bundle images and the
 Extension GOT target match the candidate veneer.
 
@@ -330,7 +338,7 @@ its own replacement, which allows the interposer to call the prior function.
 The source contract is `DyldRuntimeState.h` lines 2344-2353.
 The independent dyld fixture must verify the host's actual call-through.
 
-Only the exact `0x6a4e20` return PC enters the dispatcher.
+Only the exact `0x68f554` return PC enters the dispatcher.
 The dispatcher calls the same direct import for the original function.
 It copies the reviewed `0x60`-byte message view and changes only payload
 pointer and byte length. The original runs once; exceptions propagate.
@@ -345,7 +353,7 @@ Sources: [logger-inl.h](https://github.com/gabime/spdlog/blob/v1.13.0/include/sp
 
 The policy accepts only `Welcome to Cavalry.`, that source plus the exact
 ` Happy New Year!` suffix, or that source plus ` Happy Holidays!`.
-It retains each approved suffix byte-for-byte.
+Both fixed greetings use the MenuBarManager translations from the three TS catalogs. Other suffixes leave the entire message unchanged.
 It uses the existing `gLocale` snapshot. It adds no locale getter or timer.
 The source translations are the approved rows in `tools/zh-Hans.ts:6300`,
 `tools/zh-Hant.ts:6549`, and `tools/ja_JP.ts:7774`.
@@ -396,11 +404,11 @@ The build creates a fresh temporary dylib.
 It checks vendor arm64 identities, required exports, two-level Api/Skia/fmt/UI/QtCore fixups, and the exact three-instruction GetPath veneer.
 It also checks the Extension/spdlog UUID, `log_it_` export and import/fixup
 before linking the selected bundle's spdlog library.
-It generates separate 384-main and 17-def help tables plus a 401-root layout
+It generates separate 386-main and 17-def help tables plus a 403-root layout
 table from official MetaData.
 It generates the 20-label Easing display table outside the repository.
 It compiles and runs the pure getter/GOT/FPS-owner, Guide body, Easing,
-Save/281 Load .cv caption, Welcome,
+Save/282 Load .cv caption, Welcome,
 Fast C1 policy, help shadow, and hidden Qt layout tests.
 It also runs the vendor-free dyld constructor-order fixture against the new veneer.
 It links the real help veneer to a vendor-free register probe.

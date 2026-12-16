@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖同bundle CavalryUI/QtWidgets、401根布局表与原QLayout::activate。
+ * [INPUT]: 依赖同bundle CavalryUI/QtWidgets、403根布局表与原QLayout::activate。
  * [OUTPUT]: 仅在完整架构ABI合同通过后应用一次当前locale行宽上限。
  * [POS]: 独立原生布局hook；未知caller或未核架构只调用原函数一次。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -131,7 +131,7 @@ bool nativeHelpLayoutActivateInterpose(QLayout *layout)
     const auto expected = gExpectedReturn.load(std::memory_order_acquire);
     if (abi::isExactActivationCaller(caller, expected)) {
         if (QLabel *body = native_help_popup_layout::descriptionLabel(layout)) {
-            // -- 首次批准popup才遍历401项；进程内只保留一个整数宽度 ----------
+            // -- 首次批准popup才遍历403项；进程内只保留一个整数宽度 ----------
             static const int envelopeWidth =
                 native_help_popup_layout::measureCatalogEnvelope(
                     layout, native_help_popup_metadata::kRows,

@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # [INPUT]: 依赖磁盘上的架构后缀 DMG、dmg_volume_identity.js、package.json、icon.icns、hdiutil、diskutil、Rez 与 SetFile
-# [OUTPUT]: 写入卷标及卷宗图标的 DMG；忙卷有界等待，失败保留诊断与仍挂载的 backing 镜像
+# [OUTPUT]: 写入卷标、卷宗图标及已核验 Finder 底图布局的 DMG；忙卷有界等待，失败保留诊断与仍挂载的 backing 镜像
 # [POS]: tools/ 下的 DMG 身份与卷宗图标 producer，本地构建和 CI 发布共同调用
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
@@ -63,7 +63,7 @@ if [ ! -f "$ICNS" ]; then
 fi
 
 # 2. 准备图标资源 (DeRez/Rez 逻辑)
-TMPRSRC=$(mktemp /tmp/dmg-icon-XXXXXX.rsrc)
+TMPRSRC=$(mktemp /tmp/dmg-icon-rsrc-XXXXXX)
 
 sips -i "$ICNS" >/dev/null 2>&1
 DeRez -only icns "$ICNS" > "$TMPRSRC"
@@ -105,6 +105,8 @@ for dmg in "$DIST_DIR"/*.dmg; do
   mount_point="$renamed_mount_point"
   echo "  - Set mounted volume title: $volume_name"
 
+  # Finder 重存视图可能重置卷宗图标，必须先保存视图再写图标。
+  "${PYTHON:-python3}" "$SCRIPT_DIR/dmg_finder_layout.py" "$mount_point" --save-view
   cp "$ICNS" "$mount_point/.VolumeIcon.icns"
   SetFile -a C "$mount_point"
   SetFile -a V "$mount_point/.VolumeIcon.icns" || true

@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖官方示例文字审批与100源文件的精确位置表
+ * [INPUT]: 依赖2.8.2官方示例文字审批与100源文件的精确位置表
  * [OUTPUT]: 验证297源891值、100文件489位置、DNT符号及registry域隔离
  * [POS]: 离线数据合同；不加载厂商脚本，不证明Cavalry engine或字体行为
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -30,6 +30,9 @@ test('official script translations form a complete separate text domain', () => 
 });
 
 test('source positions use UTF-8 bytes and cover every approved source without overlaps', () => {
+  assert.equal(provenance.target, 'Cavalry 2.8.2 official macOS Presets');
+  assert.equal(provenance.inventorySha256,
+    require('node:crypto').createHash('sha256').update(JSON.stringify(sourceFiles)).digest('hex'));
   assert.equal(sourceFiles.length, 100);
   assert.equal(new Set(sourceFiles.map(f => f.file)).size, 100);
   const ids = new Set(entries.map(r => r.id));

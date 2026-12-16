@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖同bundle QtWidgets、精确Extension调用窗与既有gLocale。
- * [OUTPUT]: 替换精确Save captions；281另处理固定Load .cv并原样转发对话框。
+ * [OUTPUT]: 替换精确Save captions；282另处理固定Load .cv与升级链接标签并原样转发对话框。
  * [POS]: Qt导入窄interpose；不更改路径、过滤器、按钮、用户名称或其它caller。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -18,6 +18,13 @@
 
 #include "save_scene_caption_abi_contract.h"
 #include "save_scene_caption_policy.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include <QtWidgets/QMessageBox>
+#include "upgrade_link_policy.h"
+extern "C" void upgradeTextTarget(QMessageBox *, const QString &)
+    __asm__("__ZN11QMessageBox18setInformativeTextERK7QString");
+extern "C" void nativeUpgradeTextInterpose(QMessageBox *, const QString &);
+#endif
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wreturn-type-c-linkage"
@@ -28,7 +35,7 @@ extern "C" QString saveSceneDialogTarget(
 extern "C" QString nativeSaveSceneDialogInterpose(
     QWidget *, const QString &, const QString &, const QString &, QString *,
     QFileDialog::Options);
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
 extern "C" QString openSceneDialogTarget(
     QWidget *, const QString &, const QString &, const QString &, QString *,
     QFileDialog::Options)
@@ -48,7 +55,8 @@ using SaveSceneDialogOriginal = QString (*)(
 std::atomic<SaveSceneDialogOriginal> gOriginalSaveSceneDialog{nullptr};
 std::atomic<bool> gSaveSceneCaptionContractReady{false};
 std::atomic<std::uintptr_t> gSaveSceneCaptionExpectedReturnPc{0};
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
+std::atomic<std::uintptr_t> gUpgradeLinkBase{0};
 using OpenSceneDialogOriginal = QString (*)(
     QWidget *, const QString &, const QString &, const QString &, QString *,
     QFileDialog::Options);
@@ -106,7 +114,15 @@ bool verifySaveSceneCaptionContract() noexcept
         std::memory_order_release);
     gSaveSceneCaptionContractReady.store(saveReady, std::memory_order_release);
 
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
+    bool linksReady = sharedImagesReady &&
+        findMachOSymbol(widgets, native_upgrade_link::kSymbol) ==
+            imageAddress(widgets, native_upgrade_link::kExport);
+    for (const auto &site : native_upgrade_link::kCalls)
+        linksReady = linksReady && matchesCode(extension, site.offset, site.bytes);
+    gUpgradeLinkBase.store(linksReady ? reinterpret_cast<std::uintptr_t>(
+        imageAddress(extension, 0)) : 0, std::memory_order_release);
+
     const void *openExport = findMachOSymbol(
         widgets, save_caption_contract::kGetOpenFileNameSymbol);
     if (openExport != nullptr) {
@@ -151,7 +167,15 @@ __attribute__((used)) static struct {
     reinterpret_cast<const void *>(nativeSaveSceneDialogInterpose),
     reinterpret_cast<const void *>(saveSceneDialogTarget),
 };
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
+__attribute__((used)) static struct {
+    const void *replacement;
+    const void *replacee;
+} upgradeTextInterpose __attribute__((section("__DATA,__interpose"))) = {
+    reinterpret_cast<const void *>(nativeUpgradeTextInterpose),
+    reinterpret_cast<const void *>(upgradeTextTarget),
+};
+
 OpenSceneDialogOriginal requireOpenSceneDialogOriginal() noexcept
 {
     OpenSceneDialogOriginal original =
@@ -188,7 +212,15 @@ extern "C" __attribute__((noinline)) QString nativeSaveSceneDialogInterpose(
         options, []() noexcept { return gLocale.value(); });
 }
 
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
+extern "C" __attribute__((noinline)) void nativeUpgradeTextInterpose(
+    QMessageBox *box, const QString &text)
+{
+    native_upgrade_link::forward(gUpgradeLinkBase.load(std::memory_order_acquire),
+        reinterpret_cast<std::uintptr_t>(__builtin_return_address(0)), text, gLocale.value(),
+        [box](const QString &value) { upgradeTextTarget(box, value); });
+}
+
 extern "C" __attribute__((noinline)) QString nativeOpenSceneDialogInterpose(
     QWidget *parent, const QString &caption, const QString &directory,
     const QString &filter, QString *selectedFilter,

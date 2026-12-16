@@ -1,5 +1,5 @@
-#if defined(CAVALRY_NATIVE_TARGET_281)
-#include "abi_2_8_1/fast_search_unicode_abi_contract.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include "abi_2_8_2/fast_search_unicode_abi_contract.h"
 #else
 /**
  * [INPUT]: 依赖固定Cavalry 2.8 arm64 Fast调用和Qt 6.9.2 C1符号审查。
@@ -36,4 +36,4 @@ inline constexpr std::array<std::uint8_t, 4> kCallBytes = {
 };
 }  // namespace native_fast_search::abi
 
-#endif  // CAVALRY_NATIVE_TARGET_281
+#endif  // CAVALRY_NATIVE_TARGET_282

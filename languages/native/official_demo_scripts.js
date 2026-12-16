@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖官方2.8 Presets的100文件摘要、489精确文字位置与Root审定三语
+ * [INPUT]: 依赖官方2.8.2 Presets的100文件摘要、489精确文字位置与Root审定三语
  * [OUTPUT]: 提供297源/891译值和UTF-8位置表；不包含原厂完整脚本
  * [POS]: Demo reader构建器的审批输入；生成有限native表，不直接进入运行时
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -9,13 +9,13 @@
 const provenance = Object.freeze({
   "schemaVersion": 1,
   "approvalState": "root-approved-text-only",
-  "target": "Cavalry 2.8.0 official macOS Presets",
+  "target": "Cavalry 2.8.2 official macOS Presets",
   "sourceFiles": 100,
   "displaySlots": 489,
   "uniqueSources": 297,
   "translationSlots": 891,
   "approvedDictionarySha256": "8644ff8fae9de690bf4f1d5ebe9f4b950cb91a027c4877b17ab6256b235a0e46",
-  "inventorySha256": "0e4861b6b5c26a84f5d59becc3b5615f9f4a50fa57e8616b4fe8a41c344dc9d3",
+  "inventorySha256": "3650a9d95fd4b2f491aa955e61ffb8fcc8c6f8257bed8e6035eaa0aa430fb7f2",
   "liveApproval": false,
   "runtimeIntegration": false,
   "preserved": {
@@ -381,7 +381,7 @@ const sourceFiles = [
   {"file":"Features/Spherise Filter.js","sha256":"cff5545ab54856b38fcc4fcb65ee92268731b93dab859629c7cc78449e562a1a","bytes":958,"slots":[{"id":"text-166","startUtf8":123,"endUtf8":140,"role":"composition"},{"id":"text-015","startUtf8":311,"endUtf8":322,"role":"layer"}]},
   {"file":"Features/Squash and Stretch.js","sha256":"a1995618ba67d24eef48bd56bd21386ffc6a737869fc3b4f6371cfe541fb486b","bytes":2408,"slots":[{"id":"text-167","startUtf8":126,"endUtf8":146,"role":"composition"},{"id":"text-059","startUtf8":335,"endUtf8":341,"role":"layer"},{"id":"text-168","startUtf8":555,"endUtf8":591,"role":"notes"}]},
   {"file":"Features/Timeline Counter.js","sha256":"4cfaed10b46d2e73ac6ba99b63b2cb52396d39f733b3ddb5faacab59134ce9b5","bytes":944,"slots":[{"id":"text-169","startUtf8":124,"endUtf8":142,"role":"composition"},{"id":"text-074","startUtf8":312,"endUtf8":321,"role":"layer"},{"id":"text-170","startUtf8":604,"endUtf8":655,"role":"notes"},{"id":"text-171","startUtf8":723,"endUtf8":836,"role":"notes"}]},
-  {"file":"Features/Travel.js","sha256":"758de175add4fe421d49acb3d034dd75a89b3ea030e70cd1087002c62b7e7ac8","bytes":1203,"slots":[{"id":"text-172","startUtf8":123,"endUtf8":131,"role":"composition"},{"id":"text-173","startUtf8":297,"endUtf8":303,"role":"layer"},{"id":"text-174","startUtf8":633,"endUtf8":773,"role":"notes"}]},
+  {"file":"Features/Travel.js","sha256":"1bd1832131057030ed641916e0dd904e27047fa8f8e79e4e34e28a4f9a14ddc6","bytes":1252,"slots":[{"id":"text-172","startUtf8":123,"endUtf8":131,"role":"composition"},{"id":"text-173","startUtf8":297,"endUtf8":303,"role":"layer"},{"id":"text-174","startUtf8":633,"endUtf8":773,"role":"notes"}]},
   {"file":"Features/Voronoi Shader.js","sha256":"f28167bea6e93e8f74a2737c572fefc0c5c032c8ae55dd40e9d68261c7e9eb0b","bytes":588,"slots":[{"id":"text-175","startUtf8":122,"endUtf8":131,"role":"composition"},{"id":"text-074","startUtf8":302,"endUtf8":311,"role":"layer"}]},
   {"file":"Generative Art/Axonometric.js","sha256":"1d5d01b2370952a9e1958d65a4e2c2289f617ba201610def7ba345513fb4ea5c","bytes":2127,"slots":[{"id":"text-176","startUtf8":116,"endUtf8":129,"role":"composition"},{"id":"text-177","startUtf8":371,"endUtf8":376,"role":"layer"},{"id":"text-103","startUtf8":456,"endUtf8":461,"role":"layer"},{"id":"text-178","startUtf8":504,"endUtf8":510,"role":"layer"},{"id":"text-099","startUtf8":554,"endUtf8":561,"role":"layer"},{"id":"text-179","startUtf8":744,"endUtf8":794,"role":"notes"},{"id":"text-180","startUtf8":868,"endUtf8":963,"role":"notes"},{"id":"text-181","startUtf8":1024,"endUtf8":1086,"role":"notes"},{"id":"text-182","startUtf8":1717,"endUtf8":1794,"role":"notes"}]},
   {"file":"Generative Art/Chain Mail.js","sha256":"9808aff412822d21e0e0726c74330ec6d8979877bd7356dd7e491713299d71a0","bytes":3210,"slots":[{"id":"text-183","startUtf8":111,"endUtf8":123,"role":"composition"},{"id":"text-074","startUtf8":429,"endUtf8":438,"role":"layer"},{"id":"text-184","startUtf8":479,"endUtf8":504,"role":"layer"},{"id":"text-185","startUtf8":545,"endUtf8":570,"role":"layer"},{"id":"text-186","startUtf8":697,"endUtf8":887,"role":"notes"},{"id":"text-187","startUtf8":1113,"endUtf8":1267,"role":"notes"},{"id":"text-054","startUtf8":1614,"endUtf8":1653,"role":"notes"},{"id":"text-188","startUtf8":1774,"endUtf8":1885,"role":"notes"},{"id":"text-189","startUtf8":1969,"endUtf8":2085,"role":"notes"},{"id":"text-190","startUtf8":2122,"endUtf8":2204,"role":"notes"}]},

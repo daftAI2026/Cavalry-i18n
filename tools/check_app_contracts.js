@@ -5381,8 +5381,8 @@ test('release workflow prebuilds the injector and publishes Tauri macOS artifact
   );
   assert.match(
     nativeMacInputPreparer,
-    /short_version" == '2\.8\.1' && "\$bundle_version" == '2\.8\.1'/,
-    'the macOS input helper should verify the official 2.8.1 target'
+    /short_version" == '2\.8\.2' && "\$bundle_version" == '2\.8\.2'/,
+    'the macOS input helper should verify the official 2.8.2 target'
   );
   assert.match(nativeMacInputPreparer, /aarch64-apple-darwin/);
   assert.match(nativeMacInputPreparer, /x86_64-apple-darwin/);
@@ -5606,8 +5606,8 @@ test('release supply-chain gates pin vulnerability inputs, Qt installer identity
   assert.doesNotMatch(resolver, /pip', 'install'[\s\S]{0,100}'aqtinstall'/, 'resolver must not issue a bare global aqtinstall install');
   assert.match(resolver, /validateSdkIdentity\(target, prefix\)/, 'Qt resolver must validate installed payload identity after version validation');
   assert.match(qtTarget.platforms.macos.aqt.identity.treeSha256, /^[a-f0-9]{64}$/i, 'macOS Qt target must pin a canonical full SDK tree digest');
-  assert.equal(dependencyPolicy.npm.nodeVersion, '24.22.3');
-  assert.equal(dependencyPolicy.npm.npmVersion, '12.2.2');
+  assert.equal(dependencyPolicy.npm.nodeVersion, '24.24.0');
+  assert.equal(dependencyPolicy.npm.npmVersion, '12.2.3');
   assert.equal(dependencyPolicy.npm.registry, 'https://registry.npmjs.org');
   assert.equal(dependencyPolicy.cargoAudit.version, '0.22.2', 'cargo-audit must parse CVSS 4.0 records in the pinned RustSec DB');
   assert.match(dependencyPolicy.cargoAudit.rustsecAdvisoryDb.commit, /^[a-f0-9]{40}$/);

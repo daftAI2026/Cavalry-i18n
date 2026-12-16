@@ -1,6 +1,6 @@
 """
-[INPUT]: 依赖384/17 source-bound表、arm64候选LLVM Bind表与同bundle Extension/UI二进制。
-[OUTPUT]: 核验main/def caller、完整veneer指令、分支地址及UI two-level绑定。
+[INPUT]: 依赖386/17 source-bound表、arm64候选LLVM Bind表与同bundle Extension/UI二进制。
+[OUTPUT]: 按单架构符号核验main/def caller、完整veneer指令、分支地址及UI two-level绑定。
 [POS]: 帮助后置静态门；按目标符号截取，不授予live消费者信用。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -11,11 +11,12 @@ import json
 import pathlib
 import re
 import sys
+import tempfile
 
 from check_candidate_contract import (
     bytes_at, cpp_byte_array, cpp_hex, cpp_string,
     compiled_function_instructions, compiled_function_lines,
-    disassembly_bytes, require, run, source_instructions,
+    require, run, source_instructions,
 )
 from macho_bindings import (
     BindingRequirement, read_bindings, validate_bindings,
@@ -35,20 +36,20 @@ def main() -> None:
     receipt = json.loads((out / "help-description-table.inc.receipt.json").read_text())
     require(hashlib.sha256(table.read_bytes()).hexdigest() ==
             receipt["output"]["sha256"], "帮助表与构建回执摘要不一致")
-    require(receipt["output"]["runtimeRootEntries"] == 384 and
+    require(receipt["output"]["runtimeRootEntries"] == 386 and
             receipt["output"]["runtimeDefEntries"] == 17 and
             receipt["boundary"]["namespaceTablesSeparated"] is True and
             receipt["boundary"]["defRootsProjected"] == 17 and
-            receipt["counts"]["reviewedDescriptions"] == 512 and
+            receipt["counts"]["reviewedDescriptions"] == 514 and
             receipt["counts"]["excludedDefRoots"] == 17 and
             receipt["counts"]["nestedDescriptions"] == 111,
-            "帮助384根/512审批分母不一致")
+            "帮助386根/514审批分母不一致")
     table_text = table.read_text()
     require("kApprovedRuntimeRootHelp[]" in table_text and
             "kApprovedRuntimeDefHelp[]" in table_text and
             "kApprovedRuntimeRootHelpCount" in table_text and
             "kApprovedRuntimeDefHelpCount" in table_text,
-            "384 main与17 def必须写入独立runtime表")
+            "386 main与17 def必须写入独立runtime表")
 
     for filename, uuid_name, sha_name in (
         ("libExtensionLayer.dylib", "kExtensionUuid", "kExtensionSha256"),
@@ -63,16 +64,25 @@ def main() -> None:
                           re.MULTILINE) is not None,
                 f"{filename}arm64 UUID不一致")
 
-    def image_bytes(filename: str, symbol: str) -> dict[int, bytes]:
-        return disassembly_bytes(run("xcrun", "llvm-objdump", "--macho",
-                                     "--arch=arm64", "--disassemble-symbols=" + symbol,
-                                     str(frameworks / filename)))
+    # Apple llvm-objdump 的 Mach-O 模式忽略按符号选择，会生成整库反汇编。
+    # 单独取 arm64 后用 LLVM 通用模式，按符号严格绑定调用窗，指令字为小端。
+    with tempfile.TemporaryDirectory(prefix="help-symbols.", dir=out) as directory:
+        def image_bytes(filename: str, symbol: str) -> dict[int, bytes]:
+            image = pathlib.Path(directory) / filename
+            if not image.exists():
+                run("xcrun", "lipo", str(frameworks / filename), "-thin", "arm64",
+                    "-output", str(image))
+            dump = run("xcrun", "llvm-objdump", "--disassemble-symbols=" + symbol, str(image))
+            require(f"<{symbol}>:" in dump, f"缺少帮助符号: {symbol}")
+            return {int(address, 16): int(word, 16).to_bytes(4, "little")
+                    for address, word in re.findall(
+                        r"^\s*([0-9a-fA-F]+):\s+([0-9a-fA-F]{8})\s", dump, re.MULTILINE)}
 
-    extension = image_bytes("libExtensionLayer.dylib",
-                           "__ZN7cavalry24addCompletionsToTextEditEP8TextEditP3Api")
-    def_extension = image_bytes("libExtensionLayer.dylib",
-                               cpp_string(header, "kDefCallerSymbol"))
-    ui = image_bytes("libCavalryUI.dylib", cpp_string(header, "kEntrySymbol"))
+        extension = image_bytes("libExtensionLayer.dylib",
+                               "__ZN7cavalry24addCompletionsToTextEditEP8TextEditP3Api")
+        def_extension = image_bytes("libExtensionLayer.dylib",
+                                   cpp_string(header, "kDefCallerSymbol"))
+        ui = image_bytes("libCavalryUI.dylib", cpp_string(header, "kEntrySymbol"))
     # __stubs不在默认__text反汇编内。otool以32-bit数值打印，转回little-endian字节。
     stub_dump = run("xcrun", "otool", "-arch", "arm64", "-s", "__TEXT", "__stubs",
                     str(frameworks / "libExtensionLayer.dylib"))
@@ -169,15 +179,15 @@ def main() -> None:
     require("kApprovedRuntimeDefHelp" in runtime and
             "kApprovedRuntimeRootHelp" in runtime and
             "expectedDefReturnPc" in adapter,
-            "dispatcher必须按caller将384/17项路由到独立表")
+            "dispatcher必须按caller将386/17项路由到独立表")
     require(all(token not in runtime + adapter for token in (
         "getenv(", "Paint", "QTextEdit", "::write(", "memcpy(")),
         "帮助适配不得扫描绘制、写诊断或浅拷贝C++对象")
     report = {
         "scope": "static arm64 candidate only; no live hover or app launch",
-        "runtimeRoots": 384,
+        "runtimeRoots": 386,
         "runtimeDefRoots": 17,
-        "sourceBoundApprovedDescriptions": 512,
+        "sourceBoundApprovedDescriptions": 514,
         "excludedDefRoots": 17,
         "nestedDescriptionsOutsideCaller": 111,
         "tableSha256": receipt["output"]["sha256"],
@@ -200,7 +210,7 @@ def main() -> None:
     }
     (out / "help-description-abi-proof.json").write_text(
         json.dumps(report, ensure_ascii=False, indent=2) + "\n")
-    print("PASS: 384 main + 17 def source-bound help roots, exact two-caller arm64 and UI two-level ABI")
+    print("PASS: 386 main + 17 def source-bound help roots, exact two-caller arm64 and UI two-level ABI")
 
 
 if __name__ == "__main__":

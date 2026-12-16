@@ -1,11 +1,12 @@
 /**
- * [INPUT]: 依赖281目标架构菜单ABI偏移、source-bound表、Qt QAction与locale策略。
- * [OUTPUT]: 验证helper/source双门、三语投影、单次转发及QAction身份/数据/信号保留。
+ * [INPUT]: 依赖282目标架构菜单ABI偏移、source-bound表、Qt QAction与locale策略。
+ * [OUTPUT]: 验证 Finder 和 helper/source双门、三语投影、单次转发及QAction身份/数据/信号保留。
  * [POS]: Vendor-free合同；不证明真实二进制加载或实屏菜单显示。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #include "dg_context_menu_abi_contract.h"
 #include "dg_context_menu_policy.h"
+#include "finder_display_policy.h"
 #ifndef NATIVE_DG_CONTEXT_MENU_TABLE
 #error "合同测试必须消费source-bound DG/TransformTool表。"
 #endif
@@ -61,6 +62,31 @@ int main(int argc, char **argv)
                   kToolMenuAddMenuItemOffset);
 #endif
     if (!uniqueRows()) return 1;
+    namespace finder = native_finder_display;
+    const auto verifySites = [](const auto &sites) {
+        constexpr std::uintptr_t base = 0x10000000;
+        for (const auto &site : sites) {
+            const auto pc = base + site.offset + finder::kWidth;
+            if (!finder::matches(sites, base, pc) || finder::matches(sites, base, pc + 1) ||
+                finder::matches(sites, 0, pc - base)) return false;
+        }
+        return true;
+    };
+    if (!verifySites(finder::kMenus) || !verifySites(finder::kTips)) return 15;
+    const auto reveal = QStringLiteral("Reveal in Finder...");
+    if (finder::label(reveal, Locale::Hans) != QStringLiteral("在访达中显示...") ||
+        finder::label(reveal, Locale::Hant) != QStringLiteral("在 Finder 中顯示...") ||
+        finder::label(reveal, Locale::Japanese) != QStringLiteral("Finder に表示...") ||
+        !finder::label(reveal, Locale::English).isEmpty() ||
+        !finder::label(reveal, Locale::Unknown).isEmpty() ||
+        !finder::label(reveal + QStringLiteral(" "), Locale::Hans).isEmpty()) return 16;
+    QAction revealAction(reveal);
+    revealAction.setData(QStringLiteral("/tmp/Reveal in Finder..."));
+    bool opened = false;
+    QObject::connect(&revealAction, &QAction::triggered, [&] { opened = true; });
+    revealAction.setText(finder::label(revealAction.text(), Locale::Hans));
+    revealAction.trigger();
+    if (!opened || revealAction.data().toString() != QStringLiteral("/tmp/Reveal in Finder...")) return 17;
 
     struct Expected {
         std::uintptr_t helper;

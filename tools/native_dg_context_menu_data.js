@@ -1,14 +1,14 @@
 /**
- * [INPUT]: 依赖281原生Group审批、旧TS精确MenuBarManager源及AGY精修Lock审批。
+ * [INPUT]: 依赖282原生Group审批、旧TS精确MenuBarManager源及AGY精修Lock审批。
  * [OUTPUT]: 声明五个TransformTool helper到唯一批准源的映射，不内置旧译文。
- * [POS]: 281 arm64 addAction窄显示投影；不注册catalog或拓宽产品翻译表。
+ * [POS]: 282 arm64 addAction窄显示投影；不注册catalog或拓宽产品翻译表。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 'use strict';
 
 const provenance = Object.freeze({
   schemaVersion: 1,
-  scope: 'Cavalry 2.8.1 TransformTool context-menu display only',
+  scope: 'Cavalry 2.8.2 TransformTool context-menu display only',
   reviewState: 'source-bound-display-projection',
   officialCatalogRegistration: false,
   liveAcceptance: false,

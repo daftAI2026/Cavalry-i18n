@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖固定Welcome源文、三语批准译文、原payload与locale快照。
- * [OUTPUT]: 只投影裸Welcome或两种精确节日payload并保留后缀。
+ * [OUTPUT]: 只投影裸Welcome或两种精确节日payload，固定祝福与欢迎语一同本地化。
  * [POS]: 无状态纯文本策略；未知suffix、locale和caller都保留原消息。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -9,17 +9,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <string_view>
 
 namespace welcome_log_it::policy {
 
 inline constexpr char kSource[] = "Welcome to Cavalry.";
 inline constexpr char kNewYearSuffix[] = " Happy New Year!";
 inline constexpr char kHolidaySuffix[] = " Happy Holidays!";
-inline constexpr char kHans[] = "欢迎使用 Cavalry。";
-inline constexpr char kHant[] = "歡迎使用 Cavalry。";
-inline constexpr char kJapanese[] = "Cavalry へようこそ。";
-inline constexpr std::size_t kMaxProjectedBytes = 64;
-
 enum class Locale : std::uint8_t { Unknown, Hans, Hant, Japanese };
 enum class PayloadKind : std::uint8_t { Other, Bare, NewYear, Holidays };
 
@@ -40,25 +36,27 @@ inline PayloadKind classify(const char *payload, std::size_t size) noexcept
     return PayloadKind::Other;
 }
 
-inline const char *translatedSource(Locale locale, std::size_t *size) noexcept
+// MenuBarManager 的固定祝福沿用 tools/*.ts 的译文。按 UTF-8 字节计容量。
+struct Greeting {
+    std::string_view welcome;
+    std::string_view newYear;
+    std::string_view holidays;
+};
+
+inline constexpr Greeting kHans{"欢迎使用 Cavalry。", "新年快乐！", "假期快乐！"};
+inline constexpr Greeting kHant{"歡迎使用 Cavalry。", "新年快樂！", "假期快樂！"};
+inline constexpr Greeting kJapanese{"Cavalry へようこそ。", "明けましておめでとうございます!", "ハッピーホリデー!"};
+inline constexpr std::size_t kMaxProjectedBytes = kJapanese.welcome.size() + kJapanese.newYear.size();
+
+inline constexpr Greeting greetingFor(Locale locale) noexcept
 {
-    if (size == nullptr) return nullptr;
     switch (locale) {
-        case Locale::Hans:
-            *size = sizeof(kHans) - 1;
-            return kHans;
-        case Locale::Hant:
-            *size = sizeof(kHant) - 1;
-            return kHant;
-        case Locale::Japanese:
-            *size = sizeof(kJapanese) - 1;
-            return kJapanese;
-        case Locale::Unknown:
-            *size = 0;
-            return nullptr;
+        case Locale::Hans: return kHans;
+        case Locale::Hant: return kHant;
+        case Locale::Japanese: return kJapanese;
+        case Locale::Unknown: return {};
     }
-    *size = 0;
-    return nullptr;
+    return {};
 }
 
 inline bool projectPayload(const char *payload, std::size_t size, Locale locale,
@@ -69,26 +67,18 @@ inline bool projectPayload(const char *payload, std::size_t size, Locale locale,
     const PayloadKind kind = classify(payload, size);
     if (kind == PayloadKind::Other) return false;
 
-    std::size_t translatedSize = 0;
-    const char *translated = translatedSource(locale, &translatedSize);
-    if (translated == nullptr) return false;
+    const auto greeting = greetingFor(locale);
+    if (greeting.welcome.empty()) return false;
+    std::string_view suffix;
+    if (kind == PayloadKind::NewYear) suffix = greeting.newYear;
+    if (kind == PayloadKind::Holidays) suffix = greeting.holidays;
+    const auto bytes = greeting.welcome.size() + suffix.size();
+    if (bytes > capacity || bytes > kMaxProjectedBytes) return false;
 
-    const char *suffix = "";
-    std::size_t suffixSize = 0;
-    if (kind == PayloadKind::NewYear) {
-        suffix = kNewYearSuffix;
-        suffixSize = sizeof(kNewYearSuffix) - 1;
-    } else if (kind == PayloadKind::Holidays) {
-        suffix = kHolidaySuffix;
-        suffixSize = sizeof(kHolidaySuffix) - 1;
-    }
-    if (translatedSize > capacity || suffixSize > capacity - translatedSize ||
-        translatedSize + suffixSize > kMaxProjectedBytes) return false;
-
-    std::memcpy(output, translated, translatedSize);
-    if (suffixSize != 0)
-        std::memcpy(output + translatedSize, suffix, suffixSize);
-    *outputSize = translatedSize + suffixSize;
+    std::memcpy(output, greeting.welcome.data(), greeting.welcome.size());
+    if (!suffix.empty())
+        std::memcpy(output + greeting.welcome.size(), suffix.data(), suffix.size());
+    *outputSize = bytes;
     return true;
 }
 

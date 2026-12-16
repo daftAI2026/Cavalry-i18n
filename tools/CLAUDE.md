@@ -3,26 +3,26 @@
 
 成员清单
 ui-parity/: 当前sdk-default验SDK默认组件与业务接线，legacy合同保留历史main精确对照；真实时钟浏览器/原生AB测性能、工作量和资源，所有证据写仓库外。
-ui_review_server.js: 只读真实renderer审查服务；nativeWindows281复用官方userProfile状态、Windows根与2.8.1目标验证SDK连续切换/禁用期同步；followHand仅清审查origin已播标记，不写宿主。
+ui_review_server.js: 只读真实renderer审查服务；nativeWindows282复用官方userProfile状态、Windows根与2.8.2目标验证SDK连续切换/禁用期同步；followHand仅清审查origin已播标记，不写宿主。
 ui_review_workspace.js: 工作台显式“成功后播放/重播”沿真实app成功流程；生产不提供重播/重置入口，Reduce Motion仍跳过。
 support_follow_hand.test.js: fake clock/DOM执行真实footer控制器，验证完整成功结果+前台落稳才触发、一次性持久化、后台延期、输入/新事务取消、Reduce Motion及三个随机落点；布局/像素另由真实renderer和Mac App审图。
-cavalry_native_target.json / native_281_delta.test.js: 当前Cavalry 2.8.1完整source lock与33键三语增补/12移除合同；生产target锁定17个catalog、runtime与schema source摘要。历史2.8.0 source fixture只供旧审批合同测试。
+cavalry_native_target.json / native_281_delta.test.js: 当前Cavalry 2.8.2完整source lock与25键三语增补/8移除合同；生产target锁定17个catalog、runtime与schema source摘要。历史2.8.0/2.8.1 source fixture只供旧审批合同测试。
 watch_cavalry_release.js / .test.js: 独立官网稳定版本监控；以native target比较，匹配同版官方发行说明，按隐藏版本marker/标题在全部issue（含关闭项）中去重；默认dry-run，--write只建按翻译影响范围验收的兼容评估issue，不改变产品准入，不将CLI/后台渲染或Intel实机设为默认门槛；离线合同覆盖网络/源漂移、数值版本、范围清单及重复运行。
 check_powershell_syntax.ps1: Parser.ParseFile单文件语法driver；只读源码并以退出码报告错误，不执行待验脚本。
 windows_native_pack_contract.ps1: Windows合同driver加载真实native pack校验器；只消费临时fixture，不安装软件。
 windows_native_pack.ps1: NSIS烟测的production三语资源校验器；显式接收源根与安装根，读取唯一Windows目标版本，复用调用方断言并核manifest与payload字节。
-windows_native_build.js: Windows唯一production包装器；2.8.1官方assets经共享source lock生成完整语言包，Qt6.9.2 MSVC构建当前native/QPA，再沿四配置闭合NSIS；历史2.8.0输入继续被摘要门拒绝。
+windows_native_build.js: Windows唯一production包装器；2.8.2官方assets经共享source lock生成完整语言包，Qt6.9.2 MSVC构建当前native/QPA，再沿四配置闭合NSIS；历史2.8.0输入继续被摘要门拒绝。
 windows_native_build.test.js: 注入进程与文件操作验证准备/打包阶段、MSVC与CTest、DLL发布、production隔离及tag参数；不运行原生编译器。
 native_windows_catalog_warning_guard.js: Windows DLL构建期复用完整production bundle审批，生成三语包长度/摘要与17官方catalog相对表；沿native_生产者命名进入既有NSIS来源清单，不写宿主/profile/Mac runtime。
 native_windows_catalog_warning_guard.test.js: 离线核三语/目录精确投影和preview、不完整、locale/摘要/大小及目录漂移拒绝。
-prepare_cavalry_28_windows_ci_inputs.ps1: Windows 2.8.1 CI唯一官方输入准备器；以固定MSI与五项PE摘要校验行政展开到RUNNER_TEMP，再准备Qt6.9.2并导出assets/SDK路径，不安装宿主。
-prepare_cavalry_28_windows_ci_inputs.test.js: 锁定官方2.8.1 MSI/五项文件SHA并拒绝旧2.8.0身份漂移；验证隔离路径及BOM/CRLF，Windows解析生产PS但不执行提取。
+prepare_cavalry_28_windows_ci_inputs.ps1: Windows 2.8.2 CI唯一官方输入准备器；以固定MSI与五项PE摘要校验行政展开到RUNNER_TEMP，再准备Qt6.9.2并导出assets/SDK路径，不安装宿主。
+prepare_cavalry_28_windows_ci_inputs.test.js: 核对 generic 与 MSI 共用 EXE 准入；锁定官方2.8.2 MSI/五项文件SHA并拒绝旧2.8.0身份漂移；验证隔离路径及BOM/CRLF，Windows解析生产PS但不执行提取。
 check_windows_native_nsis.test.js: 核PS接线与BOM；Windows临时三语包调用真实PS校验器，验证当前版本通过、旧2.8.0拒绝与manifest/payload漂移拒绝；不执行安装。
 check_app_syntax.js: Node短入口按固定清单逐文件执行--check；保留原顺序，不经shell拼接，首个失败返回非零。
 check_app_syntax.test.js: 短入口与原218项顺序摘要合同；实际语法错/缺文件验证非零退出和停止后续检查。
 build_ui_sdk.js / ui_sdk_entry.mjs / ui_sdk_components.json: 固定SDK/esbuild；从原生组件公开入口生成并逐字节复核离线包、许可证和摘要。映射区分7类Web组件、createStickToBottom及6类业务组合；禁止将纯展示节点包装成Core状态根。
-ui_review_workspace.js / ui_review_server.js 的 componentsSdk 场景：Cavalry 2.8.1 全组件实验入口，使用真实 renderer；revision 包含 SDK manifest 及其全部离线资源。
-cavalry_native_windows_target.json: 锁定官方Cavalry 2.8.1 MSI、Cavalry/API/Core/QtCore/vendor QPA五项x64摘要；仅供Windows宿主与运行时准入，译文沿共享native catalog。
+ui_review_workspace.js / ui_review_server.js 的 componentsSdk 场景：Cavalry 2.8.2 全组件实验入口，使用真实 renderer；revision 包含 SDK manifest 及其全部离线资源。
+cavalry_native_windows_target.json: 锁定官方Cavalry 2.8.2 MSI、Cavalry/API/Core/QtCore/vendor QPA五项x64摘要；仅供Windows宿主与运行时准入，译文沿共享native catalog。
 acceptance/: 44主项整轮单表；schema2分离源键库存与实屏项，显式迁移保留历史；Python按平台编排，离线自测不启动产品。
 generate_demo_reader_tables.js: 构建期将批准示例投影为有限native表；Windows显式CRLF须还原完整批准LF身份后映射实际SHA/偏移，不修改厂商文件。
 generate_demo_reader_tables.test.js: 合成UTF-8源验证默认精确准入、显式CRLF偏移映射及BOM/未知字节漂移拒绝，不授官方运行信用。
@@ -47,22 +47,22 @@ native_six_owner_translations.test.js: 官方catalogId+owner双身份选择，�
 native_six_owner_semantic_contract.js: 纯测试有限语义合同；引用现行Kerning/Character Spacing/Camera及本域label，约束Falloff概率/视口与计算、父路径垂线/帧模式/圆弧阈值、统计Nominal/柱高、四角入出与Bayer/2.5D保留；不是通用NLP，不参与产品运行时。
 native_ten_owner_translations.test.js: 官方catalogId+owner双身份选择，不把同owner schema补键反写旧批准分母；Node的十完整owner/201键合同；共享official-target投影保留冻结b6源身份，603现行源绑定决定与历史批准摘要分开锁定；全201基线后30摘要变异及58有限反例/39旧译回退，只投影display、不依赖私账或通用NLP。
 native_ten_owner_semantic_contract.js: 纯测试合同；以既有Auto Animate显示词约束Stagger引用，按source-notes绑定通用宽度渐变、沿路径移动与仅未设置材质时替换的已审caption，双端渐细独立守边界；共享正向guard与单槽真实旧译反例，改译须重新审定，不进入产品运行时。
-native_resource_bundle.js: 构建期生成当前2.8.1三语native包；默认development-preview，显式production-2.8要求10843键完整。两模式复用当前审批与payload；freshness核完整target/source摘要，缺译或profile不符拒绝。
+native_resource_bundle.js: 构建期生成当前2.8.2三语native包；默认development-preview，显式production-2.8要求10860键完整。两模式复用当前审批与payload；freshness核完整target/source摘要，缺译或profile不符拒绝。
 native_resource_bundle.test.js: 纯生成合同覆盖DNT、vendor优先与补充源；另锁生产完整度、计数一致性、资源overlay及2.8.0独立endpoint。
-prepare_cavalry_28_ci_inputs.sh: 仅被显式2.8.1 macOS矩阵调用；ARM runner使用281 composer，Intel分支委托共享composer选择281独立x86 profile，真实构建结果与实屏分别验收；官方Cavalry/Qt字节在runner隔离目录校验，成功后才写入GitHub环境。
+prepare_cavalry_28_ci_inputs.sh: 仅被显式2.8.2 macOS矩阵调用；ARM runner使用282 composer，Intel分支委托共享composer选择282独立x86 profile，真实构建结果与实屏分别验收；官方Cavalry/Qt字节在runner隔离目录校验，成功后才写入GitHub环境。
 prepare_native_qt_headers.py: 验证官方Qt6.9.2 qtbase归档SHA与长度；兼容include与framework Versions/A/Headers布局，将三个模块归一到include前缀，只复制公开头文件。
 prepare_native_qt_headers.test.py: 标准库路径合同与可选锁定py7zr的合成7z输入；验证framework成员映射、私有版本目录排除及旧include兼容，不读取网络或Qt运行库。
-check_native_28_ci_input_contract.js: YAML解析同SHA源码前置条件，mock Mac架构下载/构建边界；验证Rust测试仅用TAURI_CONFIG清空打包资源、CI分派与2.8.1三平台tag发布guard，并调用native源码manifest临时树合同核生成/消费及漂移拒绝，不运行vendor或GitHub Actions；Intel281使用独立profile，Windows沿当前官方目标；完整发行由tag流水线核验。
+check_native_28_ci_input_contract.js: YAML解析同SHA源码前置条件，mock Mac架构下载/构建边界；验证Rust测试仅用TAURI_CONFIG清空打包资源、CI分派与2.8.2三平台tag发布guard，并调用native源码manifest临时树合同核生成/消费及漂移拒绝，不运行vendor或GitHub Actions；Intel281使用独立profile，Windows沿当前官方目标；完整发行由tag流水线核验。
 native_schema_supplement.js: 2.8.0 nodeDefinitions原始SHA、Forge owner父链、八字段完整schema及Inspector顺序的source-only投影；固定catalogId/source notes与dontTranslate=false、补充target字段及官方键碰撞门，不生成locale译文、不扩展任意ID。
 native_schema_supplement.test.js: 合成nodeDefinitions边界合同；验证8个owner/ID/fallback source及显式DNT=false、父链/schema/UI顺序/重复身份/官方碰撞和原始字节摘要拒绝，不依赖安装、App或profile。
 native_schema_gap_sources.js: SHA锁定的2.8.0 nodeDefinitions adapter；历史365源行摘要不变，额外输出隐藏Background Rendering行，当前投影366；固定行继续校验父链/schema/Inspector顺序，隐藏字段另校验hide=true、无UI自有字段、bool/default及碰撞；不装配审批或运行时。
 native_plugin_caption_supplement.js: 构建期SHA锁Directional Blur definitions原始字节；只输出amount一条source row并校验owner/schema/Inspector顺序及官方键碰撞，不读取target sourceFiles、不进入运行时。
 native_plugin_caption_supplement.test.js: 合成验证Directional Blur身份与schema、raw SHA拒绝门、单键三语producer投影和missing；不嵌入厂商definition字节，真实raw正例由assets-root验收，不代验实机消费。
 native_schema_gap_sources.test.js: 固定365 tuple摘要与当前366源行投影合同；合成根/继承/list/compound及隐藏bool定义，覆盖schema漂移、hide/UI漂移、官方/Forge碰撞与metadata拒绝；不证明live/审批。
-native_official_target.js: 以完整官方target字节SHA锁当前2.8.1 catalog/runtime/schema来源；额外fallback标签仍由既有schema合同校验，隐藏Background Rendering与插件caption在资源manifest独立计数。
+native_official_target.js: 以完整官方target字节SHA锁当前2.8.2 catalog/runtime/schema来源；额外fallback标签仍由既有schema合同校验，隐藏Background Rendering与插件caption在资源manifest独立计数。
 native_official_target.test.js: source/provenance共用target合同；冻结官方摘要正例，验证runtime/catalog/native count/安装身份变异失败，并证明补充count/path/hash单独失败且未知字段不被忽略。
 native_user_scope_copy.test.js: 四语 userProfile copy与badge状态投影合同；锁定p12正常待机、真实资源故障恢复提示及unset/explicit共用English标签与当前语言ARIA、显式/Unknown/legacy分流和默认语言不授予hostless Restore；读取user-profile-text→ui-text组合，不代替浏览器布局或现场可见性验收。
-cavalry_native_target.json: 当前2.8.1 host/17个official catalog与原厂source lock；target保持10468官方键、Forge8及固定缺源365=补充373；隐藏caption1和插件caption1仅在资源manifest独立计数。
+cavalry_native_target.json: 当前2.8.2 host/17个official catalog与原厂source lock；target保持10485官方键、Forge8及固定缺源365=补充373；隐藏caption1和插件caption1仅在资源manifest独立计数。
 native_observed_ui_translations.test.js: Node 的 CUA 现场遗漏键入库合同；锁定 42 app 键与 drawable 不透明度、完整 catalog 身份、Auto 推荐限定词、9 DNT、三语格式与厂商日语优先，混合包投影保护模型身份，离线通过不代替现场重验。
 native_sound_translations.test.js: Node 的 Sound 整域 65 键审批合同；绑定官方 source/notes/角色摘要、三语显式决策、Mel/Bark/RMS 技术保留、分析阈值与声像/采样/计权关系、11枚举索引及反向变异、当前标签引用；缺模块/原草稿真实失败，离线通过不代表 Sound live 验收。
 native_sound_legacy_translations.test.js: Node 的 Sound Legacy 整域48键入库合同；绑定旧场景说明与独有最大dB、两项技术保留、七类关系及真实反向变异、标签引用/显示身份和厂商日语优先；入库前缺模块为RED，不将新版Sound或离线审批作旧场景行为证明。
@@ -73,8 +73,8 @@ native_array_distribution_translations.test.js: Node 的 Array完整4键/12值�
 native_auto_animate_translations.test.js: Node 离线 autoAnimate 128 叶入库合同；锁定 owner/source/notes 与稳定键摘要、三语格式、当前进度模式/层级标签引用、相机变焦/几何缩放与可逆进退场、显示投影不写模型身份和厂商日语优先，先RED后入库，不调用服务或App。
 native_metadata_reuse.js: Node 的已审帮助复用与表装配器；复用478条SHA审批和34条source-bound补译，拒绝缺项/源漂移，输出384 main与17 def根表。
 native_metadata_reuse.test.js: Node 的纯复用/帮助表合同；锁哈希、补译闭合、分表输出与synthetic边界，环境指定时校验384/17/111分账。
-build_native_help_description_table.js: 从SHA锁定的四份2.8.1 MetaData与source-bound审定仓外生成跨平台384/17说明表、独立401根排版表及回执；说明字节不变，ABI由消费者承担。
-build_native_help_description_table.test.js: Node生成器合同；锁UTF-8转义、仓外输出、384/17说明与401根排版分表，不授live信用。
+build_native_help_description_table.js: 从SHA锁定的四份2.8.2 MetaData与两轮增量审定仓外生成跨平台386/17说明表、独立403根排版表及回执；514条说明完整，ABI由消费者承担。
+build_native_help_description_table.test.js: Node生成器合同；锁UTF-8转义、仓外输出、386/17说明与403根排版分表，不授live信用。
 native_easing_display_data.js: 构建期内置缓动显示源；15项root批准译文仅作显示，五项复用既有native键，不进官方catalog或包统计。
 build_native_easing_display_table.js: 校验20项内置身份与现有源键；接受Windows跨卷仓外输出，生成同源C++表，不接runtime。
 native_easing_display.test.js: Node纯合同；锁20项身份/源唯一、五项native复用、三语闭合、C++转义与仓外输出，不授live信用。 Windows path.win32合同区分仓内、同卷仓外与跨卷临时目录。
@@ -90,7 +90,7 @@ native_metadata_help.js: Node 的脚本帮助纯投影/表生产器；按稳定�
 native_metadata_help.test.js: Node的metadata根表合同；覆盖排序、跨表同名隔离、def同表重复、未知namespace、source漂移和缺译拒绝。
 native_translation_reviews.test.js: Node 的补译入库合同；核验 UI/形状/OpenType/累加渲染与帮助说明的完整源绑定、三语决策、格式/代码/标签引用和显示投影，锁定字形访问而非全选、基字相对位置/字母匹配及源纠错/字符串缩短/自动宽度条件；首批九条不是范围上限。
 project_translation_skill.test.js: Node 的项目级翻译技能配置合同；验证可发现元数据、上游及安装摘要、Markdown 依赖与 EXTEND 四语词表路径，不发翻译请求、不承担产品运行时。
-native_language_pack.js: Node构建期纯投影；按实体/字段路径收集显示键，DNT保持强身份、日语默认vendor优先；只有带root批准及完整source/notes/原JA/新译摘要的精确key纠错可覆盖，vendor-corrected内部状态不泄露到UI-text，不读安装或写用户目录。
+native_language_pack.js: Node构建期纯投影；按实体/字段路径收集显示键，DNT按100个官方示例及2.8.2独立显示审批核对完整源身份、日语默认vendor优先；只有带root批准及完整source/notes/原JA/新译摘要的精确key纠错可覆盖，vendor-corrected内部状态不泄露到UI-text，不读安装或写用户目录。
 native_language_pack.test.js: Node 的 2.8.0 native-first TDD 合同；锁定稳定键与命名空间、DNT强身份边界和默认vendor优先；有限厂商纠错必须绑定key/catalog/owner/fieldPath/source/notes/原JA及root批准，跨语种/上下文漂移拒绝，确定性输出不代替真实语义和实机验收。
 check_macos_timeline_font.test.js: Node 驱动 vendor-free 原生字体策略回归，编译并验证完整名称覆盖、UTF-8 边界与 borrowed 字体字节保真。
 macos_timeline_font_fixture.cpp: C++ mock 字体覆盖差异和重复调用回归；不冒充私有 ABI 或实机字形证明。
@@ -121,7 +121,7 @@ check_app_contracts.js: 冻结官方预编译审计器版本、摘要与校验�
 path_display.test.js: Node 的安装位置显示纯组件合同；验证默认候选列表走 PathDisplay 结构化投影、逐路径复用截断并保留完整 aria-label，app 不把路径插入本地化 label，VM按 user-profile-text→ui-text加载且隔离普通提示/已选安装路径，不访问 Cavalry。
 check_renderer_contract.js: Renderer 静态与隔离 VM 合同，冻结 token 单向依赖、模块化 UI_TEXT 脚本顺序/四语字典合并、平台 chrome、DOM 锚点、Select/Tooltip/AlertDialog/Toast、About与主窗footer共享图标源；主窗相对顺序为 Toast→固定外链适配器→footer→app，About 为 Toast→固定外链适配器→About 控制器；支持文案和无障碍名称四语闭合；About Twitter/X 与小红书按「关注+图标」双列、GitHub/License全宽、Simple Icons CC0图标指纹与固定 project-link ID，外链失败复用外围 Toast 且不接收裸URL；主窗57px单行footer独立视觉层保持原444px内容轨；Windows caption、scope与恢复策略；锁定userProfile普通Switch直达事务、仅Restore确认、原厂English/Japanese与unknown+owned zh-Hans徽章矩阵及不按locale推断来源、版本门控、报告入口、权限 handoff、Updater、CSP 和本机视觉边界。
 check_operation_log_runtime.js: 任务反馈专属运行时合同，以最小 DOM/时钟执行真实 icons/operation-log 源，隔离验证 Marker 稳定原位更新、下一帧真实行高收敛后的 live-edge、首尾固定轨道改变中段高度后的溢出与起止边缘回算、快事件可读串行、结果排队和错误立即抢占，不重复 bridge 业务 fixture。
-check_tauri_bridge_runtime.js: 锁旧宿主四语不支持短提示与2.7.2专用p12入口；fake-DOM Tauri bridge 运行合同执行真实 bridge、user-profile-text→ui-text、language-scope/version-guidance和app源；锁 camelCase DTO、nativeLocale三态投影、四语 Official 对原厂English/Japanese显示与unknown+owned zh-Hans隐藏（不按locale推断来源）、不预选与Restore ownership门，及普通userProfile Switch不显示确认且立即apply、Restore仍确认、installation/native user事务、失败恢复、权限、Updater、主窗单行footer四语文案/title/无障碍名称与GitHub/X/小红书固定ID；About验证共享图标、「关注+图标」顺序、平台区分的四语名称与固定ID、拒绝裸URL和局部Toast，不虚称WebView/CSP/Tauri shell。
+check_tauri_bridge_runtime.js: 锁旧宿主四语不支持短提示与2.7.2专用p12入口；fake-DOM Tauri bridge 运行合同执行真实 bridge、user-profile-text→ui-text、language-scope/version-guidance和app源；锁 camelCase DTO、nativeLocale三态投影、四语 Official 对原厂English/Japanese显示与unknown+owned zh-Hans隐藏（不按locale推断来源）、不预选与Restore ownership门，及普通userProfile Switch不显示确认且立即apply、Restore仍确认、installation/native user事务、失败恢复及状态刷新后的两处写权限与恢复文件提示、权限、Updater、主窗单行footer四语文案/title/无障碍名称与GitHub/X/小红书固定ID；About验证共享图标、「关注+图标」顺序、平台区分的四语名称与固定ID、拒绝裸URL和局部Toast，不虚称WebView/CSP/Tauri shell。
 ui_review_workspace.js: localhost UI Review 的纯导航壳；侧栏切换真实主窗口/400×541主窗（原444px内容+57px单行footer）；320×354 且 Chrome 覆盖完整画布的无重复视觉标题 About、反馈/图标/徽章总览及权限交接页，只拥有 fixture/locale 路由与主/About 审查窗口外框；普通验证失败场景单独展示报告入口，typed Cavalry 仍运行保留独立错误场景；handoff 占满可用 stage，不再套用会压缩原型的假窗口；revision 变化重载整个工作台以同步父级 CSS、目录和 renderer，而不是只刷新 iframe，并兼容转发独立 handoff renderer。
 ui_review_permission_handoff.js: clean-room macOS App Management 权限 handoff 的结构/样式层；以内嵌真实 `permissionMac` renderer iframe 为源、匿名 DOM mock 为系统设置目标，复用生产 tokens/Button/语义图标/应用标识，以 604px 舞台完整容纳 400×541 source、484px 设置目标与 532×112px 参考同形 helper；helper 固定“项目箭头 + 单行 Drag 指令 / Phosphor Back + 单行 App row”，外层只模拟 accessory 自有半透明材质，拖拽快照显式清除 row 背景与边框；底部并列不入库的本机截图、仅供核对提示箭头的私有 Raster 与项目自绘候选；落稳后的 App 权限项与有状态已有行开关只审查 HTML 视觉连续性，控制区分别显露同进程 oracle、Later 与 Quit & Reopen fresh-session，不复制生产 Dialog、第三方私有资产或冒充原生 AppKit 实现。
 ui_review_permission_handoff_runtime.js: 权限 handoff 原型的浏览器行为层；将 typed 拒绝→打开/定位设置→单次 50pt 弧线与双图交叉→参考同形 live helper 接管/项目自绘箭头提示→整条 App row 的透明底 DOM snapshot drag image 向整个 System Settings 区域发起 file URL copy drop→系统行视觉更新→fixture 经真实 renderer 运行一次同进程 oracle 分开建模；正向可来自瞬时 Alert 或持久 Activity，helper 的显式 Back 会重新捕获持久 Activity 动作并 reverse，drop/已有行才进入真实 oracle，成功、仍拒绝或其他错误都直接 cleanup；Later 保留生产 Activity 中的“重新打开语言切换器”阻断，Quit & Reopen 则只投影为不续跑旧任务的普通新会话，不能冒充系统已成功重开；显式重置会重载同一生产 renderer fixture，并在新 document 重新出现真实权限动作前关闭交接入口，避免旧状态或导航竞态污染下一轮审查；正向开始后冻结 forward source，Back 前刷新 Activity return target；source 缺失与系统 Reduce Motion 走静态 helper，renderer 变化与舞台重排只刷新 target；所有 DOM 视觉、单屏 CSS 几何、HTML 拖放与 fixture 结果仅是 UI Review 证据，不冒充 NSImage/NSPanel/NSDraggingSession、多屏 backing-scale、真实系统退出重开或 native 授权。
@@ -130,13 +130,13 @@ ui_review_server.js: 补丁 fixture 明确区分 current/updateAvailable/unknown
 ui_review_catalogs.js: UI Review 三类动态总览；从生产 tokens/styles 与 user-profile-text→ui-text 字典加载顺序读取四语反馈文案、语义图标和 Badge 状态，不维护第二套产品视觉资产。
 classify_ci_changes.js: GitHub Actions 变更风险分类器；禁止重命名隐藏被删除源码；Windows catalog guard生成器精确归属Windows门，近似未知路径仍fail-closed；项目技能Markdown只走文档门，技能脚本仍按未知源码全门；以 PR merge-base、push before/head 或事件强制策略投影 documentation/source/vulnerability/windows/macOS-injector 门，未知源码路径和不可解析 diff 均 fail-closed，tag/workflow_dispatch 永远跑完整闭环；共享 Quick Add 顶部标签与显示适配器、Classic 评分、描述输入/策略与生成表进入双平台 native 门。
 classify_ci_changes.test.js: CI 风险分类器离线合同；真实 Git 覆盖源码改名为文档；覆盖Windows catalog guard单文件/混合变更/近似未知路径边界；覆盖技能Markdown/脚本/混合原生/tag边界、纯文档、合同/SOP、Windows、macOS、共享翻译表及翻译/输入/Quick Add 顶部标签/显示/搜索/Classic 搜索与评分策略的逐文件双平台门、macOS-only 原生源码、依赖/workflow、定时漏洞复审、空 diff 与未知源码/自动化路径边界。
-check_tauri_build_sop.js: 逐事件执行真实YAML条件，取消运行停止源/Windows重任务但保留聚合证据，核验定时仅审计与非定时失败传播；NSIS夹具读取真实production overlay与安装语言配置，验证三语包、源变更、语言文件漂移及完整prepare/record/verify；macOS双架构/Windows x64的2.8.1官方输入、构建与实屏/发行分账合同；保留统一latest.json、p12历史资产、三平台tag发布guard及既有配置/provenance合同。injector检查与镜像记录均固定macos-15。
+check_tauri_build_sop.js: 逐事件执行真实YAML条件，取消运行停止源/Windows重任务但保留聚合证据，核验定时仅审计与非定时失败传播；NSIS夹具读取真实production overlay与安装语言配置，验证三语包、源变更、语言文件漂移及完整prepare/record/verify；macOS双架构/Windows x64的2.8.2官方输入、构建与实屏/发行分账合同；保留统一latest.json、p12历史资产、三平台tag发布guard及既有配置/provenance合同。injector检查与镜像记录均固定macos-15。
 check_tauri_packaged_app.js: 最终App资源验收；production-2.8按显式arm64/x86_64目标核App架构、架构中立manifest/三payload、同架构runtime内嵌与renderer字节闭包。默认仍选arm64；不把SKIP当生产通过。
 packaged_native_resources.js: 纯文件校验production包与构建输入一致；按显式目标架构将runtime Mach-O切片绑定可执行文件，manifest保持架构中立；不启动App。
 packaged_native_resources.test.js: 临时fixture验证资源manifest中立性、arm64/x86_64 runtime正反例、错误profile/缺译/字节漂移与错误目标架构。
 windows_nsis_provenance_contract.js: Windows NSIS provenance 跨边界结构真相层；从 machine-readable schema 读取唯一版本、目标与 required keys，向 producer 提供文档构造器、向 producer/verifier 提供同一 fail-closed 结构校验，但不替代双方对真实文件与哈希的独立复验。
 windows_nsis_provenance.js: 与默认wrapper共用四份Windows production配置；指纹绑定native三语包、原生源码、译文、两DLL及配置的NSIS语言文件；通过共享 contract 生成 schema v2 sidecar，intent 区分普通构建与 tag updater 构建，前者拒绝任意 `.exe.sig`，后者要求并绑定 exact base64 signature；只清本版本受控 EXE/provenance/signature，拒绝外国输出，并对 renderer/languages/Tauri/updater overlay/Rust/native/shared translation+input+Quick Add context+tabs+display+search+Classic search/rank+Quick Add 描述 policy/JSON/generated table/generic/QPA 复算 fingerprint。
-check_windows_nsis_install.ps1: 当前2.8.1 Windows NSIS安装态gate；native pack版本沿唯一Windows目标配置准入；带 UTF-8 BOM 的 Windows x64 NSIS 安装态守门器；先以 `windows_nsis_provenance.js` 复算显式 `x86_64-pc-windows-msvc` target 的唯一 EXE/sidecar，再在固定 HKCU/快捷方式冲突即失败的前提下于唯一随机 `%TEMP%` 根静默安装、以同一安装器执行 `/UPDATE`、仅通过包内卸载器静默卸载并观察零残留；三阶段都要求独立 TEMP 根中 `qwindows.dll`、vendor backup 与 manifest 的长度/SHA-256 哨兵不变，漂移时保留证据，禁止递归删除掩盖失败。
+check_windows_nsis_install.ps1: 当前2.8.2 Windows NSIS安装态gate；native pack版本沿唯一Windows目标配置准入；带 UTF-8 BOM 的 Windows x64 NSIS 安装态守门器；先以 `windows_nsis_provenance.js` 复算显式 `x86_64-pc-windows-msvc` target 的唯一 EXE/sidecar，再在固定 HKCU/快捷方式冲突即失败的前提下于唯一随机 `%TEMP%` 根静默安装、以同一安装器执行 `/UPDATE`、仅通过包内卸载器静默卸载并观察零残留；三阶段都要求独立 TEMP 根中 `qwindows.dll`、vendor backup 与 manifest 的长度/SHA-256 哨兵不变，漂移时保留证据，禁止递归删除掩盖失败。
 capture_windows_pid_window.ps1: 带 UTF-8 BOM 的 Windows disposable live-smoke GUI 证据 helper；先验 `%TEMP%` sentinel clone/evidence、无 reparse 路径链与精确 PID，自动截取 Viewport Quality/Transform 且 Transform 必须同时命中 action 与三条长操作前缀的 64 位位图，并在有界 exact-HWND 前台获取重试中以 `VK_A` 触发 Edit Shape，键投递前由 helper 再复核 HWND/PID；Onboarding 只接受 runtime 发布的非零十进制 HWND，复核可见、未 cloaked 且属于 exact PID 后直接截图；Adjacent 正式 gate 由 producer-side Qt grab 封存瞬态 PNG，本 helper 的 exact-HWND screen-copy 只保留为诊断回退；Close 向 exact PID 全部顶层 HWND 投递 WM_CLOSE，ForceStop 只在超时且再次复核同 executable/PID 后用于 disposable child 清理，不参与 PASS；按键后的同 PID 子窗/模态窗焦点变化不再被误判为失败，禁止盲键确认、场景脚本、Qt UIA、坐标/鼠标自动化、固定 sleep 和覆盖证据。
 check_dmg_layout.sh: DMG 身份、布局与签名守门器；挂载真实镜像并从 `.DS_Store` 锁定 800×476 Finder frame、400px 左锚和非正 AppKit bottom-origin，确保首次打开由 Finder 约束到当前可见底边；同时验证卷标、背景、卷宗图标、Applications 链接及 DMG/安装态 bundle seal。
 window_contract_lib.js: 窗口回归公共库，封装 AX 权限探测、精确 PID 绑定的窗口枚举/聚焦/resize/关闭、选定bundle的CFBundleName读取、原生交通灯几何与About菜单精确操作，以及400×541 Overlay内容截图与`sips`尺寸归一；System Events直接tell PID，旧API保持兼容。
@@ -148,17 +148,17 @@ check_git_hooks.js: Windows 兼容 Git hook 合同测试，模拟 stale PATH、�
 python_command.js: Python 3 命令边界，优先尊重 `PYTHON`；Windows 先探测用户级 Python Launcher 的绝对路径，再回退 `py -3`/`python`，隔离 IDE/Codex 继承旧 PATH 与 Windows Store 假别名；其余平台使用 `python3`，供 Node 验证器与 Qt SDK 解析器复用。
 npm_command.js: npm 工具链身份命令边界，优先以当前 Node 执行 `npm_execpath` 保持无 shell；仅在缺少 CLI 路径的 Windows 宿主为固定 `npm --version` 使用 shell fallback，供漏洞门与 toolchain evidence recorder 复用。
 powershell_command.js: Windows 开发脚本宿主边界；优先单次启动 `pwsh.exe`，仅在宿主不存在时清除继承的 `PSModulePath` 并回退 `powershell.exe`，脚本非零或启动拒绝原样失败，供 injector 构建与 NSIS 安装态守门复用。
-release.config.json / release-2.8.config.json: 冻结2.7.2 p12默认profile与当前2.8.1 release metadata；共用latest.json通道，tag-pinned archive URL由profile生成。完整公开release需要三平台生产构建、签名与资产回读闭包。
-release_metadata.js: GitHub Release 元数据守门器；默认 `release.config.json` 保留2.7 `latest.json`历史命名，显式2.8.1 profile生成元数据；workflow按profile要求三平台发布闭包。
-create_updater_manifest.js: 静态 Tauri updater manifest producer；从所选 profile、当前 package SemVer、已审阅 notes、三个 exact-name artifact 与 base64 `.sig` 确定性生成指定 JSON；2.8.1 archive URL 固定到 tag，资产模板包含macOS双架构与Windows x64，但平台构建未全部迁移/验证。
-create_updater_manifest.test.js: updater manifest 离线对抗测试；以临时伪 artifact/signature验证共享latest.json、tag-pinned URL、三平台映射、时间归一化及命名/签名/symlink失败关闭；不代表各平台runtime已支持2.8.1。
+release.config.json / release-2.8.config.json: 冻结2.7.2 p12默认profile与当前2.8.2 release metadata；共用latest.json通道，tag-pinned archive URL由profile生成。完整公开release需要三平台生产构建、签名与资产回读闭包。
+release_metadata.js: GitHub Release 元数据守门器；默认 `release.config.json` 保留2.7 `latest.json`历史命名，显式2.8.2 profile生成元数据；workflow按profile要求三平台发布闭包。
+create_updater_manifest.js: 静态 Tauri updater manifest producer；从所选 profile、当前 package SemVer、已审阅 notes、三个 exact-name artifact 与 base64 `.sig` 确定性生成指定 JSON；2.8.2 archive URL 固定到 tag，资产模板包含macOS双架构与Windows x64，但平台构建未全部迁移/验证。
+create_updater_manifest.test.js: updater manifest 离线对抗测试；以临时伪 artifact/signature验证共享latest.json、tag-pinned URL、三平台映射、时间归一化及命名/签名/symlink失败关闭；不代表各平台runtime已支持2.8.2。
 create_legacy_updater_manifest.js: 历史p12原文/输出字节锁的离线producer；保留旧方案复核，不参与当前构建、发布或更新。
 create_legacy_updater_manifest.test.js: 固定历史feed的离线合同；锁原文字节/三条tag URL/原签名指纹、真实input/output变异和CLI新建/同字节幂等/异内容保留/参数与symlink拒绝；独立source fixture，不依赖动态发行平台或密码学验签。
-release_publish.js: profile-aware GitHub Release发布器；2.7 p12仅只读回读七项资产，p13+拒绝；当前2.8.1 profile沿用latest.json并使用tag-pinned包地址，公开发布仍受三平台构建/验收闭包约束。
-release_publish.test.js: fake-gh离线合同；验证p12只读七项回读、阻断p13、2.8.1 profile的manifest/provenance与公开资产闭环；离线fixture不代表Windows/Intel 2.8.1生产ready。
+release_publish.js: profile-aware GitHub Release发布器；2.7 p12仅只读回读七项资产，p13+拒绝；当前2.8.2 profile沿用latest.json并使用tag-pinned包地址，公开发布仍受三平台构建/验收闭包约束。
+release_publish.test.js: fake-gh离线合同；验证p12只读七项回读、阻断p13、2.8.2 profile的manifest/provenance与公开资产闭环；离线fixture不代表Windows/Intel 2.8.2生产ready。
 create_sbom.js / verify_release_provenance.js: 从 npm/Cargo lockfiles 生成确定性 CycloneDX 1.5 SBOM，并在 CI 内按所选profile复核 ReleaseAssetProvenance v5、release commit、真实平台签名声明、SBOM/toolchain、单feed九项分发身份及manifest语义；这些构建证据不作为用户下载附件。
-create_source_artifact.js / verify_source_artifact.js / source_artifact_manifest.json + schemas/: 用 mode-preserving tar 输出 repo 外 source artifact；必需路径包含2.7与2.8.1 release profiles、共享UTF8省略策略及2.8 endpoint overlay；verifier独立生成同commit的`git archive`，拒绝link/special/traversal/duplicate/secret并精确比对路径、bytes、type与mode，marker不能替代tree校验。
-verify_ci_action_pins.js + ci_action_pins.json: 以 strict unique-key YAML AST 枚举 job/step 全部 `uses`（含 unnamed、`if`-first、flow mapping 与 quoted key），执行 GitHub Actions 全量 40 位 SHA allowlist、Node/Python/aqt/Rust 精确 pin，并要求 cargo-audit 使用版本/目标/SHA-256锁定的官方预编译归档，先验摘要再解包，拒绝源码安装。固定 runner 集合要求 macos-15。
+create_source_artifact.js / verify_source_artifact.js / source_artifact_manifest.json + schemas/: 用 mode-preserving tar 输出 repo 外 source artifact；必需路径包含2.7与2.8.2 release profiles、共享UTF8省略策略及2.8 endpoint overlay；verifier独立生成同commit的`git archive`，拒绝link/special/traversal/duplicate/secret并精确比对路径、bytes、type与mode，marker不能替代tree校验。
+verify_ci_action_pins.js + ci_action_pins.json: 官方 Actions 锁定 Node 24 发行版提交。以 strict unique-key YAML AST 枚举 job/step 全部 `uses`（含 unnamed、`if`-first、flow mapping 与 quoted key），执行 GitHub Actions 全量 40 位 SHA allowlist、Node/Python/aqt/Rust 精确 pin，并要求 cargo-audit 使用版本/目标/SHA-256锁定的官方预编译归档，先验摘要再解包，拒绝源码安装。固定 runner 集合要求 macos-15。
 verify_ci_action_pins.test.js: 离线夹具验证精确 action、工具链与 runner pin；退役 macOS 镜像回归必须失败。
 record_toolchain_evidence.js / create_toolchain_evidence_bundle.js: 前者在 source-contract/macOS 真实 producer 上 fail-closed 捕获无 secret 的版本与 runner 证据；后者要求 source-contracts、macOS aarch64/x64 三 scope 与 release commit/target 精确一致，聚合为由公开 provenance 绑定的 `toolchain-evidence.json`；Windows producer evidence 由 `record_windows_toolchain_evidence.js` 单独上传，待 #16 纳入 release 聚合。
 extract_release_changelog.js: 保留英文分类语义并投影中文标题、要求逐条中文且拒绝伪列表的 Release notes 内容守门器，按内部 SemVer 从 `CHANGELOG.md` 精确抽取单个已发布日期区块；缺失、重复、未标日期或空正文时失败关闭，防止固定产品模板吞掉版本更新。
@@ -176,10 +176,11 @@ generate_embedded_translations.js: 从 `tools/*.ts` 与 `model_display_translati
 model_display_translations.json: display-only 模型名词典，保存 JSON niceName 英文化前的三语显示译名，只供 injector 翻译 Qt 浮动标题等显示层，不回写模型数据，并保持简繁中文 Latin/CJK 间距。
 runtime-noise-quarantine.json: Runtime 翻译噪声隔离清单，记录无资源/live-capture provenance 的短 token，并让生成器跳过这些项以保持英文。
 resolve_cavalry_qt_sdk.js: 从单一 Cavalry/Qt 版本真相解析宿主默认或显式 macOS/Windows SDK 投影；无论本地是否已有全局 aqt，都以 repo-local venv 和 `requirements-ci.txt` 完整 hash-lock bootstrap `aqtinstall==3.3.0`；stdout 只输出 shell env/JSON，venv/pip/aqt 诊断统一转 stderr，避免污染 `eval`；macOS 除版本还校验 `cavalry_qt_target.json` 固定的完整 SDK tree SHA-256（所有目录、普通文件内容和 symlink target 的 canonical projection），不匹配即拒绝。
-resolve_windows_cmake.js: 从 `ci_action_pins.json` 的官方 Kitware/CMake v4.4.3 Windows x64 zip pin 下载并校验 archive SHA-256，重新解包受控缓存，执行 `cmake --version` 并验证 CTest 同包布局；stdout 只输出机器可解析路径或 identity JSON，拒绝 runner PATH、低版本、floating URL、缺摘要和 archive 漂移。
+resolve_windows_cmake.js: 从 `ci_action_pins.json` 的官方 Kitware/CMake v4.5.1 Windows x64 zip pin 下载并校验 archive SHA-256，重新解包受控缓存，执行 `cmake --version` 并验证 CTest 同包布局；stdout 只输出机器可解析路径或 identity JSON，拒绝 runner PATH、低版本、floating URL、缺摘要和 archive 漂移。
 record_windows_toolchain_evidence.js: 读取已验证 Windows CMake identity，复核 archive/可执行文件摘要与实际 `cmake --version`，并 fail-closed 记录 Windows x64 producer 的 CMake 来源、版本、SHA-256、Node/npm/Rust/Python 与 runner identity；不涉及 Authenticode。
-dependency_vulnerability_gate.json / dependency_vulnerability_gate.js / dependency_vulnerability_gate.test.js: 三生态依赖漏洞门；Node 24.22.3/npm 12.2.2与锁文件摘要共同准入；certifi双锁最低2026.10.19，排除受损emSign信任链；Brotli CPython/PyPy绑定同补CVE-2026-111497；版本同步也会改变 package-lock 字节，必须核验依赖差异并同步 npm 摘要，不能跳过 audit；通过共享 npm 命令边界固定 Node/npm 与 registry，hash-lock `pip-audit==2.10.1` 并要求报告精确等于 CPython 3.14.10/Linux 的 23项构建与独立28项审计工具canonical active lock（各自SHA绑定，拒绝截断/增项/重复/漏洞）；审计器自身urllib3/filelock/msgpack同样修复并扫描，Cargo 固定 cargo-audit 与 immutable RustSec commit/timestamp，并要求 30 天内重审 snapshot。
+dependency_vulnerability_gate.json / dependency_vulnerability_gate.js / dependency_vulnerability_gate.test.js: 三生态依赖漏洞门；Node 24.24.0/npm 12.2.3与锁文件摘要共同准入；certifi双锁最低2026.10.19，排除受损emSign信任链；Brotli CPython/PyPy绑定同补CVE-2026-111497；版本同步也会改变 package-lock 字节，必须核验依赖差异并同步 npm 摘要，不能跳过 audit；通过共享 npm 命令边界固定 Node/npm 与 registry，hash-lock `pip-audit==2.10.1` 并要求报告精确等于 CPython 3.14.11/Linux 的 23项构建与独立28项审计工具canonical active lock（各自SHA绑定，拒绝截断/增项/重复/漏洞）；审计器自身urllib3/filelock/msgpack同样修复并扫描，Cargo 固定 cargo-audit 与 immutable RustSec commit/timestamp，并要求 30 天内重审 snapshot。
 verify_runner_image.js: 规范化 GitHub `ImageOS`/`ImageVersion` 及 runner OS/arch；PR/main 记录，tag 在受保护 environment 的 allowlist 缺失或不匹配时 fail-closed。
+dmg_finder_layout.py: 生产卷和只读镜像共用根视图检查。盖章时修复 Finder 丢失的底图引用和图标设置，成品只读拒绝白底。
 dmg_volume_identity.js: DMG 挂载身份真相源，从 package SemVer 与 `_aarch64`/`_x64` 文件名后缀生成 `Cavalry Switcher <SemVer> <arch>`，由 producer/verifier 共同消费并拒绝未知架构。
 stamp_dmg_icon.test.js: 执行真实盖章脚本的离线生命周期合同；只虚拟化系统命令，覆盖忙卷三次等待、非忙错误直退及挂载 backing 保全。
 stamp_dmg_icon.sh: 仅对卸载 EBUSY=16 等待2/4秒；保留错误，仍挂载时不删 backing。DMG 卷标与卷宗图标 producer；将共享身份写入可写镜像，再用 hdiutil 写入 `.VolumeIcon.icns`/custom-icon 标记，并以 Rez/SetFile best-effort 写本机 Finder 文件图标。
@@ -305,11 +306,11 @@ dependency_vulnerability_gate.json: 固定审计工具、RustSec快照和Python�
 
 验收场景范围：scene-scope显式归档195个未填展开项；Timeline保留180观察索引与15父场景。macOS当前表2630项，不新增GUI或产品门。
 
-CI动作pin与漏洞策略固定Node 24.22.3、npm 12.2.2。
+CI动作pin与漏洞策略固定Node 24.24.0、npm 12.2.3。
 verify_ci_action_pins逐job核验紧邻Node的npm安装，并要求Windows PYTHON=python消费setup-python的PATH。
 安装与Node同条件，错序或忽略失败均拒绝。
-native_dg_context_menu_data.js: 声明5个2.8.1 TransformTool helper/source审批；Group复用native key、无&项目复用精确TS、Lock绑定AGY refined复核记录。
-build_native_dg_context_menu_table.js: 校验官方281 assets catalog SHA和native/TS source身份，仓外生成菜单投影表；不改官方catalog或language pack统计。
+native_dg_context_menu_data.js: 声明5个2.8.2 TransformTool helper/source审批；Group复用native key、无&项目复用精确TS、Lock绑定AGY refined复核记录。
+build_native_dg_context_menu_table.js: 校验官方282 assets catalog SHA和native/TS source身份，仓外生成菜单投影表；不改官方catalog或language pack统计。
 native_dg_context_menu.test.js: 验证五项审批源、翻译结果、source/catalog漂移拒绝、AGY回执与仓外生成合同。
 
 更新说明：ui_review_server/workspace的updateConfirm直接复用生产更新内容弹窗；bridge运行时/SDK浏览器合同验证notes、关闭、安装单次和长文滚动。

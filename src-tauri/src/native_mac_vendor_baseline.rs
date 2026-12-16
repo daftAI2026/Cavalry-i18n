@@ -6,6 +6,7 @@
  * 固定槽前后像绑定该证明。不读取整树文件。
  * schema 2额外保存ExtensionLayer原像；schema 1仍按旧槽恢复。
  * 新manifest只存固定槽摘要；旧整树manifest仍可读取。
+ * 旧版target仅用于核对被官方升级替换的记录，不签发恢复许可。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 use serde::{Deserialize, Serialize};
@@ -416,6 +417,40 @@ fn load_at(
     state: &Path,
     expected_baseline_id: &str,
 ) -> Result<VerifiedNativeVendorBaseline, String> {
+    let manifest = read_manifest_and_blobs(
+        root,
+        state,
+        expected_baseline_id,
+        &native_baseline_target_sha256(),
+    )?;
+    Ok(VerifiedNativeVendorBaseline {
+        install_root: root.to_path_buf(),
+        state_root: state.to_path_buf(),
+        manifest,
+    })
+}
+
+// 仅接受上一个正式目标的完整备份，永远不把它交给恢复或写入代码。
+const TARGET_281: &str = "8b2090aa6d0d3fc84d901f781be3b7c8184d784ec65cbb37f51c14b9958e87b0";
+
+pub(crate) fn verify_superseded_281_baseline(
+    root: &Path,
+    state: &Path,
+    id: &str,
+) -> Result<(), String> {
+    let manifest = read_manifest_and_blobs(root, state, id, TARGET_281)?;
+    if manifest.schema_version != SCHEMA_VERSION {
+        return Err("Native upgrade requires an ExtensionLayer baseline.".into());
+    }
+    Ok(())
+}
+
+fn read_manifest_and_blobs(
+    root: &Path,
+    state: &Path,
+    expected_baseline_id: &str,
+    expected_target: &str,
+) -> Result<BaselineManifest, String> {
     contract::validate_hex_digest(expected_baseline_id, "expected baseline ID")?;
     let canonical_root = validate_canonical_app(root)?;
     let canonical_state = validate_state_root(state, &canonical_root)?;
@@ -434,7 +469,12 @@ fn load_at(
     let (bytes, _) = storage::read_bounded_regular(&manifest_path, storage::MANIFEST_LIMIT)?;
     let manifest: BaselineManifest = serde_json::from_slice(&bytes)
         .map_err(|error| format!("Native baseline manifest is invalid: {error}"))?;
-    contract::validate_manifest(&manifest, &canonical_root, expected_baseline_id)?;
+    contract::validate_manifest(
+        &manifest,
+        &canonical_root,
+        expected_baseline_id,
+        expected_target,
+    )?;
 
     let expected_blobs = manifest
         .slots
@@ -463,11 +503,7 @@ fn load_at(
             }
         }
     }
-    Ok(VerifiedNativeVendorBaseline {
-        install_root: canonical_root,
-        state_root: canonical_state,
-        manifest,
-    })
+    Ok(manifest)
 }
 
 fn stage_blobs(root: &Path, manifest: &BaselineManifest, staging: &Path) -> Result<(), String> {

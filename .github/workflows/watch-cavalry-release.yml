@@ -1,4 +1,4 @@
-# [INPUT]: 官方 Docs 版本入口与仓库 native target。
+# [INPUT]: Node 24 版 GitHub Actions 固定发布提交。官方 Docs 版本入口与仓库 native target。
 # [OUTPUT]: 每个新稳定版本至多一条兼容性 issue（含关闭项去重）。
 # [POS]: 独立监控；不构建、不改支持版本、不发布。
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -19,12 +19,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '24.22.3'
+          node-version: '24.24.0'
+          package-manager-cache: false
       - name: Check official version and open a deduplicated issue
         env:
           GH_TOKEN: ${{ github.token }}

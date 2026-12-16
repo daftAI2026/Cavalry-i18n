@@ -1,6 +1,6 @@
 /**
- * [INPUT]: 依赖规范化target原始bytes与当前Cavalry 2.8.1官方目标锁。
- * [OUTPUT]: 锁定当前2.8.1完整target bytes，包含catalog、runtime与schema source摘要。
+ * [INPUT]: 依赖规范化target原始bytes与当前Cavalry 2.8.2官方目标锁。
+ * [OUTPUT]: 锁定当前2.8.2完整target bytes，包含catalog、runtime与schema source摘要。
  * [POS]: native source/provenance合同共用边界；任何target字段漂移都改变摘要或失败。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -9,7 +9,7 @@
 const { createHash } = require('node:crypto');
 const { isDeepStrictEqual } = require('node:util');
 
-const OFFICIAL_TARGET_SHA256 = '8b2090aa6d0d3fc84d901f781be3b7c8184d784ec65cbb37f51c14b9958e87b0';
+const OFFICIAL_TARGET_SHA256 = 'ee5f36b2769ff778dec8d5cbe41629dc86d8d18f664b15f0c955bf146c9ec32d';
 const OFFICIAL_FIELDS = Object.freeze([
   'schemaVersion', 'purpose', 'cavalryVersion', 'qtVersion', 'bundleId', 'executable',
   'executableSha256', 'nativeKeys', 'vendorJapaneseKeys', 'catalogs', 'runtimeFiles',
@@ -46,7 +46,7 @@ function assertOfficialTarget(targetBytes) {
   const target = parseCanonicalTarget(targetBytes);
   const digest = sha256(targetBytes);
   if (digest !== OFFICIAL_TARGET_SHA256) fail(`official target digest differs: ${digest}`);
-  if (target.cavalryVersion !== '2.8.1') fail('version differs from the current production target');
+  if (target.cavalryVersion !== '2.8.2') fail('version differs from the current production target');
   return { target, targetSha256: digest };
 }
 

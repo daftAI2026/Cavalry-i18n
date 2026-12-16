@@ -1,7 +1,7 @@
 /*
- * [INPUT]: Cavalry 2.8.1 Windows log_msg ABI、Api精确producer/logger调用点、纯catalog策略及调用方提供的包证明。
+ * [INPUT]: Cavalry 2.8.2 Windows log_msg ABI、Api精确producer/logger调用点、纯catalog策略及调用方提供的包证明。
  * [OUTPUT]: 仅在完整消息和实际批准包同时命中时省略预期warning；其它消息与参数原样单次转发。
- * [POS]: Api 2.8.1限域警告；producer return 0x37508继续到logger IAT return 0x3b1e4，其他分支原样转发。
+ * [POS]: Api 2.8.2限域警告；producer return 0x38518继续到logger IAT return 0x3c1f4，其他分支原样转发。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #pragma once
@@ -12,8 +12,8 @@
 namespace native_windows_catalog_warning {
 using Message=native_windows_welcome::Message;
 using Original=native_windows_welcome::Original;
-inline constexpr std::uintptr_t kWarningProducerReturn=0x37508;
-inline constexpr std::uintptr_t kLoggerCallReturn=0x3b1e4;
+inline constexpr std::uintptr_t kWarningProducerReturn=0x38518;
+inline constexpr std::uintptr_t kLoggerCallReturn=0x3c1f4;
 inline bool approvedWarningCaller(std::uintptr_t loggerCaller,const std::uintptr_t *frames,
                                   std::size_t count,std::uintptr_t api) noexcept {
     if(loggerCaller!=api+kLoggerCallReturn || !frames)return false;

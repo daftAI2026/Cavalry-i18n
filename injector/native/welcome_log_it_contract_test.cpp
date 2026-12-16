@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖Welcome producer adapter、ABI字节视图和批准三语固定源文。
- * [OUTPUT]: 验证精确payload、未知caller、单次原调用与异常传播。
+ * [OUTPUT]: 验证三语节日全文、精确payload、未知caller、单次原调用与异常传播。
  * [POS]: 无vendor依赖的纯策略合同；不加载App或触发日志系统。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -83,7 +83,7 @@ void checkProjection(std::string_view input,
     welcome_log_it::forward(originalSpy, reinterpret_cast<void *>(0x1234),
         &source, true, false, 0x6a4e20, 0x6a4e20, locale);
     expect(gCall.calls == 1, "recognized Welcome calls original exactly once");
-    expect(gCall.payload == expected, "approved locale projects source and keeps suffix");
+    expect(gCall.payload == expected, "approved locale translates the complete fixed greeting");
     expect(gCall.message != &source, "translated Welcome uses a local shadow message");
     expect(gCall.logger == reinterpret_cast<void *>(0x1234), "logger pointer is preserved");
     expect(gCall.logEnabled && !gCall.tracebackEnabled, "both bool arguments are preserved");
@@ -126,15 +126,19 @@ int main()
            "Holidays suffix is exact");
 
     checkProjection(bare, Locale::Hans, "欢迎使用 Cavalry。");
-    checkProjection(newYear, Locale::Hans, "欢迎使用 Cavalry。 Happy New Year!");
-    checkProjection(holidays, Locale::Hans, "欢迎使用 Cavalry。 Happy Holidays!");
+    checkProjection(newYear, Locale::Hans, "欢迎使用 Cavalry。新年快乐！");
+    checkProjection(holidays, Locale::Hans, "欢迎使用 Cavalry。假期快乐！");
     checkProjection(bare, Locale::Hant, "歡迎使用 Cavalry。");
-    checkProjection(newYear, Locale::Hant, "歡迎使用 Cavalry。 Happy New Year!");
-    checkProjection(holidays, Locale::Hant, "歡迎使用 Cavalry。 Happy Holidays!");
+    checkProjection(newYear, Locale::Hant, "歡迎使用 Cavalry。新年快樂！");
+    checkProjection(holidays, Locale::Hant, "歡迎使用 Cavalry。假期快樂！");
     checkProjection(bare, Locale::Japanese, "Cavalry へようこそ。");
-    checkProjection(newYear, Locale::Japanese, "Cavalry へようこそ。 Happy New Year!");
-    checkProjection(holidays, Locale::Japanese, "Cavalry へようこそ。 Happy Holidays!");
+    checkProjection(newYear, Locale::Japanese, "Cavalry へようこそ。明けましておめでとうございます!");
+    checkProjection(holidays, Locale::Japanese, "Cavalry へようこそ。ハッピーホリデー!");
 
+    checkUnchanged(holidays, 0x1234, 0x6a4e20, TestLocale::Hans,
+                   "identical holiday text outside Welcome remains a user message");
+    checkUnchanged("Welcome to Cavalry. Happy Holidays! user", 0x6a4e20, 0x6a4e20,
+                   TestLocale::Japanese, "never translate a prefix of a longer message");
     constexpr std::string_view userOutput =
         "Welcome to Cavalry. account migration complete";
     checkUnchanged(userOutput, 0x1234, 0x6a4e20, TestLocale::Hans,

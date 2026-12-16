@@ -1,7 +1,7 @@
 /*
- * [INPUT]: 官方Windows ScriptDocumentation四个MSVC string及vector布局、共享审批查询和384/17生成表。
+ * [INPUT]: 官方Windows ScriptDocumentation四个MSVC string及vector布局、共享审批查询和386 main +17 def=403根、514说明（含111条nested）生成表。
  * [OUTPUT]: main/def精确caller分别选表，仅shadow description后单次调用原厂consumer。
- * [POS]: Windows 2.8.1 文档投影边界；formatForCompleter 导出 thunk 指向 def caller 0xc49ebf，root caller 为 0x13bfd2f；未知调用者原样透传。
+ * [POS]: Windows 2.8.2 文档投影边界；def caller 为 0xc5ae9f，root caller 为 0x13f18ef；未知调用者原样透传。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #pragma once
@@ -13,8 +13,8 @@
 #include <cstdint>
 
 namespace native_windows_help {
-inline constexpr std::uintptr_t kRootReturn=0x13bfd2f;
-inline constexpr std::uintptr_t kDefReturn=0xc49ebf;
+inline constexpr std::uintptr_t kRootReturn=0x13f18ef;
+inline constexpr std::uintptr_t kDefReturn=0xc5ae9f;
 struct Documentation {
     std::string description;
     std::array<std::string,3> opaqueStrings;

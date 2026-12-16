@@ -1,34 +1,34 @@
 {
   "schemaVersion": 1,
-  "purpose": "Cavalry 2.8.1 official native production target",
-  "cavalryVersion": "2.8.1",
+  "purpose": "Cavalry 2.8.2 official native production target",
+  "cavalryVersion": "2.8.2",
   "qtVersion": "6.9.2",
   "bundleId": "com.scenegroup.cavalry",
   "executable": "Contents/MacOS/Cavalry",
-  "executableSha256": "66a1a6a4c63eb0f1fb6bae149d26a4f8b59e0d78213b3a4a4ab6c672a70a32a8",
-  "nativeKeys": 10468,
-  "vendorJapaneseKeys": 390,
+  "executableSha256": "efb154021bd4de915f8a3efc8f1f707c14d3f08c8f9fe6b2f911f1a3902d525c",
+  "nativeKeys": 10485,
+  "vendorJapaneseKeys": 389,
   "catalogs": [
     {
       "id": "Definitions/Translation/appStrings",
       "source": "Definitions/Translation/appStrings_en-GB.source.json",
-      "sourceSha256": "79fc4745b1eb9c87af3e750df51e6ba8987b1f52e48876d68a29c1aebedeb32e",
+      "sourceSha256": "d027d6b01a06b335e215cf884bf29fa5235e62dbb8cf99a21a8478359ec116dc",
       "japanese": "Definitions/Translation/appStrings_ja-JP.translation.json",
-      "japaneseSha256": "4b4c326b864722d3f1d760f5383704cf0081907a6852600a9a9a2b58016b7247"
+      "japaneseSha256": "cc57544eb224d117d500ada83b88d5495ad9728b9c234e5c42c46a7b4b23a6c4"
     },
     {
       "id": "Definitions/Translation/nodeStrings",
       "source": "Definitions/Translation/nodeStrings_en-GB.source.json",
-      "sourceSha256": "09f9c938274a96d58a6b95ca82ef81ab07d60abfc2ec8136ffff72898e1b00e9",
+      "sourceSha256": "47bc57ee64b7c9bbff9a06d2a918d1c3161277c526e1a76495c1e47d0a7a8222",
       "japanese": "Definitions/Translation/nodeStrings_ja-JP.translation.json",
-      "japaneseSha256": "5d0e0e015395453aab476d9cb9947a9f409ef7ecbafe2de62fd5d50d269ca65e"
+      "japaneseSha256": "fb444464048f1327420a70ad9e58b37240bb6f14c17e449320c2643c584ce2e2"
     },
     {
       "id": "Learn/Guides/Translation/strings",
       "source": "Learn/Guides/Translation/strings_en-GB.source.json",
-      "sourceSha256": "301a799c21c60552bce93a5e5ef3bc263c4121032a3fd89f35f547b3b6f524b0",
+      "sourceSha256": "c6f92fb8e28a1d5d3a47e3716fca8f958385142c7ad832be631e80b71b2020ae",
       "japanese": "Learn/Guides/Translation/strings_ja-JP.translation.json",
-      "japaneseSha256": "9c4651365a168a5ddd1e9de5292719cc8f7c14d84fbda86c8429e61fe41a8a0d"
+      "japaneseSha256": "71135a443d86499b8b355a0ebe19d2837cd1bb4fd5ce0792bdeef754cecc3497"
     },
     {
       "id": "Plugins/Bilateral Blur Filter/Translation/strings",
@@ -132,22 +132,22 @@
   "runtimeFiles": [
     {
       "path": "Contents/Frameworks/libApi.dylib",
-      "sha256": "6aa6257c45222ea32135907cbed43cf6b2a67ffe7bd84afb1b42bc93cc29bb77"
+      "sha256": "310f900c3b96e0e463e0212e6e634089487e4712041e1e019fdec5a746a004ca"
     },
     {
       "path": "Contents/Frameworks/libCore.dylib",
-      "sha256": "9be57aae3a950c36ee7983f7231031114bbd438822bb7e06ffc6a9da17a8e955"
+      "sha256": "c185b4c2d9d331667ce58093d0ac73201141d16de55a7b14820a258cb2c7117c"
     },
     {
       "path": "Contents/Frameworks/QtCore.framework/Versions/A/QtCore",
-      "sha256": "e3ac89989203c3e9653b79e04216102c24ecc3e30fe2d83a0125d5a5cba2e1f6"
+      "sha256": "e77fd1b7daac032b1bc1fb0ccd167ef0c85241f86a877de851b7f9a5b6ed4876"
     }
   ],
   "supplementalKeys": 373,
   "sourceFiles": [
     {
       "path": "Definitions/nodeDefinitions.json",
-      "sha256": "d3acdbcc8da60354d57674cc3ae0025409f06e66758646114f808a43c29321af"
+      "sha256": "f9418d0e0f5b5e7925d00287297aa4aa06e3c3dc6c9af9760284b205aaa3881d"
     }
   ]
 }

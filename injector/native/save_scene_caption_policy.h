@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖官方Save/Open source字串、native locale快照与Qt QString公开接口。
- * [OUTPUT]: 精确映射Save captions及281 Load .cv，并单次转发Qt原调用。
+ * [OUTPUT]: 精确映射Save captions及282 Load .cv，并单次转发Qt原调用。
  * [POS]: 纯适配策略；未知caller、未知caption和非目标locale保留原值。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */

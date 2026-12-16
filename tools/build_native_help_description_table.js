@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * [INPUT]: 依赖显式2.8.0/2.8.1官方四份MetaData、各版本SHA审批、旧四语数据和source-bound补译。
- * [OUTPUT]: 在仓外生成不依赖文档ABI的384/17说明表、401根排版表及回执。
+ * [INPUT]: 依赖显式2.8.0/2.8.1/2.8.2官方四份MetaData、各版本SHA审批、旧四语数据和source-bound补译。
+ * [OUTPUT]: 在仓外生成不依赖文档ABI的386/17说明表、403根排版表及回执。
  * [POS]: tools构建期投影；不改仓库资源，不接入UI-text或默认发布链。
+ * 构建与整轮表复用同一版本增量顺序。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 'use strict';
@@ -31,13 +32,25 @@ const OFFICIAL_METADATA_281_SHA256 = Object.freeze({
   'widget_api_function_metadata.json': OFFICIAL_METADATA_SHA256['widget_api_function_metadata.json'],
 });
 
+const METADATA_PROFILES = Object.freeze({
+  '2.8.0': { hashes: OFFICIAL_METADATA_SHA256, deltas: [], roots: 384, reused: 478, supplements: 34 },
+  '2.8.1': { hashes: OFFICIAL_METADATA_281_SHA256, deltas: ['2_8_1'], roots: 384, reused: 473, supplements: 39 },
+  '2.8.2': {
+    hashes: {
+      ...OFFICIAL_METADATA_281_SHA256,
+      'api_function_metadata.json': '758d4194b409d4f77043d322cf2ec4e237d2e858bb4b5b3839651be67363f4d8',
+    },
+    deltas: ['2_8_1', '2_8_2'], roots: 386, reused: 472, supplements: 42,
+  },
+});
+
 function parseArguments(argv) {
   const parsed = {};
   for (let index = 0; index < argv.length; index += 1) {
     const key = argv[index];
     const value = argv[index + 1];
     if (!['--metadata-dir', '--out', '--cavalry-version'].includes(key) || !value || value.startsWith('--')) {
-      throw new Error('usage: build_native_help_description_table.js --metadata-dir <absolute-dir> --out <absolute-file> [--cavalry-version 2.8.0|2.8.1]');
+      throw new Error('usage: build_native_help_description_table.js --metadata-dir <absolute-dir> --out <absolute-file> [--cavalry-version 2.8.0|2.8.1|2.8.2]');
     }
     if (Object.hasOwn(parsed, key)) throw new Error(`duplicate option: ${key}`);
     parsed[key] = value;
@@ -77,12 +90,12 @@ function sha256(bytes) {
 }
 
 function requireVersion(version) {
-  if (!['2.8.0', '2.8.1'].includes(version)) throw new Error('unsupported metadata Cavalry version');
+  if (!Object.hasOwn(METADATA_PROFILES, version)) throw new Error('unsupported metadata Cavalry version');
 }
 
 function readOfficialMetadata(metadataDirectory, cavalryVersion) {
   requireVersion(cavalryVersion);
-  const expected = cavalryVersion === '2.8.1' ? OFFICIAL_METADATA_281_SHA256 : OFFICIAL_METADATA_SHA256;
+  const expected = METADATA_PROFILES[cavalryVersion].hashes;
   const documents = {};
   const inputSha256 = {};
   for (const file of METADATA_FILE_NAMES) {
@@ -177,7 +190,7 @@ function renderCppTable(entries, defEntries) {
   return [
     '/**',
     ' * [INPUT]: 依赖所选版本SHA锁定的官方四份MetaData、源绑定复用审批与补译。',
-    ' * [OUTPUT]: 提供384个非def根和17个def根的独立三语说明表。',
+    ` * [OUTPUT]: 提供${entries.length}个非def根和${defEntries.length}个def根的独立三语说明表。`,
     ' * [POS]: 仓外构建期只读表；主表与def表隔离，不覆盖机器字段。',
     ' * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md',
     ' */',
@@ -225,6 +238,19 @@ function renderCppLayoutRows(rows) {
   ].join('\n');
 }
 
+function approvedMetadataEntries(cavalryVersion, reuseManifest, supplement, loadDelta) {
+  let reuseApprovals = reuseManifest.approvals;
+  let supplementEntries = supplement.entries;
+  const profile = METADATA_PROFILES[cavalryVersion];
+  for (const version of profile.deltas) {
+    const delta = loadDelta(`languages/native/metadata_${version}_delta.js`, version);
+    const replaced = new Set([...delta.removedKeys, ...delta.entries.map(entry => entry.key)]);
+    reuseApprovals = reuseApprovals.filter(entry => !replaced.has(entry.key));
+    supplementEntries = [...supplementEntries.filter(entry => !replaced.has(entry.key)), ...delta.entries];
+  }
+  return { reuseApprovals, supplementEntries };
+}
+
 function generate({ metadataDirectory, outputFile, cavalryVersion = '2.8.0' }) {
   const validated = validatePaths(metadataDirectory, outputFile);
   metadataDirectory = validated.metadataDirectory;
@@ -235,16 +261,14 @@ function generate({ metadataDirectory, outputFile, cavalryVersion = '2.8.0' }) {
   const supplementPath = path.join(REPO_ROOT, 'languages/native/metadata_supplement.js');
   const reuseManifest = require('../languages/native/metadata_reuse_manifest.js');
   const supplement = require('../languages/native/metadata_supplement.js');
-  let reuseApprovals = reuseManifest.approvals;
-  let supplementEntries = supplement.entries;
-  let deltaPath;
-  if (cavalryVersion === '2.8.1') {
-    deltaPath = path.join(REPO_ROOT, 'languages/native/metadata_2_8_1_delta.js');
-    const delta = require(deltaPath);
-    const replaced = new Set([...delta.removedKeys, ...delta.entries.map(entry => entry.key)]);
-    reuseApprovals = reuseApprovals.filter(entry => !replaced.has(entry.key));
-    supplementEntries = [...supplementEntries.filter(entry => !replaced.has(entry.key)), ...delta.entries];
-  }
+  const profile = METADATA_PROFILES[cavalryVersion];
+  const deltaHashes = {};
+  const { reuseApprovals, supplementEntries } = approvedMetadataEntries(
+    cavalryVersion, reuseManifest, supplement, (file, version) => {
+      const deltaPath = path.join(REPO_ROOT, file);
+      deltaHashes[version] = sha256(fs.readFileSync(deltaPath));
+      return require(deltaPath);
+    });
   const table = buildApprovedRuntimeRootHelpTable({
     metadataDocuments: documents,
     legacyDocuments: legacy.documents,
@@ -252,23 +276,23 @@ function generate({ metadataDirectory, outputFile, cavalryVersion = '2.8.0' }) {
     supplementEntries,
   });
   const expectedCounts = {
-    descriptionLeaves: 512,
-    rootDescriptionLeaves: 401,
-    candidateRoots: 384,
+    descriptionLeaves: profile.reused + profile.supplements,
+    rootDescriptionLeaves: profile.roots + 17,
+    candidateRoots: profile.roots,
     excludedDefRoots: 17,
     nestedDescriptions: 111,
-    reusedApprovals: cavalryVersion === '2.8.1' ? 473 : 478,
-    supplementedDescriptions: cavalryVersion === '2.8.1' ? 39 : 34,
-    reviewedDescriptions: 512,
+    reusedApprovals: profile.reused,
+    supplementedDescriptions: profile.supplements,
+    reviewedDescriptions: profile.reused + profile.supplements,
   };
   for (const [count, expected] of Object.entries(expectedCounts)) {
     if (table.counts[count] !== expected) throw new Error(`${count} must equal ${expected}`);
   }
-  if (table.entries.length !== 384) throw new Error('runtime-root table must have 384 entries');
+  if (table.entries.length !== profile.roots) throw new Error('runtime-root table count differs');
   if (table.defEntries.length !== 17) throw new Error('runtime-def table must have 17 entries');
 
   const layoutRows = projectNativeHelpPopupRows(documents);
-  if (layoutRows.length !== 401) throw new Error('layout table must have 401 root entries');
+  if (layoutRows.length !== expectedCounts.rootDescriptionLeaves) throw new Error('layout table count differs');
 
   const rendered = renderCppTable(table.entries, table.defEntries);
   const layoutRendered = renderCppLayoutRows(layoutRows);
@@ -280,14 +304,15 @@ function generate({ metadataDirectory, outputFile, cavalryVersion = '2.8.0' }) {
   const receipt = {
     l3Contract: {
       INPUT: '所选版本SHA锁定的官方四份MetaData、旧四语MetaData、源绑定审批与补译。',
-      OUTPUT: '记录384/17说明表与401根排版表身份、来源和consumer边界。',
+      OUTPUT: '记录所选版本说明表与根排版表身份、来源和consumer边界。',
       POS: '仓外构建期回执；不构成产品consumer或live证据。',
       PROTOCOL: '变更时更新此头部，然后检查 CLAUDE.md',
     },
     input: {
       metadataDirectory,
       cavalryVersion,
-      ...(deltaPath ? { deltaSourceSha256: sha256(fs.readFileSync(deltaPath)) } : {}),
+      ...(profile.deltas.length ? { deltaSourceSha256: deltaHashes[profile.deltas.at(-1)] } : {}),
+      ...(profile.deltas.length > 1 ? { deltaHashes } : {}),
       officialMetadataSha256: inputSha256,
       legacyMetadataSha256: legacy.inputSha256,
       approvalManifestSha256: sha256(fs.readFileSync(reuseManifestPath)),
@@ -334,4 +359,4 @@ if (require.main === module) {
   process.exitCode = main(process.argv.slice(2));
 }
 
-module.exports = { cppLiteral, generate, parseArguments, renderCppTable, renderCppLayoutRows };
+module.exports = { approvedMetadataEntries, cppLiteral, generate, parseArguments, renderCppTable, renderCppLayoutRows };

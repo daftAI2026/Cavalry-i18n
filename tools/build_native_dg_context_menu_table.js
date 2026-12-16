@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * [INPUT]: 依赖Cavalry 2.8.1官方assets appStrings、五条source-bound审批与旧TS源。
+ * [INPUT]: 依赖Cavalry 2.8.2官方assets appStrings、五条source-bound审批与旧TS源。
  * [OUTPUT]: 在仓外生成native_dg_context_menu::kRows C++编译表。
  * [POS]: 候选构建期投影；不改产品catalog、TS或语言包统计。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -44,7 +44,7 @@ function requireText(value, label) {
 
 function requireData(data) {
   if (!data?.provenance || data.provenance.schemaVersion !== 1 ||
-      data.provenance.scope !== 'Cavalry 2.8.1 TransformTool context-menu display only' ||
+      data.provenance.scope !== 'Cavalry 2.8.2 TransformTool context-menu display only' ||
       data.provenance.reviewState !== 'source-bound-display-projection' ||
       data.provenance.officialCatalogRegistration !== false ||
       data.provenance.liveAcceptance !== false) {
@@ -93,14 +93,14 @@ function validateCatalogBytes(catalog, sourceBytes, japaneseBytes) {
 
 function readOfficialNativeEntries(assetsDirectory, targetBytes = fs.readFileSync(TARGET_PATH)) {
   const { target } = assertOfficialTarget(targetBytes);
-  if (target.cavalryVersion !== '2.8.1') throw new Error('native source must target Cavalry 2.8.1');
+  if (target.cavalryVersion !== '2.8.2') throw new Error('native source must target Cavalry 2.8.2');
   const catalog = target.catalogs.find(row => row.id === 'Definitions/Translation/appStrings');
-  if (!catalog) throw new Error('2.8.1 target lacks appStrings source catalog');
+  if (!catalog) throw new Error('2.8.2 target lacks appStrings source catalog');
   const sourceBytes = fs.readFileSync(path.join(assetsDirectory, catalog.source));
   const japaneseBytes = fs.readFileSync(path.join(assetsDirectory, catalog.japanese));
   const { source, japanese } = validateCatalogBytes(catalog, sourceBytes, japaneseBytes);
   const collected = collectNativeCatalog(catalog.id, source, japanese);
-  if (collected.unmapped.length) throw new Error('2.8.1 appStrings contains unmapped native display leaves');
+  if (collected.unmapped.length) throw new Error('2.8.2 appStrings contains unmapped native display leaves');
   return collected.entries;
 }
 
@@ -253,7 +253,7 @@ function renderTable(projectedRows) {
   ];
   return [
     '/**',
-    ' * [INPUT]: 依赖五个helper/source身份、281 native Group审批、旧TS和AGY Lock复核。',
+    ' * [INPUT]: 依赖五个helper/source身份、282 native Group审批、旧TS和AGY Lock复核。',
     ' * [OUTPUT]: 提供native_dg_context_menu::kRows编译期三语表。',
     ' * [POS]: 构建期窄显示投影；不修改catalog、TS、菜单身份或官方包统计。',
     ' * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md',
@@ -328,14 +328,14 @@ function main(argv = process.argv.slice(2)) {
   const descriptorRows = requireData(DATA);
   const groupApproval = descriptorRows.find(row => row.callsite === 'groupSelected')?.sourceApproval;
   const groupSource = metadataNativeEntries.find(row => row.key === groupApproval?.key);
-  if (!groupSource) throw new Error(`281 source catalog lacks ${groupApproval?.key}`);
+  if (!groupSource) throw new Error(`282 source catalog lacks ${groupApproval?.key}`);
   const rows = projectRows(DATA, { nativeEntries, tsEntriesByLocale });
   if (groupSource.source !== rows.find(row => row.identity === 'transformTool.groupSelected')?.source) {
-    throw new Error('281 native Group Selected source differs from its approved display source');
+    throw new Error('282 native Group Selected source differs from its approved display source');
   }
   fs.mkdirSync(path.dirname(outputFile), { recursive: true });
   fs.writeFileSync(outputFile, renderTable(rows));
-  process.stdout.write(`rows=${rows.length} target=2.8.1 source=${groupSource.key} out=${outputFile}\n`);
+  process.stdout.write(`rows=${rows.length} target=2.8.2 source=${groupSource.key} out=${outputFile}\n`);
 }
 
 if (require.main === module) {

@@ -1,6 +1,6 @@
 ; [INPUT]: 依赖 Tauri NSIS 模板的 PRODUCTNAME、VERSION 与 Japanese 语言常量
 ; [OUTPUT]: 对外提供日语安装/卸载消息，并在确认页限定应用数据为切换器设置
-; [POS]: nsis-languages 的日语消息表；键集合与 Tauri CLI 2.12.4 默认表同构，只收窄 deleteAppData 的产品语义
+; [POS]: nsis-languages 的日语消息表；键集合与 Tauri CLI 2.13.1 默认表同构，只收窄 deleteAppData 的产品语义
 ; [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
 LangString addOrReinstall ${LANG_JAPANESE} "コンポーネントの追加・再インストール"
@@ -13,20 +13,21 @@ LangString chooseHowToInstall ${LANG_JAPANESE} "${PRODUCTNAME} のインスト�
 LangString createDesktop ${LANG_JAPANESE} "デスクトップショートカットを作成する"
 LangString dontUninstall ${LANG_JAPANESE} "アンインストールしない"
 LangString dontUninstallDowngrade ${LANG_JAPANESE} "アンインストールしない (このインストーラーでは、アンインストールをせずにダウングレードすることはできません)"
+LangString noPermissionToCloseApp ${LANG_JAPANESE} "{{product_name}} を終了する権限がありません。手動で終了してから、もう一度お試しください。"
 LangString failedToKillApp ${LANG_JAPANESE} "{{product_name}} の終了に失敗しました。動作中のプログラムを終了し、もう一度やり直してください。"
 LangString installingWebview2 ${LANG_JAPANESE} "WebView2 をインストール中です..."
 LangString newerVersionInstalled ${LANG_JAPANESE} "既に新しいバージョンの ${PRODUCTNAME} がインストールされています。古いバージョンをインストールすることは推奨されません。どうしてもこの旧バージョンをインストールしたい場合は、先に現行バージョンをアンインストールしておく方がよいでしょう。実行したい操作を選択し、「次へ」をクリックして続行します。"
 LangString older ${LANG_JAPANESE} "旧"
-LangString olderOrUnknownVersionInstalled ${LANG_JAPANESE} "お使いのシステムには、 ${PRODUCTNAME} のバージョン $R4 がインストールされています。インストールする前に、現在のバージョンをアンインストールすることをお勧めします。実行したい操作を選択し、「次へ」をクリックして続行します。"
+LangString olderOrUnknownVersionInstalled ${LANG_JAPANESE} "お使いのシステムには、 ${PRODUCTNAME} のバージョン $ExistingVersionKind がインストールされています。インストールする前に、現在のバージョンをアンインストールすることをお勧めします。実行したい操作を選択し、「次へ」をクリックして続行します。"
 LangString silentDowngrades ${LANG_JAPANESE} "このインストーラーではダウングレードはできません。サイレントインストーラーを続行できないので、代わりにグラフィカルインターフェースインストーラーを使用してください。$\n"
 LangString unableToUninstall ${LANG_JAPANESE} "アンインストールできません。"
 LangString uninstallApp ${LANG_JAPANESE} "${PRODUCTNAME} をアンインストールする"
 LangString uninstallBeforeInstalling ${LANG_JAPANESE} "インストールする前にアンインストールする"
 LangString unknown ${LANG_JAPANESE} "不明"
 LangString webview2AbortError ${LANG_JAPANESE} "WebView2 のインストールに失敗しました。 WebView2 がないとアプリは実行できません。インストーラーを再起動してください。"
-LangString webview2DownloadError ${LANG_JAPANESE} "エラー: WebView2 のダウンロードに失敗しました - $0"
+LangString webview2DownloadError ${LANG_JAPANESE} "エラー: WebView2 のダウンロードに失敗しました - $Webview2DownloadResult"
 LangString webview2DownloadSuccess ${LANG_JAPANESE} "WebView2 ブートストラップ が正常にダウンロードされました"
 LangString webview2Downloading ${LANG_JAPANESE} "WebView2 ブートストラップ をダウンロード中です..."
-LangString webview2InstallError ${LANG_JAPANESE} "エラー: WebView2 のインストールは終了コード $1 で失敗しました。"
+LangString webview2InstallError ${LANG_JAPANESE} "エラー: WebView2 のインストールは終了コード $Webview2InstallExitCode で失敗しました。"
 LangString webview2InstallSuccess ${LANG_JAPANESE} "WebView2 が正常にインストールされました"
 LangString deleteAppData ${LANG_JAPANESE} "スイッチャーのアプリデータを削除（スイッチャー設定のみ）"

@@ -1,4 +1,4 @@
-# [INPUT]: 依赖受控workflow_dispatch选择器、2.8 ARM/Intel生产输入、依赖审计重试与完整报告、统一latest.json的tag-only updater、Windows2.8官方输入/native生产包装器与GitHub环境；Node 24.22.3后显式安装并核验npm 12.2.2；injector检查固定macos-15并记录同一label
+# [INPUT]: Node 24 版 GitHub Actions 固定发布提交。依赖受控workflow_dispatch选择器、2.8.2 ARM/Intel生产输入、依赖审计重试与完整报告、统一latest.json的tag-only updater、Windows2.8官方输入/native生产包装器与GitHub环境；Node 24.24.0后显式安装并核验npm 12.2.3；injector检查固定macos-15并记录同一label
 # [OUTPUT]: PR只保留最新、main逐提交执行；预编译审计器与Rust依赖缓存保留完整门禁；对外提供风险分流、同SHA源码门后的2.8 macOS双架构预验、隔离资源的Rust测试、定时依赖巡检、PR/main聚合门、Windows闭环与已授权2.8三平台Release闭环
 # [POS]: 唯一CI/CD编排器；定时巡检跳过build与ci_gate；手动2.8预验仅跳过漏洞审计，等待同SHA源码门后打包；公开tag复用三平台production构建与签名回读闭包
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -45,20 +45,21 @@ jobs:
 
     steps:
       - name: Checkout complete history for change classification
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Set up pinned Node.js for change classification
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
+          package-manager-cache: false
 
       - name: Install pinned npm
         shell: bash
         run: |
-          npm install --global npm@12.2.2 --registry=https://registry.npmjs.org
-          test "$(npm --version)" = "12.2.2"
+          npm install --global npm@12.2.3 --registry=https://registry.npmjs.org
+          test "$(npm --version)" = "12.2.3"
 
       - name: Classify required CI evidence
         id: scope
@@ -102,7 +103,7 @@ jobs:
     steps:
       - name: Checkout release tag history
         if: startsWith(github.ref, 'refs/tags/cavalry-') || (github.event_name == 'workflow_dispatch' && inputs.package_scope == 'macos-2.8-preflight')
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
@@ -114,16 +115,17 @@ jobs:
 
       - name: Set up pinned Node.js for release profile validation
         if: startsWith(github.ref, 'refs/tags/cavalry-') || (github.event_name == 'workflow_dispatch' && inputs.package_scope == 'macos-2.8-preflight')
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
+          package-manager-cache: false
 
       - name: Install pinned npm
         if: startsWith(github.ref, 'refs/tags/cavalry-') || (github.event_name == 'workflow_dispatch' && inputs.package_scope == 'macos-2.8-preflight')
         shell: bash
         run: |
-          npm install --global npm@12.2.2 --registry=https://registry.npmjs.org
-          test "$(npm --version)" = "12.2.2"
+          npm install --global npm@12.2.3 --registry=https://registry.npmjs.org
+          test "$(npm --version)" = "12.2.3"
 
       - name: Select release profile by tag
         id: release_profile
@@ -139,7 +141,8 @@ jobs:
             case "$RELEASE_TAG" in
               cavalry-2.7.2-p[0-9]*) echo "The 2.7.2 p12 feed is historical only; repackaging is forbidden: $RELEASE_TAG" >&2; exit 1 ;;
               cavalry-2.8.0-p[0-9]*) echo "The 2.8.0 feed is historical only; repackaging is forbidden: $RELEASE_TAG" >&2; exit 1 ;;
-              cavalry-2.8.1-p[0-9]*) profile='release-2.8.config.json' ;;
+              cavalry-2.8.1-p[0-9]*) echo "The 2.8.1 feed is historical only; repackaging is forbidden: $RELEASE_TAG" >&2; exit 1 ;;
+              cavalry-2.8.2-p[0-9]*) profile='release-2.8.config.json' ;;
               *) echo "Unsupported Cavalry release tag: $RELEASE_TAG" >&2; exit 1 ;;
             esac
             node tools/release_metadata.js --profile "$profile" --check --tag "$RELEASE_TAG"
@@ -172,24 +175,24 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up pinned Node.js for npm audit
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
           cache: npm
 
       - name: Install pinned npm
         shell: bash
         run: |
-          npm install --global npm@12.2.2 --registry=https://registry.npmjs.org
-          test "$(npm --version)" = "12.2.2"
+          npm install --global npm@12.2.3 --registry=https://registry.npmjs.org
+          test "$(npm --version)" = "12.2.3"
 
       - name: Set up pinned Python for build-closure audit
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.14.10'
+          python-version: '3.14.11'
 
       - name: Record GitHub runner image identity
         run: node tools/verify_runner_image.js --mode record --runner-label ubuntu-24.04
@@ -299,25 +302,25 @@ jobs:
         run: exit 1
 
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
           cache: npm
 
       - name: Install pinned npm
         shell: bash
         run: |
-          npm install --global npm@12.2.2 --registry=https://registry.npmjs.org
-          test "$(npm --version)" = "12.2.2"
+          npm install --global npm@12.2.3 --registry=https://registry.npmjs.org
+          test "$(npm --version)" = "12.2.3"
 
       - name: Set up Python
         if: needs.change_scope.outputs.source == 'true'
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.14.10'
+          python-version: '3.14.11'
 
       - name: Record GitHub runner image identity
         if: needs.change_scope.outputs.source == 'true'
@@ -397,7 +400,7 @@ jobs:
 
       - name: Upload translation gate report
         if: ${{ always() && needs.change_scope.outputs.source == 'true' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: translation-quality-report
           if-no-files-found: warn
@@ -428,7 +431,7 @@ jobs:
 
       - name: Upload toolchain evidence
         if: needs.change_scope.outputs.source == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: toolchain-evidence-source-contracts
           path: ${{ runner.temp }}/toolchain-evidence-source-contracts.json
@@ -444,7 +447,7 @@ jobs:
 
       - name: Upload app source artifact
         if: needs.change_scope.outputs.source == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cavalry-i18n-tauri-source
           path: ${{ runner.temp }}/cavalry-i18n-source.tar
@@ -452,7 +455,7 @@ jobs:
 
       - name: Download source artifact for round-trip verification
         if: needs.change_scope.outputs.source == 'true'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cavalry-i18n-tauri-source
           path: ${{ runner.temp }}/cavalry-i18n-source-roundtrip
@@ -477,24 +480,24 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
           cache: npm
 
       - name: Install pinned npm
         shell: bash
         run: |
-          npm install --global npm@12.2.2 --registry=https://registry.npmjs.org
-          test "$(npm --version)" = "12.2.2"
+          npm install --global npm@12.2.3 --registry=https://registry.npmjs.org
+          test "$(npm --version)" = "12.2.3"
 
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.14.10'
+          python-version: '3.14.11'
 
       - name: Install hash-locked Qt installer dependencies
         run: "python -m pip install --disable-pip-version-check --require-hashes --only-binary=:all: -r requirements-ci.txt"
@@ -502,7 +505,7 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
         with:
-          toolchain: '1.98.1'
+          toolchain: '1.100.1'
 
       - name: Cache Rust dependencies
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
@@ -546,7 +549,7 @@ jobs:
           node tools/record_windows_toolchain_evidence.js --commit "$env:GITHUB_SHA" --created-at "$createdAt" --cmake-identity "$env:RUNNER_TEMP/windows-cmake-identity.json" --output "$env:RUNNER_TEMP/toolchain-evidence-windows-x64.json"
 
       - name: Upload Windows producer toolchain evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: toolchain-evidence-windows-x64
           path: ${{ runner.temp }}/toolchain-evidence-windows-x64.json
@@ -589,7 +592,7 @@ jobs:
         run: npm run test:tauri:windows-nsis
 
       - name: Upload the Windows NSIS installer
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cavalry-i18n-windows-nsis
           path: |
@@ -605,24 +608,24 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
           cache: npm
 
       - name: Install pinned npm
         shell: bash
         run: |
-          npm install --global npm@12.2.2 --registry=https://registry.npmjs.org
-          test "$(npm --version)" = "12.2.2"
+          npm install --global npm@12.2.3 --registry=https://registry.npmjs.org
+          test "$(npm --version)" = "12.2.3"
 
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.14.10'
+          python-version: '3.14.11'
 
       - name: Set up Qt installer Python environment
         run: |
@@ -726,7 +729,7 @@ jobs:
       TAURI_UPDATER_ENDPOINT_CONFIG: ${{ needs.release_tag_preflight.outputs.tauri_endpoint_config }}
       # The action installs this minimal toolchain explicitly. Do not let the repository override
       # reconcile rustfmt/clippy against a runner image that may contain stale component files.
-      RUSTUP_TOOLCHAIN: '1.98.1'
+      RUSTUP_TOOLCHAIN: '1.100.1'
     strategy:
       fail-fast: false
       matrix:
@@ -742,29 +745,29 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
           cache: npm
 
       - name: Install pinned npm
         shell: bash
         run: |
-          npm install --global npm@12.2.2 --registry=https://registry.npmjs.org
-          test "$(npm --version)" = "12.2.2"
+          npm install --global npm@12.2.3 --registry=https://registry.npmjs.org
+          test "$(npm --version)" = "12.2.3"
 
       - name: Set up Python
-        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          python-version: '3.14.10'
+          python-version: '3.14.11'
 
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable
         with:
-          toolchain: '1.98.1'
+          toolchain: '1.100.1'
           targets: ${{ matrix.rust_target }}
 
       - name: Cache Rust dependencies
@@ -815,7 +818,7 @@ jobs:
 
       - name: Preserve failed native candidate for diagnosis
         if: failure() && github.event_name == 'workflow_dispatch' && inputs.package_scope == 'macos-2.8-preflight'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: failed-native-candidate-${{ matrix.label }}
           path: ${{ runner.temp }}/cavalry-2.8-${{ matrix.expected_arch }}-inputs/**/libCavalryNativeFontCandidate*.dylib
@@ -951,14 +954,14 @@ jobs:
             --output "$RUNNER_TEMP/toolchain-evidence-macos-${{ matrix.label }}.json"
 
       - name: Upload macOS package producer toolchain evidence
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: toolchain-evidence-macos-${{ matrix.label }}
           path: ${{ runner.temp }}/toolchain-evidence-macos-${{ matrix.label }}.json
           if-no-files-found: error
 
       - name: Upload packaged macOS artifacts
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cavalry-patcher-macos-${{ matrix.label }}
           path: |
@@ -982,50 +985,51 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
+          package-manager-cache: false
 
       - name: Install pinned npm
         shell: bash
         run: |
-          npm install --global npm@12.2.2 --registry=https://registry.npmjs.org
-          test "$(npm --version)" = "12.2.2"
+          npm install --global npm@12.2.3 --registry=https://registry.npmjs.org
+          test "$(npm --version)" = "12.2.3"
 
       - name: Record GitHub runner image identity
         run: node tools/verify_runner_image.js --mode record --runner-label ubuntu-24.04
 
       - name: Download packaged macOS artifacts
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: cavalry-patcher-macos-*
           path: dist
 
       - name: Download packaged Windows artifact
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: cavalry-i18n-windows-nsis
           path: dist/windows
 
       - name: Download source-contract producer toolchain evidence
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: toolchain-evidence-source-contracts
           path: dist/toolchain-records
 
       - name: Download macOS aarch64 producer toolchain evidence
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: toolchain-evidence-macos-aarch64
           path: dist/toolchain-records
 
       - name: Download macOS x64 producer toolchain evidence
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: toolchain-evidence-macos-x64
           path: dist/toolchain-records

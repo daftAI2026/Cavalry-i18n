@@ -2,11 +2,13 @@
 > L2 | 父级: ../CLAUDE.md
 
 成员清单
+两份工作流的 GitHub 官方 Actions 使用 Node 24 版本，按发行标签锁定完整 SHA。仅原有显式声明 npm 缓存的步骤启用缓存。
+
 watch-cavalry-release.yml: 每日02:23 UTC（北京时间10:23）与手动检查官方Docs稳定版本，按版本创建且去重兼容评估issue；仅contents:read/issues:write，同组串行，固定runner/Node/action SHA；不构建或发布。
-build.yml: 定时巡检显示Dependency Security Review，其它事件沿用GitHub默认标题；定时仅审计依赖；跳过build与ci_gate，不改变提交/PR/tag/手动门。Node 24.22.3后显式安装并核验npm 12.2.2。安装继承同一条件，失败终止job。Windows PR/main先行政提取官方2.8 MSI和Qt6.9.2，再经唯一wrapper生成native DLL/三语包、运行共享Rust合同、production NSIS构建及安装更新卸载；tag只向同wrapper追加updater。主CI/CD工作流；手动默认`none`，显式`macos-2.8-preflight`才跳过依赖漏洞门、等待同SHA build源码门成功后在固定macos-26 ARM与macos-26-intel矩阵构建2.8 ad-hoc App/DMG；漏洞门失败仍阻断打包，不运行Windows、不签updater、不创建Release；ci_gate只聚合PR/main。2.7及2.8.0历史tag拒绝重打包；仅公开2.8.1 tag按统一latest.json endpoint选profile，经main ancestry与三平台production构建、updater签名、private-draft精确回读后发布。macOS矩阵target只传一次；production输入helper从固定字节的官方Cavalry 2.8.1与Qt6.9.2头包生成同架构dylib；独立Rust测试仅以`TAURI_CONFIG`清空`bundle.resources`，不改生产构建覆盖。
+build.yml: 定时巡检显示Dependency Security Review，其它事件沿用GitHub默认标题；定时仅审计依赖；跳过build与ci_gate，不改变提交/PR/tag/手动门。Node 24.24.0后显式安装并核验npm 12.2.3。安装继承同一条件，失败终止job。Windows PR/main先行政提取官方2.8 MSI和Qt6.9.2，再经唯一wrapper生成native DLL/三语包、运行共享Rust合同、production NSIS构建及安装更新卸载；tag只向同wrapper追加updater。主CI/CD工作流；手动默认`none`，显式`macos-2.8-preflight`才跳过依赖漏洞门、等待同SHA build源码门成功后在固定macos-26 ARM与macos-26-intel矩阵构建2.8 ad-hoc App/DMG；漏洞门失败仍阻断打包，不运行Windows、不签updater、不创建Release；ci_gate只聚合PR/main。2.7、2.8.0及2.8.1历史tag拒绝重打包；仅公开2.8.2 tag按统一latest.json endpoint选profile，经main ancestry与三平台production构建、updater签名、private-draft精确回读后发布。macOS矩阵target只传一次；production输入helper从固定字节的官方Cavalry 2.8.2与Qt6.9.2头包生成同架构dylib；独立Rust测试仅以`TAURI_CONFIG`清空`bundle.resources`，不改生产构建覆盖。
 
 依赖边界:
-统一Python3.14.10安全维护版；Windows job以PYTHON=python让命令边界消费setup-python的PATH，避免py -3选择其他解释器。
+统一Python3.14.11安全维护版；Windows job以PYTHON=python让命令边界消费setup-python的PATH，避免py -3选择其他解释器。
 PR同组取消旧运行；源合同与Windows重任务使用!cancelled()响应取消；main、tag与手动运行按run_id独立，排队提交不被替换。Windows及macOS打包仅缓存Rust依赖，不缓存工具二进制或已发布安装器。npm审计三次传输失败后终止；Python构建23项与审计工具28项分别实扫并校验各自锁SHA/完整闭包。cargo-audit下载官方版本锁定归档，先核SHA-256再解包并核工具版本；RustSec数据库准入不变。
 `macos_injector_check` 固定使用 `macos-15` ARM64。镜像身份记录使用同一标签；供应链与 SOP 合同共同校验。生产打包保留 `macos-26` 与 `macos-26-intel`。
 
@@ -52,7 +54,7 @@ workflow 只调用仓库里已经存在的脚本与构建入口；默认 build �
 2026-10-22: 同一 fail-closed 合同升到 Node.js 24.22.1 / npm 11.19.1。
 2026-08-28: tag package 增加受保护 Tauri updater 私钥门与 tag-only artifact overlay，生成 macOS 双架构 archive/signature 和 Windows NSIS signature；当时把九项分发资产纳入 schema v5 seal、provenance、SHA256SUMS 与 private-draft exact readback。共享配置已固定最终公钥/endpoint，tag 继续在受保护私钥 Secret 缺失或不匹配时失败关闭；schema 与平台签名现状已由下方 2026-09-01 记录取代。
 2026-09-01: 纠正 2026-08-09 将未来 Apple 身份误设为当前 tag 前提的过度门禁：tag 恢复显式 ad-hoc macOS 签名，删除 Developer ID/notarization secrets、notary/staple/spctl 路径，保留独立 Tauri updater Ed25519、acceptance、双 trust anchor、九资产摘要与 private-draft 回读；seal 升为 schema v6、provenance 升为 v4 并如实声明 `macos: ad-hoc`，Release 同步给出首次安装与更新后 Gatekeeper 处理说明。
-2026-09-03: Windows producer 的官方 CMake archive pin 从 4.2.0 升级到最新稳定版 4.4.3；URL、SHA-256、resolver identity、构建入口、合同测试与工具链证据同步收口，继续拒绝 runner PATH 与 floating 下载。
+2026-09-03: Windows producer 的官方 CMake archive pin 从 4.2.0 升级到最新稳定版 4.5.1；URL、SHA-256、resolver identity、构建入口、合同测试与工具链证据同步收口，继续拒绝 runner PATH 与 floating 下载。
 2026-08-28: `workflow_dispatch` 增加显式 `updater_signing_smoke`；它复用受保护 updater Secret 和产物 overlay，但仅构建 macOS archive/`.sig` 并以共享配置的内嵌公钥流式验签，release job 仍保持 tag-only，因而可在首个 updater tag 前证明密钥对与口令匹配而不发布。
 2026-09-04: 按最小可信闭环移除 tag 前置 evidence-only commit、acceptance attestation、第二套 release seal 与未配置 runner fingerprint allowlist；固定 runner label/身份记录、完整 CI、Tauri updater Ed25519、SBOM/toolchain、v5 provenance、SHA256SUMS 与 private-draft exact readback 保留。首个 updater-enabled 版本作为人工安装 bootstrap 发布，真实跨版本升级从下一公开 SemVer 验证。
 2026-09-04: npm 官方 advisory endpoint 连续两次五分钟超时后，将 audit 收敛为 60 秒、最多三次的传输错误重试；含漏洞的有效报告不重试且继续立即失败，避免外部短暂网络故障伪装成安全结论或永久卡住发布。

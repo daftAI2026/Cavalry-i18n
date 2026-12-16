@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖281 NodeView帧、可选装饰前项合同与既有Viewport字符串解码。
+ * [INPUT]: 依赖282 NodeView帧、可选装饰前项合同与既有Viewport字符串解码。
  * [OUTPUT]: 两header共用完整源串字体回退；只修复原厂省略串的UTF8断点，不改模型。
  * [POS]: 仅完整header owner可修省略显示span；其它Lina owner仍原参单次透传。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

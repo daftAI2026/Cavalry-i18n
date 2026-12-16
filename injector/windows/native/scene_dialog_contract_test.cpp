@@ -1,10 +1,11 @@
 /**
  * [INPUT]: 依赖scene dialog适配器、共享source-bound caption策略与模拟Qt原函数。
- * [OUTPUT]: 验证三语Save/Open、真实无关caller/source反例、参数和QString返回保全及单次转发。
+ * [OUTPUT]: 验证三语升级链接、Save/Open、真实无关caller/source反例、参数和QString返回保全及单次转发。
  * [POS]: vendor-free Windows contract；不创建对话框、不写用户文件、不授予实屏通过。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #include "scene_dialog_adapter.h"
+#include "../../native/upgrade_link_contract_test.h"
 
 #include <array>
 #include <cstdint>
@@ -141,6 +142,7 @@ bool openPassthrough(std::uintptr_t caller, std::uintptr_t sceneCaller,
 
 int main()
 {
+    if (!checkUpgradeLinks()) return 1;
     using namespace native_windows_scene_dialog::contract;
     constexpr std::array locales = {Locale::Hans, Locale::Hant, Locale::Japanese};
     for (const auto locale : locales) {

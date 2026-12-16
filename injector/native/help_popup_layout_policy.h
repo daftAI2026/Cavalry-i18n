@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖QLayout四行结构、401条官方元数据投影与当前QLabel样式。
+ * [INPUT]: 依赖QLayout四行结构、403条官方元数据投影与当前QLabel样式。
  * [OUTPUT]: 提供四行结构识别、统一目录上限测量与包装行同步策略。
  * [POS]: 纯Qt布局策略；先同步可见参数包装行，再透传一次宿主root激活。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

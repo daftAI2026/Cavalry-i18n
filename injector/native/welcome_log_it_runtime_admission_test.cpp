@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖281 Welcome runtime、精确Extension/spdlog stub映像与受拒主程序loader。
+ * [INPUT]: 依赖282 Welcome runtime、精确Extension/spdlog stub映像与受拒主程序loader。
  * [OUTPUT]: 验证只加载两dylib且唯一async返回PC在完整准入后发布。
  * [POS]: runtime admission fixture；不加载Cavalry或vendor映像。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

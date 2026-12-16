@@ -6,6 +6,7 @@
  * Hint不读journal、App槽或签名。完整runtime准入仍核owner版本对应槽与签名。
  * v1/v2仍按八槽读取与恢复；v3把ExtensionLayer纳入九槽归属。
  * 先原子发布owner，再退役journal。比较旧像不是OS CAS；第三态保留journal。
+ * 只有升级后的同路径原厂安装重新验签并捕获成功，才可独占归档已核实的2.8.1 owner。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 use super::*;
@@ -294,15 +295,7 @@ pub(crate) fn load_owned_native_runtime_details<R: crate::privilege::CommandRunn
     runner: &mut R,
 ) -> Result<Option<LoadedNativeRuntimeOwner>, String> {
     let state = SecureDirectory::open(state_dir)?;
-    if state
-        .open_node_leaf(
-            &CString::new(JOURNAL_DIRECTORY).unwrap(),
-            &journal_root(state_dir),
-        )?
-        .is_some()
-    {
-        return Err("Native runtime journal needs reconciliation before admission.".into());
-    }
+    require_no_journal(&state)?;
     let Some(preimage) = read_owner_preimage(&state)? else {
         return Ok(None);
     };
@@ -316,6 +309,61 @@ pub(crate) fn load_owned_native_runtime_details<R: crate::privilege::CommandRunn
         source_sha256: owner.runtime_source_sha256,
         preimage,
     }))
+}
+
+fn require_no_journal(state: &SecureDirectory) -> Result<(), String> {
+    if state
+        .open_node_leaf(
+            &CString::new(JOURNAL_DIRECTORY).unwrap(),
+            &journal_root(&state.path),
+        )?
+        .is_some()
+    {
+        return Err("Native runtime journal needs reconciliation before admission.".into());
+    }
+    Ok(())
+}
+
+/// 旧bundle已由官方安装器整体替换。归档只动state，不向新bundle回灌任何旧槽。
+pub(crate) fn capture_after_official_upgrade(
+    operation: &crate::operation_lock::BundleOperationGuard,
+    state_dir: &Path,
+    app: &Path,
+    capture: impl FnOnce() -> Result<VerifiedNativeVendorBaseline, String>,
+) -> Result<VerifiedNativeVendorBaseline, String> {
+    operation.require_state_dir(state_dir)?;
+    let state = SecureDirectory::open(state_dir)?;
+    require_no_journal(&state)?;
+    let prior = read_owner_preimage(&state)?.ok_or("Missing prior native runtime owner.")?;
+    let owner = owner_from_preimage(&prior, app)?;
+    if owner.schema_version != 3 {
+        return Err("Native upgrade requires a nine-slot owner.".into());
+    }
+    crate::native_mac_vendor_baseline::verify_superseded_281_baseline(
+        app,
+        state_dir,
+        &owner.baseline_id,
+    )?;
+    let current = capture()?;
+    if current.state_dir() != state_dir || !current.has_extension_preimage() {
+        return Err("Native upgrade baseline does not match its state root.".into());
+    }
+    current.verify_stock_preimage(app)?;
+    require_no_journal(&state)?;
+    if read_owner_preimage(&state)?.as_ref() != Some(&prior) {
+        return Err("Native runtime owner changed during official upgrade.".into());
+    }
+    let from = CString::new(OWNER_NAME).unwrap();
+    let to = CString::new(format!("native-runtime-owner-{}.json", owner.baseline_id)).unwrap();
+    let fd = state.fd.as_raw_fd();
+    if unsafe { libc::renameatx_np(fd, from.as_ptr(), fd, to.as_ptr(), libc::RENAME_EXCL) } != 0 {
+        return Err(format!(
+            "Could not archive native runtime owner: {}",
+            std::io::Error::last_os_error()
+        ));
+    }
+    state.sync()?;
+    Ok(current)
 }
 
 pub(crate) fn ensure_native_runtime_owner_absent(state_dir: &Path) -> Result<(), String> {

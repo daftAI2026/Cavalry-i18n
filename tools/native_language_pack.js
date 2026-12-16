@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * [INPUT]: 依赖调用方提供的 2.8 catalog/dontTranslate/厂商日语及源审校决定；DNT显示例外只认官方demo叶身份
+ * [INPUT]: 依赖调用方提供的 2.8 catalog/dontTranslate/厂商日语及源审校决定；DNT显示例外绑定官方demo及独立审批的2.8.2显示叶
  * [OUTPUT]: 提供显示键投影/未知叶台账、语言码、源身份摘要、默认厂商优先及受限例外选择与单语言 strings.json
  * [POS]: tools 的构建期纯数据投影；默认保留DNT，例外只改显示值，不改模型身份或原始catalog
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 'use strict';
 const { createHash } = require('node:crypto');
+const { displayExceptions } = require('../languages/native/display_2_8_2');
 const { OFFICIAL_DEMO_SCENE_DNT_IDENTITIES } = require('./native_demo_scene_dnt_identities');
 
 const NATIVE_LOCALES = Object.freeze({ en: 'en-GB', 'zh-Hans': 'zh-Hans', 'zh-Hant': 'zh-Hant', ja_JP: 'ja' });
@@ -186,12 +187,13 @@ function indexDemoSceneDntDisplayExceptions(entries, keys = []) {
     const identity = Object.hasOwn(OFFICIAL_DEMO_SCENE_DNT_IDENTITIES, key)
       ? OFFICIAL_DEMO_SCENE_DNT_IDENTITIES[key] : null;
     const entry = indexedEntries.get(key);
-    if (!identity || !entry || !key.startsWith('demoScene.') || key.split('.').length < 3
-        || key === 'demoScene.audio.audioSolver' || entry.catalogId !== 'Definitions/Translation/appStrings'
-        || entry.dontTranslate !== true || nativeSourceIdentitySha256(entry) !== identity) {
+    const extra = displayExceptions.get(key);
+    const expected = extra ? nativeSourceIdentitySha256(extra) : identity;
+    if (!expected || !entry || entry.dontTranslate !== true
+        || nativeSourceIdentitySha256(entry) !== expected) {
       throw new Error(`unapproved or stale demo scene DNT display exception: ${key}`);
     }
-    result.set(key, identity);
+    result.set(key, expected);
   }
   return result;
 }
@@ -220,7 +222,9 @@ function validateDemoSceneDntDisplayApprovals(entries, approved, keys = []) {
     }
     for (const language of ['zh-Hans', 'zh-Hant', 'ja_JP']) {
       const decision = row.translations[language];
+      const pinned = displayExceptions.get(key)?.translations[language];
       if (!exactFields(decision, ['decision', 'text']) || decision.decision !== 'translate'
+          || (pinned && pinned.text !== decision.text)
           || typeof decision.text !== 'string' || !decision.text.trim() || decision.text === source.source) {
         throw new Error(`invalid three-locale demo scene DNT approval: ${key}:${language}`);
       }

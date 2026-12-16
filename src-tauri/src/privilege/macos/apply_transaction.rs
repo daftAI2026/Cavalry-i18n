@@ -9,6 +9,7 @@
  * 当前像复核后，恢复器才调用profile回调。
  * NRT终态、非法state phase不调用该回调。
  * 通用StateBound和Dropped事务不调用该回调。
+ * 持锁的官方升级路径只归档有完整2.8.1备份的旧owner。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 use serde::{Deserialize, Serialize};
@@ -54,10 +55,11 @@ pub(crate) use native_runtime_terminal::{
 #[path = "native_runtime_owner.rs"]
 mod native_runtime_owner;
 pub(crate) use native_runtime_owner::{
-    capture_owner_slot_preimages, ensure_native_runtime_owner_absent,
-    has_native_runtime_owner_for_selection, load_owned_native_runtime,
-    load_owned_native_runtime_details, native_runtime_owner_hint_for_selection,
-    LoadedNativeRuntimeOwner, NativeRuntimeOwnerHint, NativeRuntimeOwnerPreimage,
+    capture_after_official_upgrade, capture_owner_slot_preimages,
+    ensure_native_runtime_owner_absent, has_native_runtime_owner_for_selection,
+    load_owned_native_runtime, load_owned_native_runtime_details,
+    native_runtime_owner_hint_for_selection, LoadedNativeRuntimeOwner, NativeRuntimeOwnerHint,
+    NativeRuntimeOwnerPreimage,
 };
 const QUARANTINE_XATTR: &str = "com.apple.quarantine";
 const MAX_QUARANTINE_VALUE_BYTES: usize = 1024 * 1024;

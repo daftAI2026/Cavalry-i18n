@@ -84,7 +84,7 @@ node tools/acceptance/checklist.js amend-toolhelp --out '<已有schema2整轮目
 旧冻结全平台case有3786项。macOS表选择3773项。
 其余13项属于Windows和发布平台。
 场景修订前schema2全平台有2823项，macOS有2810项。
-当前全平台有2643项，macOS有2630项。
+2.8.2全平台有2649项，macOS有2636项。两个新增API各验三语，getOutFrame沿用原ID并更新预期。历史场景修订保留原有2630项。
 765个插件细项与198个ToolHelp源项移入inventory/crosswalk。
 两类合计963项；它们不记N/A或PASS。
 
@@ -155,7 +155,7 @@ Windows剩余任务、逐case入口与读回要求见[接手任务单](local/han
 
 ## 已有表的场景范围纠偏
 
-新轮macOS表包含2630个case。
+新轮macOS表包含2636个case。
 原2810表先显式修订，不另复制一份整表：
 
 ```sh

@@ -1,7 +1,7 @@
 /*
- * [INPUT]: 官方Cavalry 2.8.1 ExtensionLayer updateAppTitle fmt11 descriptor/栈帧、MSVC x64 string ABI及共享标题策略。
+ * [INPUT]: 官方Cavalry 2.8.2 ExtensionLayer updateAppTitle fmt11 descriptor/栈帧、MSVC x64 string ABI及共享标题策略。
  * [OUTPUT]: 在原厂format完成后投影标题标签与已证真实空值，用户同名None/Untitled及后缀保持原字节。
- * [POS]: Windows 2.8.1标题ABI薄适配；仅接受descriptor 0xcdd、return 0x1f295a及同帧参数关系，任一不符即透传。
+ * [POS]: Windows 2.8.2标题ABI薄适配；仅接受descriptor 0xcdd、return 0x1f5f6a及同帧参数关系，任一不符即透传。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #pragma once
@@ -23,7 +23,7 @@ union FormatValue {
 };
 struct Arguments { std::uint64_t descriptor; const FormatValue *values; };
 
-inline constexpr std::uintptr_t kFormatReturn=0x1f295a;
+inline constexpr std::uintptr_t kFormatReturn=0x1f5f6a;
 inline constexpr std::uint64_t kFormatDescriptor=0xcdd;
 inline constexpr std::size_t kValuesFrameOffset=0x98;
 inline constexpr std::size_t kArgumentsFrameOffset=0x190;

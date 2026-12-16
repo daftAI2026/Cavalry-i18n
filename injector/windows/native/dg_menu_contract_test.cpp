@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖Windows菜单ABI、构建期共享五行审批表与native locale策略。
+ * [INPUT]: 依赖Windows 2.8.2菜单ABI、构建期共享五行审批表与native locale策略。
  * [OUTPUT]: 验证五行source/helper映射、三语投影门与原调用单次透传。
  * [POS]: 不加载vendor代码的策略合同；译文仍只来自共享生成表。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

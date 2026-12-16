@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 hash-locked RestoreRequest/QpaRestorePlan、contract 唯一 restoring manifest 投影、当前打包 proxy/generic 所有权锚与 storage 原子文件能力。
- * [OUTPUT]: 提供 English 恢复计划构建与可写执行；恢复原厂 qwindows，删除精确归属的 generic/recovery，并对未知文件和厂商更新 fail closed。
+ * [OUTPUT]: 同路径升级只清理已证旧归属；提供 English 恢复计划构建与可写执行；恢复原厂 qwindows，删除精确归属的 generic/recovery，并对未知文件和厂商更新 fail closed。
  * [POS]: windows_qpa 的显式 English 收敛域；将历史 manifest 所有权与当前包 fallback 分开，父级状态机和提升 worker 共用这一实现。
  * [FAIL-CLOSED]: manifest.json 仅在真实缺失时走无 manifest fallback；存在但解析或校验失败必须在任何写入前返回错误。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -89,13 +89,19 @@ pub(super) fn build_restore_plan_with_policy(
         });
     }
     ensure_regular_directory(&recovery, "QPA recovery directory")?;
-    require_hash(
-        &vendor_qwindows_backup(request.layout),
-        &policy.vendor_hash,
-        "durable vendor qwindows.dll backup",
-    )?;
-    let manifest = read_manifest(request.layout, policy)?;
-    if let Some(manifest) = manifest.as_ref() {
+    let backup = sha256_file(&vendor_qwindows_backup(request.layout))?;
+    let upgraded = backup != policy.vendor_hash;
+    let manifest = if upgraded {
+        Some(super::upgrade::prove(
+            request.layout,
+            policy,
+            &backup,
+            None,
+        )?)
+    } else {
+        read_manifest(request.layout, policy)?
+    };
+    if let Some(manifest) = manifest.as_ref().filter(|_| !upgraded) {
         let executable_hash = snapshot_hash(
             &request.layout.executable,
             "Cavalry executable during English restore",
@@ -181,15 +187,23 @@ pub(super) fn execute_writable_restore_with_policy(
         "hash-locked Cavalry executable",
     )?;
     let recovery_exists = recovery_directory(&layout).exists();
-    if recovery_exists {
-        require_hash(
-            &vendor_qwindows_backup(&layout),
-            &policy.vendor_hash,
-            "durable vendor qwindows.dll backup",
-        )?;
+    let backup = if recovery_exists {
+        let digest = sha256_file(&vendor_qwindows_backup(&layout))?;
+        if digest != policy.vendor_hash {
+            let previous = super::upgrade::prove(&layout, policy, &digest, None)?;
+            if plan.action != RestoreAction::CleanupOnly
+                || previous.generic_plugin_sha256 != plan.generic_plugin_sha256
+                || previous.proxy_qwindows_sha256 != plan.proxy_qwindows_sha256
+            {
+                return Err("Previous QPA ownership changed before cleanup".into());
+            }
+        }
+        Some(digest)
     } else if plan.action != RestoreAction::CleanupOnly {
         return Err("QPA restore plan lost its durable vendor backup.".to_string());
-    }
+    } else {
+        None
+    };
     let qwindows = layout.root.join(QWINDOWS_FILE_NAME);
     let generic = layout.root.join(GENERIC_PLUGIN_RELATIVE_PATH);
     let current = snapshot_hash(&qwindows, "installed qwindows.dll")?;
@@ -249,8 +263,8 @@ pub(super) fn execute_writable_restore_with_policy(
         &plan.generic_plugin_sha256,
         "hash-owned generic translation plugin",
     )?;
-    if recovery_exists {
-        cleanup_recovery(&layout, policy)?;
+    if let Some(hash) = backup {
+        cleanup_recovery(&layout, &hash)?;
     }
     Ok(if plan.action == RestoreAction::CleanupOnly {
         RestoreOutcome::AlreadyStock
@@ -259,7 +273,7 @@ pub(super) fn execute_writable_restore_with_policy(
     })
 }
 
-fn cleanup_recovery(layout: &InstallLayout, policy: &Policy) -> Result<(), String> {
+fn cleanup_recovery(layout: &InstallLayout, backup_hash: &str) -> Result<(), String> {
     let recovery = recovery_directory(layout);
     ensure_regular_directory(&recovery, "QPA recovery directory")?;
     let allowed = [
@@ -288,7 +302,7 @@ fn cleanup_recovery(layout: &InstallLayout, policy: &Policy) -> Result<(), Strin
     remove_regular_file(&manifest_path(layout), "QPA manifest")?;
     remove_if_hash_matches(
         &vendor_qwindows_backup(layout),
-        &policy.vendor_hash,
+        backup_hash,
         "durable vendor qwindows.dll backup",
     )?;
     for name in [

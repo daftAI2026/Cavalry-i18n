@@ -1,10 +1,13 @@
 /**
  * [INPUT]: 依赖Qt 6.9.2 QString/QFileDialog公开头、目标架构caption合同与共享策略。
- * [OUTPUT]: 验证Save captions及281 Load .cv的call-site、QString槽与透传边界。
+ * [OUTPUT]: 验证Save captions及282 Load .cv的call-site、升级链接、QString槽与透传边界。
  * [POS]: 不加载Cavalry；不创建窗口或调用Qt文件面板。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #include "save_scene_caption_policy.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include "upgrade_link_contract_test.h"
+#endif
 #include "save_scene_caption_abi_contract.h"
 
 #include <QtWidgets/QFileDialog>
@@ -17,7 +20,7 @@ namespace {
 using ExactSaveFileNameSignature = QString (*)(
     QWidget *, const QString &, const QString &, const QString &,
     QString *, QFileDialog::Options);
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
 using ExactOpenFileNameSignature = QString (*)(
     QWidget *, const QString &, const QString &, const QString &,
     QString *, QFileDialog::Options);
@@ -28,7 +31,7 @@ extern "C" QString saveSceneDialogAbiTarget(
     QWidget *, const QString &, const QString &, const QString &, QString *,
     QFileDialog::Options)
     __asm__("__ZN11QFileDialog15getSaveFileNameEP7QWidgetRK7QStringS4_S4_PS2_6QFlagsINS_6OptionEE");
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
 extern "C" QString openSceneDialogAbiTarget(
     QWidget *, const QString &, const QString &, const QString &, QString *,
     QFileDialog::Options)
@@ -39,21 +42,21 @@ static_assert(std::is_same_v<decltype(&saveSceneDialogAbiTarget),
                              ExactSaveFileNameSignature>);
 static_assert(std::is_same_v<decltype(&QFileDialog::getSaveFileName),
                              ExactSaveFileNameSignature>);
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
 static_assert(std::is_same_v<decltype(&openSceneDialogAbiTarget),
                              ExactOpenFileNameSignature>);
 static_assert(std::is_same_v<decltype(&QFileDialog::getOpenFileName),
                              ExactOpenFileNameSignature>);
 #if defined(__x86_64__)
-static_assert(native_save_scene_caption::contract::kCallOffset == 0x7556f3U);
-static_assert(native_save_scene_caption::contract::kOpenFileNameCallOffset == 0x755150U);
-static_assert(native_save_scene_caption::contract::kOpenFileNameReturnOffset == 0x755155U);
+static_assert(native_save_scene_caption::contract::kCallOffset == 0x760ee3U);
+static_assert(native_save_scene_caption::contract::kOpenFileNameCallOffset == 0x760940U);
+static_assert(native_save_scene_caption::contract::kOpenFileNameReturnOffset == 0x760945U);
 #else
-static_assert(native_save_scene_caption::contract::kCallOffset == 0x6c1760U);
+static_assert(native_save_scene_caption::contract::kCallOffset == 0x6cc0a4U);
 static_assert(native_save_scene_caption::contract::kOpenFileNameCallOffset ==
-              0x6c1220U);
+              0x6cbb64U);
 static_assert(native_save_scene_caption::contract::kOpenFileNameReturnOffset ==
-              0x6c1224U);
+              0x6cbb68U);
 #endif
 #elif defined(__x86_64__)
 static_assert(native_save_scene_caption::contract::kCallOffset == 0x7bb931U);
@@ -101,7 +104,7 @@ QString fakeSaveFileName(
     return returned;
 }
 
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
 QString fakeOpenFileName(
     QWidget *parent, const QString &caption, const QString &directory,
     const QString &filter, QString *selectedFilter,
@@ -200,7 +203,7 @@ bool checkFallback(
                 "fallback preserves the QString return value");
 }
 
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
 bool checkOpenCall(
     bool localized, cavalry_native_font::Locale locale,
     const QString &expectedCaption, bool shouldReadLocale)
@@ -290,6 +293,9 @@ bool checkOpenFallback(
 
 int main()
 {
+#if defined(CAVALRY_NATIVE_TARGET_282)
+    if (!checkUpgradeLinks()) return 1;
+#endif
     using cavalry_native_font::Locale;
     if (!checkCall(true, QStringLiteral("Save Scene"), QStringLiteral("保存场景"),
                    Locale::Hans, true) ||
@@ -337,7 +343,7 @@ int main()
                        QStringLiteral("Other caption"),
                        QStringLiteral("Other caption"), Locale::Hans, false)) return 1;
 
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
     if (!checkOpenCall(true, Locale::Hans, QStringLiteral("加载工程文件"), true) ||
         !checkOpenCall(true, Locale::Hant, QStringLiteral("載入專案檔案"), true) ||
         !checkOpenCall(true, Locale::Japanese, QStringLiteral(".cv を読み込み"), true) ||
@@ -355,8 +361,8 @@ int main()
             QStringLiteral("Load .cv"), Locale::Hans, false)) return 1;
 #endif
 
-#if defined(CAVALRY_NATIVE_TARGET_281)
-    std::puts("PASS: Save and exact 2.8.1 Load .cv preserve parameters, QString return, and unknown-caller/source passthrough");
+#if defined(CAVALRY_NATIVE_TARGET_282)
+    std::puts("PASS: Save and exact 2.8.2 Load .cv preserve parameters, QString return, and unknown-caller/source passthrough");
 #else
     std::puts("PASS: 2.8.0 Save captions preserve QString return/ref/lifetime and exact caller/source contract");
 #endif

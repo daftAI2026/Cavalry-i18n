@@ -1,7 +1,7 @@
 /*
- * [INPUT]: 官方Windows 2.8.1 Viewport分段blob的sret/borrowed SkFont、同线程栈和精确父调用。
+ * [INPUT]: 官方Windows 2.8.2 Viewport分段blob的sret/borrowed SkFont、同线程栈和精确父调用。
  * [OUTPUT]: 读取父层完整MSVC名称快照；片段只参与原厂绘制，字体必须覆盖完整名称。
- * [POS]: Windows 2.8.1分段Viewport快照；只准入caller 0x430bff后续栈帧中的parent return 0x40d784；direct 0x40d7bc由runtime完整文本分支处理。
+ * [POS]: Windows 2.8.2分段Viewport快照；只准入caller 0x433bff后续栈帧中的parent return 0x410734；direct 0x41076c由runtime完整文本分支处理。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #pragma once
@@ -12,9 +12,9 @@
 #include <cstring>
 
 namespace native_windows_viewport {
-inline constexpr std::uintptr_t kViewportBlobReturn=0x40d7bc;
-inline constexpr std::uintptr_t kSegmentedBlobReturn=0x430bff;
-inline constexpr std::uintptr_t kSegmentedParentReturn=0x40d784;
+inline constexpr std::uintptr_t kViewportBlobReturn=0x41076c;
+inline constexpr std::uintptr_t kSegmentedBlobReturn=0x433bff;
+inline constexpr std::uintptr_t kSegmentedParentReturn=0x410734;
 inline bool approvedProducerFrames(const std::uintptr_t *frames,std::size_t count,std::uintptr_t extension) noexcept {
     if(!frames)return false;
     for(std::size_t i=0;i<count;++i){

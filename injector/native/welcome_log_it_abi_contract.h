@@ -1,5 +1,5 @@
-#if defined(CAVALRY_NATIVE_TARGET_281)
-#include "abi_2_8_1/welcome_log_it_abi_contract.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include "abi_2_8_2/welcome_log_it_abi_contract.h"
 #else
 /**
  * [INPUT]: 依赖已审Cavalry 2.8 arm64 Extension与spdlog映像事实。
@@ -52,4 +52,4 @@ static_assert(kExtensionReturnOffset == kExtensionCallOffset + sizeof(std::uint3
 
 }  // namespace welcome_log_it::contract
 
-#endif  // CAVALRY_NATIVE_TARGET_281
+#endif  // CAVALRY_NATIVE_TARGET_282
