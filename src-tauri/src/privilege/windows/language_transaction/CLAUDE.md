@@ -12,7 +12,7 @@ transport.rs: 两类 ASCII-safe opaque token 编解码；apply 绑定 UTF-16LE p
 launcher.rs: 父进程唯一 RunAs 边界；为 apply/recovery 构造各自固定单参数，通过 ShellExecuteExW 启动当前 EXE并结构化返回取消或 worker 退出码。
 parent.rs: 非提权父进程编排；在旧 close/copy 前识别 OS-known Program Files，把已验证 English manifest entry SHA 与独占 source copy 连续比对并严格 staging 固定 payload；仅当无 pending journal、全量目标与 QPA Noop 只读证明同时一致时零 UAC 提交，否则只调用一次 launcher 先恢复再应用，并把 45 投影为可重试 StillRunning，已启动后结果未知则保留绑定 staging。
 parent_mapping.rs: 父进程 JSON 目标授权；只接受 CORE_MAP、当前存在的 PLUGIN_DEFINITION_MAP 与实时普通 plugin strings 对应的 assets-relative ID。
-parent_storage.rs: 父进程 staging/哈希与保守清理；来源以独占句柄复制并同步摘要，UAC 后只删除固定 plan、数字 payload、已绑定 overlay 与已知空目录。
+parent_storage.rs: 父进程 staging/哈希，文件摘要复用privilege流式读取与保守清理；来源以独占句柄复制并同步摘要，UAC 后只删除固定 plan、数字 payload、已绑定 overlay 与已知空目录。
 parent_tests.rs: 父进程隔离合同；覆盖 NotApplicable、English manifest source 绑定、取消、无 journal 的零 UAC Noop、pending journal 强制 worker、启动前清理、启动后 staging 保留、0/42/43/44/45/未知、严格映射与连续 marker preimage。
 source_provenance.rs: worker写前来源证明及编译runtime摘要只读端口；native按同包DLL锚，legacy按四语overlay锚；有界上溯近邻包根、核普通文件和QPA action，状态比较不认领磁盘新来源。
 source_provenance_tests.rs: 来源证明对抗合同；覆盖自洽恶意 x64 DLL、字符串/marker 篡改、正确 overlay、四语 catalog 与缺失/重解析 package root。

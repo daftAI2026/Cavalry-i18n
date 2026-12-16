@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖 Windows ReplaceFileW/MoveFileExW、PE/版本资源与 sha2 流式摘要。
+ * [INPUT]: 依赖 privilege::sha256_reader 处理已打开的文件流，并依赖 Windows ReplaceFileW/MoveFileExW、PE/版本资源与 sha2 流式摘要。
  * [OUTPUT]: 提供 QPA 部署所需的普通文件/重解析点约束、x64 与 Qt 版本证明、持久写入及同卷原子替换。
  * [POS]: windows_qpa 的唯一低层文件适配器；所有临时名固定在 Cavalry 安装卷，失败时只清理哈希已证明的自有文件。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -53,34 +53,14 @@ impl std::fmt::Display for FileVersion {
 
 pub(super) fn sha256_file(path: &Path) -> Result<String, String> {
     ensure_regular_file(path, "hash input")?;
-    let mut file = fs::File::open(path)
+    let file = fs::File::open(path)
         .map_err(|error| format!("Could not open {}: {error}", path.display()))?;
-    let mut digest = Sha256::new();
-    let mut buffer = [0_u8; 64 * 1024];
-    loop {
-        let read = file
-            .read(&mut buffer)
-            .map_err(|error| format!("Could not hash {}: {error}", path.display()))?;
-        if read == 0 {
-            break;
-        }
-        digest.update(&buffer[..read]);
-    }
-    Ok(hex(digest.finalize().as_slice()))
+    crate::privilege::sha256_reader(file)
+        .map_err(|error| format!("Could not hash {}: {error}", path.display()))
 }
 
 pub(super) fn sha256_bytes(bytes: &[u8]) -> String {
-    hex(Sha256::digest(bytes).as_slice())
-}
-
-fn hex(bytes: &[u8]) -> String {
-    const DIGITS: &[u8; 16] = b"0123456789abcdef";
-    let mut output = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        output.push(DIGITS[(byte >> 4) as usize] as char);
-        output.push(DIGITS[(byte & 0x0f) as usize] as char);
-    }
-    output
+    format!("{:x}", Sha256::digest(bytes))
 }
 
 pub(super) fn snapshot_hash(path: &Path, role: &str) -> Result<Option<String>, String> {

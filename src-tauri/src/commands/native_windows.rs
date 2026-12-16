@@ -1,5 +1,5 @@
 /*
- * [INPUT]: 依赖现有安装发现、冻结Windows 2.8.2宿主摘要、共享资源loader/profile事务和Windows系统适配器。
+ * [INPUT]: 依赖 privilege::sha256_reader 处理已打开的文件流，并依赖现有安装发现、冻结Windows 2.8.2宿主摘要、共享资源loader/profile事务和Windows系统适配器。
  * [OUTPUT]: 原生profile/runtime事务先以精确2.8.2身份确认宿主并持久化已验安装选择，再执行既有事务；卸载先解析必要目标，再恢复profile及runtime；复用现有State/QPA/journal。
  * [POS]: Windows 2.8.2窄facade；共享翻译/事务仍由Mac主干承担，Windows只绑定宿主、OS路径与写者准入。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -15,11 +15,9 @@ use crate::{
     privilege::{self, CommandRunner},
 };
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 use std::{
     collections::BTreeMap,
     fs,
-    io::Read,
     path::{Path, PathBuf},
 };
 
@@ -87,17 +85,8 @@ fn digest_file(path: &Path) -> Result<String, String> {
     if !metadata.is_file() || metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT.0 != 0 {
         return Err("Windows native host file is not ordinary".into());
     }
-    let mut file = fs::File::open(path).map_err(|e| e.to_string())?;
-    let mut hash = Sha256::new();
-    let mut buffer = [0; 65536];
-    loop {
-        let count = file.read(&mut buffer).map_err(|e| e.to_string())?;
-        if count == 0 {
-            break;
-        }
-        hash.update(&buffer[..count]);
-    }
-    Ok(format!("{:x}", hash.finalize()))
+    let file = fs::File::open(path).map_err(|e| e.to_string())?;
+    privilege::sha256_reader(file).map_err(|e| e.to_string())
 }
 pub(super) fn observe_install(selection: &Path) -> Result<(PathBuf, String), String> {
     let layout = native_layout(selection)?;
@@ -122,7 +111,10 @@ pub(super) fn vendor_origin(selection: &Path) -> &'static str {
 fn verify_host(selection: &Path) -> Result<PathBuf, String> {
     let layout = native_layout(selection)?;
     for (relative, expected) in target()?.files {
-        if relative == "qwindows.dll" && digest_file(&layout.root.join(&relative))? != expected {
+        if digest_file(&layout.root.join(&relative))? == expected {
+            continue;
+        }
+        if relative == "qwindows.dll" {
             let inspection = crate::windows_qpa::inspect(&layout)?;
             if matches!(
                 inspection.state,
@@ -134,12 +126,10 @@ fn verify_host(selection: &Path) -> Result<PathBuf, String> {
             }
             return Err("Windows native QPA ownership differs".into());
         }
-        if digest_file(&layout.root.join(relative))? != expected {
-            return Err(
-                "Windows native host differs from the approved 2.8.2 runtime; no profile written"
-                    .into(),
-            );
-        }
+        return Err(
+            "Windows native host differs from the approved 2.8.2 runtime; no profile written"
+                .into(),
+        );
     }
     Ok(layout.root)
 }
