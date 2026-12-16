@@ -1,6 +1,6 @@
 /*
  * [INPUT]: Windows target 编译期 EXE 摘要、官方2.8.2同根PE/导出/精确返回位、原厂locale、共享字体/文本策略与Windows QPA/CAS。
- * [OUTPUT]: 保留固定状态/Timeline/Viewport与既有UI投影，补节点header同次测量/绘制及Save/Open 和升级链接；Api仅对实际批准包的预期探测warning降噪。
+ * [OUTPUT]: 固定状态/Timeline/Viewport、节点标题与端口的同次测量绘制、Save/Open 和升级链接；Api仅对实际批准包的预期探测warning降噪。
  * [POS]: Windows窄ABI接线；仅替换已证IAT和TextView paint单槽，三个系统face进程期持有；显示热路径无IO，不改模型/认证/profile。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -95,7 +95,7 @@ struct State {
     std::array<void*,3> faces{};
     std::size_t faceCount=0;
     cavalry_native_font::LocaleSnapshot locale;
-    std::array<std::atomic<std::uint64_t>,38> stats{};
+    std::array<std::atomic<std::uint64_t>,39> stats{};
 };
 State *g=nullptr;
 thread_local native_windows_dependency::PaintFrame *gNodeFrame=nullptr;
@@ -172,10 +172,11 @@ __declspec(noinline) void __fastcall nodePaintHook(void *self,void *canvas){
         return ReadProcessMemory(GetCurrentProcess(),reinterpret_cast<const void*>(address),out,size,&copied) && copied==size;
     };
     bump(31);
-    if(!native_windows_dependency::headerOwner(reinterpret_cast<std::uintptr_t>(self),g->extension,read)){
+    const auto label=native_windows_dependency::labelOwner(reinterpret_cast<std::uintptr_t>(self),g->extension,read);
+    if(label==native_windows_dependency::Label::Other){
         NodeFrameScope scope(nullptr);g->nodePaintOriginal(self,canvas);return;
     }
-    bump(32);
+    bump(label==native_windows_dependency::Label::Header ? 32 : 38);
     native_windows_dependency::PaintFrame frame;
     NodeFrameScope scope(&frame);
     g->nodePaintOriginal(self,canvas);
@@ -504,7 +505,8 @@ bool installNativeWindowsRuntime(const QString &language,QString *error){
 QJsonObject nativeWindowsRuntimeDiagnostics(){
     if(!g)return {{QStringLiteral("installed"),false}};
     QJsonObject result{{QStringLiteral("locale"),QString::fromLatin1(g->locale.hint()?g->locale.hint():"unset")}};
-    const char *names[]={"pathCalls","approvedText","ownerMatch","fallback","forward","localeCaptured","titleCalls","titleProjected","timelineMeasure","timelineMeasureFallback","timelineDraw","timelineDrawFallback","viewportName","viewportNameFallback","helpEntries","helpProjected","helpLayouts","helpLayoutProjected","guideBodies","guideProjected","fastQueries","fastUnicode","easingActions","easingProjected","helpBeforeLocale","demoReads","demoProjected","welcomeOwned","welcomeProjected","catalogWarningOwned","catalogWarningQuiet","nodePaint","nodeHeaders","nodeMeasure","nodeDraw","nodeFallback","toolMenuActions","toolMenuProjected"};
+    const char *names[]={"pathCalls","approvedText","ownerMatch","fallback","forward","localeCaptured","titleCalls","titleProjected","timelineMeasure","timelineMeasureFallback","timelineDraw","timelineDrawFallback","viewportName","viewportNameFallback","helpEntries","helpProjected","helpLayouts","helpLayoutProjected","guideBodies","guideProjected","fastQueries","fastUnicode","easingActions","easingProjected","helpBeforeLocale","demoReads","demoProjected","welcomeOwned","welcomeProjected","catalogWarningOwned","catalogWarningQuiet","nodePaint","nodeHeaders","nodeMeasure","nodeDraw","nodeFallback","toolMenuActions","toolMenuProjected","nodePorts"};
+    static_assert(std::size(names)==std::tuple_size_v<decltype(State::stats)>);
     for(unsigned i=0;i<std::size(names);++i)result[QString::fromLatin1(names[i])]=double(g->stats[i].load(std::memory_order_relaxed));
     return result;
 }
