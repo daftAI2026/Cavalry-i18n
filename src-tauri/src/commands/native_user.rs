@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖共享manifest/profile事务与平台准入；Mac另外绑定runtime owner source，Windows经独立Local/Roaming根投影。
  * [OUTPUT]: 提供typed用户语言状态、pack/runtime更新提示、English恢复、stock/managed启动与apply提交后的直接launch。
- * [POS]: status先比pack摘要；Current-owned非英语再比只读嵌入源摘要；Windows English复用marker/QPA残留检查，保留协调入口并隐藏Official，不授hostless恢复许可。
+ * [POS]: status先比pack摘要；Current-owned非英语再比只读嵌入源摘要；Windows English复用marker/QPA残留检查，保留协调入口。仅可显示Official时核Windows厂商来源，不授hostless恢复许可。
  * Owner hint只验证schema/root；不读journal、App槽或签名，不授权App写或恢复。
  * English恢复能力仍只由Current-owned profile决定。
  * apply只读目标pack。file transaction负责pending恢复与写前像比较。
@@ -46,6 +46,7 @@ pub(crate) fn project_status(
     state_dir: &Path,
     repo: &Path,
     resources_dir: &Path,
+    vendor_origin: impl FnOnce() -> &'static str,
 ) -> StatusPayload {
     let resources = native_resources::load_status_resources(repo, resources_dir).ok();
     let mut profile = super::native_windows::profile_paths(state_dir, false)
@@ -64,7 +65,7 @@ pub(crate) fn project_status(
         }
     }
     reconcile_windows_runtime(&mut profile, Path::new(&status.app_path));
-    project_profile_status(status, &profile, resources.is_some())
+    project_profile_status(status, &profile, resources.is_some(), vendor_origin)
 }
 
 #[cfg(target_os = "windows")]
@@ -224,8 +225,13 @@ fn project_profile_status(
     mut status: StatusPayload,
     profile: &ProfileStatus,
     resources_available: bool,
+    #[cfg(target_os = "windows")] vendor_origin: impl FnOnce() -> &'static str,
 ) -> StatusPayload {
     // -- 来源认证不等于翻译官方：两份只读事实共同准入徽章 ------------
+    #[cfg(target_os = "windows")]
+    if profile.official_language {
+        status.installation_mode = vendor_origin().into();
+    }
     if status.installation_mode == "official" && !profile.official_language {
         status.installation_mode = "unknown".into();
     }

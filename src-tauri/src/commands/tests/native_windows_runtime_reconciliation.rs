@@ -1,6 +1,6 @@
 /**
  * [INPUT]: Windows native状态投影与现有marker/QPA只读残留检查，隔离tempfile安装根。
- * [OUTPUT]: 验证默认English残留保留Restore/拒Official、无hostless许可、缺安装/干净根和非English边界。
+ * [OUTPUT]: 验证仅可显示Official时读取厂商来源、默认English残留保留Restore/拒Official、无hostless许可、缺安装/干净根和非English边界。
  * [POS]: native_user Windows回归合同；不读取或修改真实用户profile，不启动宿主。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -14,6 +14,61 @@ fn english() -> ProfileStatus {
         patch_status: "notApplicable".into(),
         reconciliation_required: false,
         native_english_restore_available: false,
+    }
+}
+
+#[test]
+fn only_official_candidates_read_vendor_origin_without_changing_recovery() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    let mut retained = english();
+    fs::write(root.join(crate::install::LANG_MARKER_NAME), b"pending").unwrap();
+    reconcile_windows_runtime(&mut retained, root);
+    for profile in [
+        english(),
+        ProfileStatus {
+            current_lang: "ja_JP".into(),
+            native_locale_state: NativeLocaleState::Explicit,
+            ..english()
+        },
+        retained,
+        unknown_profile(),
+        ProfileStatus {
+            official_language: false,
+            current_lang: "zh-Hans".into(),
+            native_locale_state: NativeLocaleState::Explicit,
+            patch_status: "current".into(),
+            native_english_restore_available: true,
+            ..english()
+        },
+    ] {
+        for origin in ["official", "unknown"] {
+            for resources in [false, true] {
+                let mut status = super::super::status::status_shell(root, root, vec![]);
+                status.installation_mode = "official".into();
+                let mut called = false;
+                let actual = project_profile_status(status, &profile, resources, || {
+                    called = true;
+                    origin
+                });
+                assert_eq!(called, profile.official_language);
+                assert_eq!(
+                    actual.installation_mode,
+                    if called { origin } else { "unknown" }
+                );
+                assert_eq!(actual.current_lang, profile.current_lang);
+                assert_eq!(actual.patch_status, profile.patch_status);
+                assert_eq!(actual.native_resource_available, resources);
+                assert_eq!(
+                    actual.reconciliation_required,
+                    profile.reconciliation_required
+                );
+                assert_eq!(
+                    actual.native_english_restore_available,
+                    profile.native_english_restore_available
+                );
+            }
+        }
     }
 }
 

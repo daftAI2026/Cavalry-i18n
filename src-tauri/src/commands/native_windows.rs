@@ -1,6 +1,6 @@
 /*
  * [INPUT]: 依赖 privilege::sha256_reader 处理已打开的文件流，并依赖现有安装发现、冻结Windows 2.8.2宿主摘要、共享资源loader/profile事务和Windows系统适配器。
- * [OUTPUT]: 原生profile/runtime事务先以精确2.8.2身份确认宿主并持久化已验安装选择，再执行既有事务；卸载先解析必要目标，再恢复profile及runtime；复用现有State/QPA/journal。
+ * [OUTPUT]: 以2.8.2原厂摘要或有清单的受管代理确认宿主；清单确实缺失时仅显式事务可凭内嵌代理摘要恢复。持久化已验安装选择，卸载先解析目标再恢复profile及runtime。
  * [POS]: Windows 2.8.2窄facade；共享翻译/事务仍由Mac主干承担，Windows只绑定宿主、OS路径与写者准入。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -13,6 +13,7 @@ use crate::{
     install::InstallLayout,
     operation_lock::BundleOperationGuard,
     privilege::{self, CommandRunner},
+    windows_qpa as qpa,
 };
 use serde::Deserialize;
 use std::{
@@ -102,26 +103,22 @@ pub(super) fn observe_install(selection: &Path) -> Result<(PathBuf, String), Str
 pub(super) fn vendor_origin(selection: &Path) -> &'static str {
     // 冻结目标来自已核验的官方MSI；发现/版本本身不能授予Official。
     // profile层仍要求内置语言且无Switcher覆盖，实际写入另行重验。
-    if verify_host(selection).is_ok() {
+    if verify_host(selection, None).is_ok() {
         "official"
     } else {
         "unknown"
     }
 }
-fn verify_host(selection: &Path) -> Result<PathBuf, String> {
+fn verify_host(selection: &Path, recovery_proxy: Option<&str>) -> Result<PathBuf, String> {
     let layout = native_layout(selection)?;
     for (relative, expected) in target()?.files {
-        if digest_file(&layout.root.join(&relative))? == expected {
+        let current = digest_file(&layout.root.join(&relative))?;
+        if current == expected {
             continue;
         }
-        if relative == "qwindows.dll" {
-            let inspection = crate::windows_qpa::inspect(&layout)?;
-            if matches!(
-                inspection.state,
-                crate::windows_qpa::QpaDeploymentState::Active
-                    | crate::windows_qpa::QpaDeploymentState::Recover
-            ) && digest_file(&crate::windows_qpa::vendor_qwindows_backup(&layout))? == expected
-            {
+        if relative == qpa::QWINDOWS_FILE_NAME {
+            let inspection = qpa::inspect(&layout)?;
+            if owns_proxy(&layout, &inspection, &current, &expected, recovery_proxy)? {
                 continue;
             }
             return Err("Windows native QPA ownership differs".into());
@@ -134,6 +131,28 @@ fn verify_host(selection: &Path) -> Result<PathBuf, String> {
     Ok(layout.root)
 }
 
+fn owns_proxy(
+    layout: &InstallLayout,
+    inspection: &qpa::QpaInspection,
+    current: &str,
+    vendor: &str,
+    recovery_proxy: Option<&str>,
+) -> Result<bool, String> {
+    use qpa::QpaDeploymentState::{Active, Recover};
+    // Recover 也包含坏清单。仅显式事务可在清单确实缺失时重建本版代理的归属。
+    let owned = match (inspection.state, inspection.phase) {
+        (Active, Some(qpa::QpaManifestPhase::Active)) | (Recover, Some(_)) => true,
+        (Recover, None) if recovery_proxy == Some(current) => matches!(
+            fs::symlink_metadata(qpa::manifest_path(layout)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound
+        ),
+        _ => false,
+    };
+    Ok(owned
+        && inspection.current_qwindows_sha256.as_deref() == Some(current)
+        && digest_file(&qpa::vendor_qwindows_backup(layout))? == vendor)
+}
+
 pub(super) fn runtime_patch_status(
     selection: &Path,
     language: &str,
@@ -142,7 +161,7 @@ pub(super) fn runtime_patch_status(
     let (generic, proxy) = privilege::native_runtime_source_hashes()
         .ok_or("Native runtime candidate source is unavailable")?;
     Ok(
-        if crate::windows_qpa::native_runtime_source_matches(&layout, language, generic, proxy)? {
+        if qpa::native_runtime_source_matches(&layout, language, generic, proxy)? {
             "current"
         } else {
             "updateAvailable"
@@ -224,7 +243,8 @@ pub(super) fn apply<R: OperationReporter, C: CommandRunner>(
         Err(error) => return native_user::transaction_error(&error),
     };
     let mut closed_writer = || privilege::guard_windows_native_writers(runner);
-    let verified_host = verify_host(app);
+    let recovery_proxy = privilege::native_runtime_source_hashes().map(|(_, proxy)| proxy);
+    let verified_host = verify_host(app, recovery_proxy);
     if let Ok(root) = &verified_host {
         if let Err(error) =
             super::status::persist_native_selection(state, root, native_resources::NATIVE_VERSION)
@@ -331,7 +351,7 @@ pub(super) fn restart<C: CommandRunner>(
     runner: &mut C,
 ) -> Result<(), String> {
     native_user::restart_profile_admission(&profile_paths(state, false)?)?;
-    let root = verify_host(app)?;
+    let root = verify_host(app, None)?;
     privilege::launch_windows_native_host(&root, runner)
 }
 
