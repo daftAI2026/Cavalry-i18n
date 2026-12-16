@@ -4,7 +4,7 @@ HTML + Javascript + Rust (Tauri) + Objective-C++ / C++ (Qt Injector / Windows ge
 UI SDK 0.1.0-beta.25 使用默认 Web Components；SDK拥有焦点、搜索、弹层、队列及状态机，本地保留token皮肤、400×504默认窗口和单一业务/权限事务源。ui_sdk_components.json列出9类Web组件、日志跟随helper与7类业务组合；build_ui_sdk从公开组件入口生成离线包，ui-parity默认合同验业务接线与SDK约定，历史main精确对照单独保留。
 
 DMG 沿用 Tauri 配置，盖章和成品验证共用 tools/dmg_finder_layout.py 核对 Finder 实际底图引用、字号、图标大小及位置。
-当前生产目标是 Cavalry 2.8.2，沿已发布的 2.8.1 增量适配。17 组目录共 10485 键，另有 375 个补充键。三语增补 25 键、移除 8 个旧键，帮助 386 个常规根和 17 个 def 根。三平台分别验证原生运行时、打包及实屏，历史验收不转移。Windows 已按官方 MSI 核对依赖与调用位置，原生构建、安装和实屏待验。更新信息条走共享原生目录，三类弹窗链接由 upgrade_link_policy.h 只投影可见标签。
+当前生产目标是 Cavalry 2.8.2，沿已发布的 2.8.1 增量适配。17 组目录共 10485 键，另有 375 个补充键。三语增补 25 键、移除 8 个旧键，帮助 386 个常规根和 17 个 def 根。三平台分别验证原生运行时、打包及实屏，历史验收不转移。Windows 已核对官方 MSI 与调用位置，完成原生构建、安装、三语启动、同路径升级与英文恢复回归。真实系统提权另验。更新信息条走共享原生目录，三类弹窗链接由 upgrade_link_policy.h 只投影可见标签。
 公开的Cavalry 2.8.0、2.8.1 release保留为历史下载；2.7 p12是终版，只保留历史下载。
 Windows原生Apply在profile/runtime写入前持久化已验安装选择；GUI、--launch-cavalry和卸载共用native模式状态域及操作锁。卸载先解析必要目标，缺状态零profile写入，宿主已移除仍幂等恢复自有profile。
 Windows启动warning独立限域于Api目标语言sidecar缺失分支；动态安装根下17官方目录和实际同版批准用户包共同授降噪，缺包/漂移、英语源缺失、未知插件与其它日志保留。不补写安装级翻译目录，不改变Mac日志链。
