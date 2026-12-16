@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 依赖 renderer/user-profile-text.js 与ui-text.js组合后的四语 userProfile copy、language-scope.js投影器与固定语言清单。
- * [OUTPUT]: 锁定Windows启动告警证据范围、p12正常待机与真实恢复提示分流、统一English徽章/无障碍文案、矛盾状态Unknown隔离、legacy显示与默认语言不授予恢复能力。
+ * [OUTPUT]: 锁定Windows启动告警证据范围，对账不证明文件生效；核对p12正常待机与真实恢复提示分流、统一English徽章/无障碍文案、矛盾状态Unknown隔离、legacy显示与默认语言不授予恢复能力。
  * [POS]: tools 的本地化与状态投影合同；不冒充浏览器排版、400×504 窗口或现场可见性验证。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -144,13 +144,17 @@ test('explicit English and legacy installation projection are unchanged', () => 
   assert.equal(legacyUnknown.ariaLabel, 'Current: Unknown');
 });
 
-test('only Windows installation evidence can label reconciliation as active runtime files', () => {
+test('Windows reconciliation can request a check but cannot prove active files', () => {
   for (const locale of Object.keys(translations)) {
+    // 仅有 pending 标记、读取失败和真实残留都能触发同一对账位。
+    const { runtimeResidueWarning, restore } = translations[locale];
+    assert.ok(runtimeResidueWarning.includes(restore));
+    assert.doesNotMatch(runtimeResidueWarning, /still active|在生效|まだ有効/iu);
     for (const languageScope of ['installation', 'userProfile']) {
       for (const nativeResourceAvailable of [false, true]) {
         const gate = scopeFor(locale, { languageScope, nativeResourceAvailable });
         for (const platform of ['macos', 'windows'])
-          for (const currentLang of ['unknown', 'en', 'zh-Hans', 'ja_JP'])
+          for (const currentLang of ['unknown', ...languages.map(({ value }) => value)])
             for (const nativeLocaleState of ['unset', 'explicit', 'unrecognized'])
               for (const patchStatus of ['unknown', 'notApplicable', 'current', 'updateAvailable'])
                 for (const reconcile of [false, true]) {
