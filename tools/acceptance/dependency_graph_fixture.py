@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """
-[INPUT]: 依赖项目skill中的timeline-six-names.cv与固定Dependency Graph case数据。
-[OUTPUT]: 为 2.8.2 复用原六节点名称，生成自有六节点CV、读回预期和run_flow.py未绑定步骤模板。
+[INPUT]: 依赖项目skill中的timeline-six-names.cv、固定Dependency Graph六例和2.8.2原厂属性路径。
+[OUTPUT]: 保留原六例CV、读回预期与未绑定步骤模板，另派生三对直连CV及界面追加两组索引端口的预期。
 [POS]: 双平台共享的离线fixture producer；不运行Cavalry、不写模型脚本、不授PASS。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import json
 import re
+from graphlib import TopologicalSorter
 from pathlib import Path
 from typing import Any
 
@@ -28,6 +30,19 @@ TYPE_LABELS = {
     'ja_JP': 'JavaScriptシェイプ',
 }
 MACHINE_TYPE = 'javaScriptShape'
+CONNECTED_SCENE = 'dependency-graph-connected.cv'
+# 两个 double3 只连接指定分量。标签属于父属性，子路径与显示分开核对。
+SCALAR_PAIRS = (('position.x', 'rotation.z'), ('opacity', 'opacity'), ('rotation.z', 'position.x'))
+PORT_LABELS = {
+    'position.x': ('transform.position', 'double3', ('位置',) * 3),
+    'rotation.z': ('transform.rotation', 'double3', ('旋转', '旋轉', '回転')),
+    'opacity': ('drawable.opacity', 'double', ('不透明度',) * 3),
+}
+INDEXED_INPUTS = (
+    ('duplicator', 'shapes', (2, 4), ('复制器', '複製器', 'デュプリケーター')),
+    ('extrude', 'inputShapes', (4, 6), ('挤出', '擠出', '押し出し')),
+)
+INPUT_SHAPES = ('输入形状', '輸入形狀', '入力シェイプ')
 COMPOSITION_NAME = 'Dependency Graph Fixture 281'
 RENAMED_NAME = '重命名节点_日本語Mixed42'
 ROWS = (
@@ -234,6 +249,66 @@ def build_scene() -> tuple[dict[str, Any], dict[str, Any], bytes]:
     }, source_bytes
 
 
+def validate_connected(source: dict, scene: dict) -> None:
+    if scene['nodes'] != source['nodes'] or scene['nodeMeta'] != source['nodeMeta']:
+        raise ValueError('connected scene changed layer identity or attributes')
+    original = source['connections']
+    edges = scene['connections']
+    if edges[:len(original)] != original or len(edges) != len(original) + len(SCALAR_PAIRS):
+        raise ValueError('connected scene changed original connections or edge count')
+    ids = {node['nodeId'] for node in source['nodes']}
+    occupied = set()
+    graph = TopologicalSorter()
+    for edge in edges:
+        start, end = (edge[key].split('.', 1)[0] for key in ('from', 'to'))
+        if start not in ids or end not in ids or edge['to'] in occupied:
+            raise ValueError('unknown node or duplicate connection target')
+        occupied.add(edge['to'])
+        graph.add(end, start)
+    graph.prepare()  # CycleError 是 ValueError，含实际环路。
+
+
+def connected_artifacts(source: dict, expected: dict) -> tuple[bytes, dict]:
+    scene = copy.deepcopy(source)
+    positions = scene['dependencyGraph']['tabs'][0]['positions']
+    ids = [row['nodeId'] for row in reversed(expected['rows'])]
+    for row, (output, target) in enumerate(SCALAR_PAIRS):
+        left, right = ids[2 * row:2 * row + 2]
+        scene['connections'].append({'from': f'{left}.{output}', 'to': f'{right}.{target}'})
+        for name, x in ((left, 74560.0), (right, 75040.0)):
+            positions.append({'name': name, 'position': {'x': x, 'y': 14820.0 + 180 * row}})
+    validate_connected(source, scene)
+    data = (json.dumps(scene, ensure_ascii=False, indent=1) + '\n').encode('utf-8')
+    # 由原生界面创建带隐藏子节点的消费者，避免凭空构造 UUID 或子图。
+    additions = [{
+        'nodeType': owner,
+        'typeKey': f'nodeName:{owner}',
+        'typeByLocale': dict(zip(LOCALES, labels)),
+        'inputKey': f'nodeAttr:{owner}.{attribute}',
+        'inputs': [{
+            'from': f'{ids[number - 1]}.id',
+            'attribute': f'{attribute}.{index}',
+            'displayByLocale': {lang: f'{text}.{index}' for lang, text in zip(LOCALES, INPUT_SHAPES)},
+        } for index, number in enumerate(sources)],
+    } for owner, attribute, sources, labels in INDEXED_INPUTS]
+    return data, {
+        'schemaVersion': 1, 'scene': CONNECTED_SCENE, 'locale': expected['locale'],
+        'sourceScene': expected['scene'], 'sourceFixtureSha256': expected['generatedFixtureSha256'],
+        'generatedFixtureSha256': sha256(data), 'rows': expected['rows'], 'displayTypeByLocale': TYPE_LABELS,
+        'positions': positions, 'preservedConnectionCount': len(source['connections']),
+        'directConnections': scene['connections'][len(source['connections']):],
+        'ports': {attr: {'key': f'nodeAttr:{key}', 'parentType': kind, 'labelByLocale': dict(zip(LOCALES, labels))}
+                  for attr, (key, kind, labels) in PORT_LABELS.items()},
+        'appendInCavalry': additions,
+        'instructions': [
+            '先打开本轮连线副本，逐字读回六名并实屏核对三对连线、端口和标题。',
+            '逐组清空选择，按 inputs 顺序选中两个源图层，用工具架创建对应节点。在属性编辑器核对两个输入顺序。',
+            '将两个新节点分别拖到依赖图右上、右下，检查共用源分叉、每个 .0/.1 和标题。另存新副本再重开。',
+        ],
+        'productPass': False,
+    }
+
+
 def case_data(locale: str, rows: list[dict[str, Any]], post_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if locale not in LOCALES:
         raise ValueError(f'unsupported locale: {locale}')
@@ -331,11 +406,14 @@ def prepare(out: Path, locale: str) -> dict[str, Any]:
         'acceptanceStatus': 'fixture and expected input only; actual UI must be loaded, read back and visually reviewed',
     }
     plan = plan_template(locale, cases)
+    connected, ports = connected_artifacts(scene, expected)
     out.mkdir(parents=True, exist_ok=False)
     fixture_dir = out / 'fixture'
     fixture_dir.mkdir()
     artifacts = {
         fixture_dir / 'dependency-graph-six-names.cv': scene_bytes,
+        fixture_dir / CONNECTED_SCENE: connected,
+        out / 'connected.expected.json': (json.dumps(ports, ensure_ascii=False, indent=2) + '\n').encode('utf-8'),
         out / 'expected.json': (json.dumps(expected, ensure_ascii=False, indent=2) + '\n').encode('utf-8'),
         out / 'plan.template.json': (json.dumps(plan, ensure_ascii=False, indent=2) + '\n').encode('utf-8'),
     }
@@ -346,6 +424,8 @@ def prepare(out: Path, locale: str) -> dict[str, Any]:
     return {
         'out': str(out),
         'fixture': str(fixture_dir / 'dependency-graph-six-names.cv'),
+        'connectedFixture': str(fixture_dir / CONNECTED_SCENE),
+        'connectedExpected': str(out / 'connected.expected.json'),
         'expected': str(out / 'expected.json'),
         'planTemplate': str(out / 'plan.template.json'),
         'locale': locale,

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 [INPUT]: 依赖项目skill原生CV fixture、Dependency Graph case producer与run_flow schema。
-[OUTPUT]: 验证派生输入确定、结构完整、平台命令未绑定且源asset不变。
+[OUTPUT]: 验证六名与内部连接逐项保持，拒绝改名、错ID、换边、重入和成环，核实双副本确定性与拒绝覆盖。
 [POS]: 离线合同测试；不启动Cavalry、不保存实屏PASS。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -12,6 +12,7 @@ import hashlib
 import json
 import tempfile
 import unittest
+from graphlib import CycleError
 from pathlib import Path
 
 import dependency_graph_fixture as fixture
@@ -75,6 +76,76 @@ class DependencyGraphFixtureTests(unittest.TestCase):
                 self.assertIsNone(fixture.ABSOLUTE_PATH_PATTERN.search(value), value)
                 self.assertIsNone(fixture.WINDOW_PATH_PATTERN.search(value), value)
 
+    def test_connected_copy_preserves_every_original_node_and_edge(self) -> None:
+        with tempfile.TemporaryDirectory(prefix='dg-connected-') as temp:
+            result = self.prepare(Path(temp), 'zh-Hans')
+            original = json.loads(Path(result['fixture']).read_bytes())
+            payload = Path(result['connectedFixture']).read_bytes()
+            scene = json.loads(payload)
+            expected = json.loads(Path(result['connectedExpected']).read_bytes())
+            self.assertEqual(expected['generatedFixtureSha256'], fixture.sha256(payload))
+            self.assertEqual(expected['sourceFixtureSha256'], result['fixtureSha256'])
+            self.assertFalse(expected['productPass'])
+            self.assertEqual(expected['preservedConnectionCount'], 42)
+            self.assertEqual(scene['connections'][42:], expected['directConnections'])
+            self.assertEqual([(edge['from'], edge['to']) for edge in expected['directConnections']], [
+                ('javaScriptShape#1.position.x', 'javaScriptShape#2.rotation.z'),
+                ('javaScriptShape#3.opacity', 'javaScriptShape#4.opacity'),
+                ('javaScriptShape#5.rotation.z', 'javaScriptShape#6.position.x'),
+            ])
+            positions = scene['dependencyGraph']['tabs'][0]['positions']
+            self.assertEqual(positions, expected['positions'])
+            self.assertEqual([item['name'] for item in positions], [row['nodeId'] for row in reversed(fixture.ROWS)])
+            self.assertEqual([(p['position']['x'], p['position']['y']) for p in positions],
+                             [(x, y) for y in (14820, 15000, 15180) for x in (74560, 75040)])
+            # 撤掉仅有的两处增量后，整个 CV 与原六名场景逐字段相等。
+            positions.clear()
+            del scene['connections'][42:]
+            self.assertEqual(scene, original)
+            groups = [('duplicator', 'shapes', (2, 4)), ('extrude', 'inputShapes', (4, 6))]
+            for group, (owner, attr, sources) in zip(expected['appendInCavalry'], groups, strict=True):
+                self.assertEqual(group['nodeType'], owner)
+                self.assertEqual(group['inputKey'], f'nodeAttr:{owner}.{attr}')
+                self.assertEqual(len(group['inputs']), 2)
+                for index, item in enumerate(group['inputs']):
+                    self.assertEqual(item['from'], f'javaScriptShape#{sources[index]}.id')
+                    self.assertEqual(item['attribute'], f'{attr}.{index}')
+                    self.assertEqual(item['displayByLocale'], {
+                        'zh-Hans': f'输入形状.{index}', 'zh-Hant': f'輸入形狀.{index}', 'ja_JP': f'入力シェイプ.{index}'})
+
+    def test_connected_mutations_are_rejected(self) -> None:
+        with tempfile.TemporaryDirectory(prefix='dg-mutation-') as temp:
+            result = self.prepare(Path(temp), 'ja_JP')
+            source = json.loads(Path(result['fixture']).read_bytes())
+            scene = json.loads(Path(result['connectedFixture']).read_bytes())
+            for node in scene['nodes']:
+                if node['nodeType'] == 'javaScriptShape':
+                    for owner, key in [(node, 'nodeId'), (node, 'nodeType'), (node['attributes']['niceName'], 'value')]:
+                        owner[key] += '!'
+                        with self.assertRaisesRegex(ValueError, 'identity'):
+                            fixture.validate_connected(source, scene)
+                        owner[key] = owner[key][:-1]
+            edges = scene['connections']
+            for edge in edges[:42]:
+                edge['from'] += '!'
+                with self.assertRaisesRegex(ValueError, 'original connections'):
+                    fixture.validate_connected(source, scene)
+                edge['from'] = edge['from'][:-1]
+            for edge in edges[-3:]:
+                previous = edge['to']
+                for bad_target in (edges[0]['to'], 'unknown#1.position.x'):
+                    edge['to'] = bad_target
+                    with self.assertRaisesRegex(ValueError, 'unknown node or duplicate'):
+                        fixture.validate_connected(source, scene)
+                edge['to'] = edge['from'].split('.')[0] + '.opacity'
+                with self.assertRaises(CycleError):
+                    fixture.validate_connected(source, scene)
+                edge['to'] = previous
+            fixture.validate_connected(source, scene)
+            edges[-2].update({'from': 'javaScriptShape#2.opacity', 'to': 'javaScriptShape#1.opacity'})
+            with self.assertRaises(CycleError):
+                fixture.validate_connected(source, scene)
+
     def test_runs_are_deterministic_and_reject_existing_output(self) -> None:
         with tempfile.TemporaryDirectory(prefix='dg-fixture-') as temp:
             root = Path(temp)
@@ -83,16 +154,20 @@ class DependencyGraphFixtureTests(unittest.TestCase):
             ]
             self.assertEqual(Path(first['fixture']).read_bytes(), Path(second_locale['fixture']).read_bytes())
             self.assertEqual(Path(first['fixture']).read_bytes(), Path(third_locale['fixture']).read_bytes())
-            first_artifacts = [Path(first['fixture']), Path(first['expected']), Path(first['planTemplate'])]
+            for other in (second_locale, third_locale):
+                self.assertEqual(Path(first['connectedFixture']).read_bytes(), Path(other['connectedFixture']).read_bytes())
+            keys = ('fixture', 'expected', 'planTemplate', 'connectedFixture', 'connectedExpected')
+            first_artifacts = [Path(first[key]) for key in keys]
             bytes_before = [path.read_bytes() for path in first_artifacts]
             # A separate new run yields identical artifact bytes for the same locale.
             second_out = root / 'second'
             second_out.mkdir()
             second = fixture.prepare(second_out / 'zh-Hans', 'zh-Hans')
-            second_artifacts = [Path(second['fixture']), Path(second['expected']), Path(second['planTemplate'])]
+            second_artifacts = [Path(second[key]) for key in keys]
             self.assertEqual(bytes_before, [path.read_bytes() for path in second_artifacts])
             with self.assertRaises(FileExistsError):
                 fixture.prepare(Path(first['out']), 'zh-Hans')
+            self.assertEqual(bytes_before, [path.read_bytes() for path in first_artifacts])
 
     def test_run_flow_template_keeps_both_platform_slots_unbound(self) -> None:
         with tempfile.TemporaryDirectory(prefix='dg-fixture-') as temp:
