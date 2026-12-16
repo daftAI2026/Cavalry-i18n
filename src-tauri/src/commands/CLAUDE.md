@@ -9,7 +9,7 @@ native_runtime.rs: 显式native动作协调runtime与profile；NRT恢复先于�
 native_runtime_profile_route_tests.rs: 用临时2.8 bundle/owner/profile证明同源hint只准profile快路；精确断言成功Verify→Ensure→Apply，坏receipt或漂移在Ensure以error结束；故意缺vendor baseline与Extension以证明未调用整包owner；覆盖English、未知/坏owner、源漂移/缺失、错误版本和NRT失败；取得bundle guard的用例使用共享test-only串行器；不接真实App/profile。 枚举三语间九个方向的阶段顺序和加载次数。显式基准用正式语言包和两套临时profile交替测量重算与共享摘要。
 native_runtime_source.rs: 只读build.rs嵌入的当前目标native runtime；preview与production按当前Rust目标校验thin dylib，运行时不接受环境或路径，不载旧2.7 dylib。 进程内只验证和计算一次内嵌字节摘要。显式release基准只比较重复读取。
 native_official.rs: 固定Developer-ID requirement、canonical bundle/可显示版本/原厂executable的5秒OS验签只证明vendor_origin；最终Official显示还需native_user证明内置locale与无Switcher覆盖，不授予恢复或写入许可。另提供独立typed baseline源桥，要求canonical root、2.8 target与固定OS验签共同通过；不改变Official显示门。内置policy id与target摘要给baseline loader独立复核，不从manifest自报。
-native_user.rs: 共享typed profile状态与apply/English事务；Current-owned非英语同时比较runtime源，Windows English复用marker/QPA残留检查保留协调入口，只有无覆盖的内置语言候选才核验Official来源，不授hostless许可；Mac保留owner/NRT。 Mac与apply共享内嵌源摘要，owner每次重新读取。
+native_user.rs: 共享typed profile状态与apply/English事务；Current-owned非英语同时比较runtime源，Windows 英文与无覆盖的内置日文复用 marker/QPA 残留检查保留协调入口，只有无覆盖的内置语言候选才核验Official来源，不授hostless许可；Mac保留owner/NRT。 Mac与apply共享内嵌源摘要，owner每次重新读取。
 patch_receipt.rs: 已应用补丁的历史源身份；随包语言、平台 runtime、wrapper 与 Switcher 版本构成内容地址，严格绑定安装根/宿主 revision/语言，版本比较只读，不写成功状态。
 patch_receipt_storage.rs: 私有补丁 generation 存储；按规范相对路径逐文件验证摘要/模式及闭合集合，拒绝 symlink 与内容漂移，发布新目录而不覆盖旧历史源。
 patch_receipt_tests.rs: generation 发布/旧版本重读与源变化合同；与 status/真实 clone 升级测试分层，不将孤立 generation 当作成功回执。
