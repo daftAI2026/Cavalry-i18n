@@ -2,6 +2,8 @@
 > L2 | 父级: ../CLAUDE.md
 
 成员清单
+两份工作流的 GitHub 官方 Actions 使用 Node 24 版本，按发行标签锁定完整 SHA。仅原有显式声明 npm 缓存的步骤启用缓存。
+
 watch-cavalry-release.yml: 每日02:23 UTC（北京时间10:23）与手动检查官方Docs稳定版本，按版本创建且去重兼容评估issue；仅contents:read/issues:write，同组串行，固定runner/Node/action SHA；不构建或发布。
 build.yml: 定时巡检显示Dependency Security Review，其它事件沿用GitHub默认标题；定时仅审计依赖；跳过build与ci_gate，不改变提交/PR/tag/手动门。Node 24.24.0后显式安装并核验npm 12.2.3。安装继承同一条件，失败终止job。Windows PR/main先行政提取官方2.8 MSI和Qt6.9.2，再经唯一wrapper生成native DLL/三语包、运行共享Rust合同、production NSIS构建及安装更新卸载；tag只向同wrapper追加updater。主CI/CD工作流；手动默认`none`，显式`macos-2.8-preflight`才跳过依赖漏洞门、等待同SHA build源码门成功后在固定macos-26 ARM与macos-26-intel矩阵构建2.8 ad-hoc App/DMG；漏洞门失败仍阻断打包，不运行Windows、不签updater、不创建Release；ci_gate只聚合PR/main。2.7、2.8.0及2.8.1历史tag拒绝重打包；仅公开2.8.2 tag按统一latest.json endpoint选profile，经main ancestry与三平台production构建、updater签名、private-draft精确回读后发布。macOS矩阵target只传一次；production输入helper从固定字节的官方Cavalry 2.8.2与Qt6.9.2头包生成同架构dylib；独立Rust测试仅以`TAURI_CONFIG`清空`bundle.resources`，不改生产构建覆盖。
 
