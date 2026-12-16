@@ -5,7 +5,7 @@ Windows 2.8.2 使用独立核验的官方 x64 PE 和共享原生语言包。MSVC
 
 成员清单
 upgrade_link_abi_contract.h: 2.8.2 四个固定 QMessageBox 链接文字调用点和一个明确排除的未保存提示，共用 Mac 三语纯显示策略。
-CMakeLists.txt: Qt6.9.2 x64 SDK构建native generic/QPA；共享producer仓外生成帮助、20缓动、五项菜单、100 Demo与批准包摘要；新增producer读取的源码和官方catalog必须同步配置依赖，内容漂移触发重新校验；CTest核平台策略/栈链、真实PE及包边界，不携带Qt。
+CMakeLists.txt: 从 Windows target 注入唯一 EXE 摘要，Qt6.9.2 x64 SDK构建native generic/QPA；共享producer仓外生成帮助、20缓动、五项菜单、100 Demo与批准包摘要；新增producer读取的源码和官方catalog必须同步配置依赖，内容漂移触发重新校验；CTest核平台策略/栈链、真实PE及包边界，不携带Qt。
 tool_help_font_policy.h: 只将Windows原厂Alt前缀映射至共享批准的Option/Alt组合做字体准入，显示原字节、其它owner与未知文字保持原路。
 tool_help_font_contract_test.cpp: 三语Windows Alt组合的旧拒绝/新准入、源字节保全及未知文本/编码/长度反例；不抵实屏。
 plugin.cpp: 仅接QPA显式语言的QGenericPlugin；不读环境、profile或认证，不包含验收helper。
@@ -29,7 +29,7 @@ catalog_warning_pack_test.cpp: 实际临时文件的包证明，覆盖完整正�
 title_contract_test.cpp: 隔离帧fixture验证fmt11 descriptor/栈帧、三语真实空值、同名用户数据、分隔符名称、dirty后缀与未知ABI；不接宿主。
 viewport_snapshot.h: Windows 2.8.2分段blob只从有序已证父帧读取完整名称；要求caller 0x433bff、parent return 0x410734与线程栈边界，direct输入留在runtime。
 viewport_snapshot_contract_test.cpp: 分段blob仅接受有序双返回位；缺父帧、倒序、相邻位及直接blob拒绝父栈名称读取。
-runtime.cpp: 官方同根映像/导出准入、唯一locale及窄显示适配；ToolHelp复用共享字体门并仅补Windows Alt组合。Demo只在内置JS读取caller核动态canonical根、100文件实际源SHA与489位置后复用共享投影，不写脚本。Welcome保持精确启动producer；另接Api独有logger IAT，目标缺失分支+完整17目录消息+固定Roaming实际批准包共同授降噪，英语源缺失及其它日志原样透传。Fast仅在已证filter caller开启Unicode；CAS限已证IAT与TextView paint单槽；节点header共享一次完整源字体选择和UTF8省略，Save/Open精确caption沿共享策略，显示热路径无IO。
+runtime.cpp: 先核编译期宿主摘要，再做官方同根映像/导出准入、唯一locale及窄显示适配；ToolHelp复用共享字体门并仅补Windows Alt组合。Demo只在内置JS读取caller核动态canonical根、100文件实际源SHA与489位置后复用共享投影，不写脚本。Welcome保持精确启动producer；另接Api独有logger IAT，目标缺失分支+完整17目录消息+固定Roaming实际批准包共同授降噪，英语源缺失及其它日志原样透传。Fast仅在已证filter caller开启Unicode；CAS限已证IAT与TextView paint单槽；节点header共享一次完整源字体选择和UTF8省略，Save/Open精确caption沿共享策略，显示热路径无IO。
 
 scene_dialog_abi_contract.h: 官方282 ExtensionLayer SHA、Qt QFileDialog IAT、精确scene wrapper与Load .cv尾跳调用位；已知预设/导出调用作拒绝样本。
 scene_dialog_adapter.h: Save复用共享双caption策略；Open同时要求scene QFileDialog wrapper和Load .cv构造caller，未知caller/source透传。

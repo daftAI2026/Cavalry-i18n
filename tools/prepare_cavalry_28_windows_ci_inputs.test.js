@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖Windows CI输入准备器、冻结官方宿主target与Windows 2.8.2构建包装器。
- * [OUTPUT]: 验证固定2.8.2 MSI/五项文件摘要、admin提取边界、Qt输入、GITHUB_ENV与PowerShell真实语法。
+ * [OUTPUT]: 验证 native 插件同源 EXE 准入、固定2.8.2 MSI/五项文件摘要、admin提取边界、Qt输入、GITHUB_ENV与PowerShell真实语法。
  * [POS]: Windows CI输入准备器合同；Windows调用Parser.ParseFile，不执行产品脚本。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -20,6 +20,16 @@ const scriptBytes = fs.readFileSync(scriptPath);
 const script = scriptBytes.toString('utf8').replace(/^\uFEFF/, '');
 const target = JSON.parse(fs.readFileSync(path.join(__dirname, 'cavalry_native_windows_target.json'), 'utf8'));
 const nativeBuilder = fs.readFileSync(path.join(__dirname, 'windows_native_build.js'), 'utf8');
+test('native runtime admits the same executable as the Windows MSI target', () => {
+  const native = path.join(__dirname, '..', 'injector', 'windows', 'native');
+  const cmake = fs.readFileSync(path.join(native, 'CMakeLists.txt'), 'utf8');
+  const runtime = fs.readFileSync(path.join(native, 'runtime.cpp'), 'utf8');
+  assert.ok(cmake.includes('tools/cavalry_native_windows_target.json'));
+  assert.ok(cmake.includes('GET "${nativeTargetJson}" files "Cavalry.exe"'));
+  assert.ok(cmake.includes('cavalryi18n PRIVATE NATIVE_HOST_SHA256="${nativeHostSha256}"'));
+  assert.match(runtime, /hashFile\(file\.canonicalFilePath\(\)\)\s*!=\s*NATIVE_HOST_SHA256/);
+});
+
 const productionPowerShellFiles = Object.freeze([
   scriptPath,
   path.join(__dirname, 'check_windows_nsis_install.ps1'),

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 InstallLayout、当前打包 QPA/generic 所有权锚、安装根 durable manifest 与 windows_qpa/storage 原子文件能力。
- * [OUTPUT]: 提供严格 QPA transition/四态检查、候选源只读比较与逐路径预期 postimage 投影；显式 English 恢复原厂 qwindows 并删除哈希自有 generic/recovery。
+ * [OUTPUT]: 同路径官方升级仅在完整旧归属与新五文件复核后重建备份；提供严格 QPA transition/四态检查、候选源只读比较与逐路径预期 postimage 投影；显式 English 恢复原厂 qwindows 并删除哈希自有 generic/recovery。
  * [POS]: Windows 持久部署边界；自身状态机定义唯一可写字节身份并投影给外层 journal，厂商更新与未知 DLL 永不被覆盖、删除或事后认领。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -22,6 +22,8 @@ mod restore;
 mod storage;
 #[path = "windows_qpa/transition.rs"]
 mod transition;
+#[path = "windows_qpa/upgrade.rs"]
+mod upgrade;
 
 use contract::{
     inspection, manifest_from_activation_plan, validate_activation_plan, validate_manifest, Policy,
@@ -345,7 +347,12 @@ fn execute_writable_activation_with_source_policy(
         }
     }
 
-    prepare_vendor_backup(&layout, current.as_deref(), policy)?;
+    prepare_vendor_backup(
+        &layout,
+        current.as_deref(),
+        policy,
+        &plan.generic_plugin_sha256,
+    )?;
     let prepared = manifest_from_activation_plan(plan, QpaManifestPhase::Prepared);
     write_manifest(&layout, &prepared, policy)?;
 
@@ -400,21 +407,22 @@ fn prepare_vendor_backup(
     layout: &InstallLayout,
     current_hash: Option<&str>,
     policy: &Policy,
+    staged_generic: &str,
 ) -> Result<(), String> {
     let recovery = recovery_directory(layout);
     create_recovery_directory(&recovery)?;
     let backup = vendor_qwindows_backup(layout);
-    if backup.exists() {
-        return require_hash(
-            &backup,
-            &policy.vendor_hash,
-            "durable vendor qwindows.dll backup",
-        );
+    let previous = snapshot_hash(&backup, "durable vendor qwindows.dll backup")?;
+    if previous.as_deref() == Some(&policy.vendor_hash) {
+        return Ok(());
     }
     if current_hash != Some(policy.vendor_hash.as_str()) {
         return Err(
             "Cannot create the durable vendor backup from a non-vendor qwindows.dll.".to_string(),
         );
+    }
+    if let Some(hash) = &previous {
+        upgrade::prove(layout, policy, hash, Some(staged_generic))?;
     }
     let temporary = recovery.join(VENDOR_TEMP_FILE);
     remove_if_hash_matches(
@@ -428,6 +436,9 @@ fn prepare_vendor_backup(
         &policy.vendor_hash,
         "staged vendor qwindows.dll backup",
     )?;
+    if let Some(hash) = previous {
+        remove_if_hash_matches(&backup, &hash, "superseded vendor backup")?;
+    }
     publish_without_overwrite(&temporary, &backup, "durable vendor qwindows.dll backup")?;
     require_hash(
         &backup,
@@ -454,11 +465,8 @@ fn validate_resumable_recovery(
         &vendor_qwindows_backup(layout),
         "durable vendor qwindows.dll backup",
     )?;
-    if backup
-        .as_deref()
-        .is_some_and(|hash| hash != policy.vendor_hash)
-    {
-        return Err("The durable vendor qwindows.dll backup has changed.".to_string());
+    if let Some(hash) = backup.as_deref().filter(|hash| *hash != policy.vendor_hash) {
+        return upgrade::prove(layout, policy, hash, None).map(|_| ());
     }
     if backup.is_none() && current_hash != Some(policy.vendor_hash.as_str()) {
         return Err(

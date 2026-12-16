@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: renderer bridge/user-profile-text/ui-text/language-scope/version-guidance/icons/select/tooltip/path/operation-log/permission-handoff/update-progress/toast/support-footer/about/window-controls/app.js 与最小 fake DOM、Tauri invoke/Channel fake。
- * [OUTPUT]: 验证更新说明与既有安装、恢复链路隔离； 验证2.8正常启动沿用p12待机且真实故障保留；SDK组件用公开属性/事件fixture（真实行为另由浏览器验收）；验证unset/explicit共用English标签且不改变恢复能力；验证单行关注 footer 四语文案/提示/无障碍名称与 GitHub/X/小红书固定 ID 分发；验证 About「关注」文案和平台区分的四语名称；验证旧宿主四语不支持提示、2.7.2专用p12入口和禁用Switch；保留 camelCase scope/错误白名单、严格 Restore/恢复语义、失败 Activity、局部外链 Toast、任务流、权限、Updater 与组件状态机合同。
+ * [OUTPUT]: 验证更新说明与既有安装、恢复链路隔离； 验证2.8正常启动沿用p12待机且真实故障保留；SDK组件用公开属性/事件fixture（真实行为另由浏览器验收）；验证unset/explicit共用English标签且不改变恢复能力；验证单行关注 footer 四语文案/提示/无障碍名称与 GitHub/X/小红书固定 ID 分发；验证 About「关注」文案和平台区分的四语名称；验证旧宿主四语不支持提示、2.7.2专用p12入口和禁用Switch；保留 camelCase scope/错误白名单、严格 Restore/恢复语义、失败 Activity 刷新前后的安装目录与配置文件写入提示、恢复文件提醒、局部外链 Toast、任务流、权限、Updater 与组件状态机合同。
  * [POS]: renderer 生产源的 Node VM 运行时契约；不虚称真实 WebView、packaged CSP 或 Tauri shell 验证。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -1731,9 +1731,12 @@ test('native user-profile Restore confirms shared fixed English and remains avai
   assert.equal(restore.payload.appPath, '/Applications/Cavalry.app', 'appPath remains the restart target');
 });
 
+// 安装目录和配置文件都可能拒写。首次失败与状态刷新后都必须保留写入检查和恢复文件提醒。
+const sharedLanguageRecoveryAdvice = /write to the installation folder and settings files[\s\S]*keep any recovery files/i;
+
 test('typed native user-profile failures stay local and never open App Management or request a 2.7.2 reinstall', async () => {
   const cases = [
-    ['nativeUserLanguageConflict', /recovery record|recovery data|shared.*state/i],
+    ['nativeUserLanguageConflict', sharedLanguageRecoveryAdvice],
     ['nativeResourceUnavailable', /translation resource/i],
     ['nativeUserLanguagePermissionDenied', /user.*configuration|file permissions/i],
   ];
@@ -1797,7 +1800,7 @@ test('native conflict reconciliation preserves the failure Activity and unlocks 
     assert.equal(r.elements['#restoreButton'].disabled, false, 'reconciliation permits fixed-English Restore');
     assert.equal(r.elements['#languageSelect'].disabled, !nativeResourceAvailable);
     assert.equal(r.elements['#permissionButton'].hidden, true);
-    assert.match(activityText(r), /could not safely complete|recovery record|recovery data/i,
+    assert.match(activityText(r), sharedLanguageRecoveryAdvice,
       'status refresh must not replace the typed failure Activity');
   }
 });

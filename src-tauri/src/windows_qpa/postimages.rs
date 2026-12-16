@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 hash-locked QPA transition、固定 rollback 文件表面及同一时刻采集的 journal preimage 摘要。
- * [OUTPUT]: 提供固定 QPA surface 的精确 preimage baseline，并叠加逐路径、逐摘要的预期中间/最终 postimage 集合，供外层 durable journal 在首次写入前授权。
+ * [OUTPUT]: 覆盖已核旧备份退出至新备份发布之间的缺失态；提供固定 QPA surface 的精确 preimage baseline，并叠加逐路径、逐摘要的预期中间/最终 postimage 集合，供外层 durable journal 在首次写入前授权。
  * [POS]: windows_qpa 与 Program Files language transaction 的所有权投影层；只描述既有状态机可能写出的精确字节身份，不执行文件操作。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -89,6 +89,12 @@ pub(crate) fn expected_transition_postimages(
             add(&root_temp, Some(plan.vendor_qwindows_sha256.clone()));
             add(&root_temp, Some(plan.proxy_qwindows_sha256.clone()));
             add(&root_temp, None);
+            if preimage(&vendor_backup)?.as_deref() == Some(super::upgrade::PREVIOUS_VENDOR)
+                && plan.cavalry_version == "2.8.2"
+                && preimage(&qwindows)?.as_deref() == Some(&plan.vendor_qwindows_sha256)
+            {
+                add(&vendor_backup, None);
+            }
             add(&vendor_backup, Some(plan.vendor_qwindows_sha256.clone()));
             add(&vendor_temp, Some(plan.vendor_qwindows_sha256.clone()));
             add(&vendor_temp, None);

@@ -1,5 +1,5 @@
 /*
- * [INPUT]: 官方2.8.2同根PE/导出/精确返回位、原厂locale、共享字体/文本策略与Windows QPA/CAS。
+ * [INPUT]: Windows target 编译期 EXE 摘要、官方2.8.2同根PE/导出/精确返回位、原厂locale、共享字体/文本策略与Windows QPA/CAS。
  * [OUTPUT]: 保留固定状态/Timeline/Viewport与既有UI投影，补节点header同次测量/绘制及Save/Open 和升级链接；Api仅对实际批准包的预期探测warning降噪。
  * [POS]: Windows窄ABI接线；仅替换已证IAT和TextView paint单槽，三个系统face进程期持有；显示热路径无IO，不改模型/认证/profile。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -388,7 +388,7 @@ bool installNativeWindowsRuntime(const QString &language,QString *error){
     if(language!=QStringLiteral("zh-Hans") && language!=QStringLiteral("zh-Hant") && language!=QStringLiteral("ja_JP"))return fail(error,"Unsupported native runtime language");
     wchar_t executable[32768];if(!GetModuleFileNameW(nullptr,executable,32768))return fail(error,"Host path unavailable");
     const auto file=QFileInfo(QString::fromWCharArray(executable));const auto root=file.canonicalPath();
-    if(hashFile(file.canonicalFilePath())!="87689d8e7a37b2e2341cbf5c6327fd960afc65b8385ac35b170d71671961d9ad")return fail(error,"Native host identity differs");
+    if(hashFile(file.canonicalFilePath())!=NATIVE_HOST_SHA256)return fail(error,"Native host identity differs");
     auto core=verified(L"Core.dll","7df55cd5289b631b78c590670368ddbb926bdb8288c2eacca9560a992614f882",root);
     auto skia=verified(L"skia.dll","cb6b8046916f2f81fe6c0f1cc0bae4d2bc994bc2533a1ddace9bd530c9cde83f",root);
     auto extension=verified(L"ExtensionLayer.dll",native_windows_dependency::abi::kExtensionSha256,root);

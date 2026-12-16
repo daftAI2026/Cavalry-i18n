@@ -1,4 +1,4 @@
-# [INPUT]: Qt6.9.2 x64 SDK、官方MetaData/appStrings/Presets、共享说明/缓动/五项菜单/Demo producer及Windows QPA/CAS。
+# [INPUT]: Qt6.9.2 x64 SDK、Windows target 里的 EXE 摘要、官方MetaData/appStrings/Presets、共享说明/缓动/五项菜单/Demo producer及Windows QPA/CAS。
 # [OUTPUT]: native generic/QPA、显示策略合同及官方PE身份/节点绘制调用点证明；不复制Qt。
 # [POS]: Windows2.8.2专用窄运行时构建；共享producer生成翻译，独立Windows ABI合同约束接线。
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -72,7 +72,12 @@ file(GLOB helpInputs CONFIGURE_DEPENDS "${NATIVE_REPO_ROOT}/tools/native_*.js" "
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${helpInputs} "${NATIVE_REPO_ROOT}/tools/build_native_help_description_table.js" "${NATIVE_REPO_ROOT}/tools/build_native_easing_display_table.js" "${NATIVE_REPO_ROOT}/tools/native_windows_catalog_warning_guard.js" "${NATIVE_REPO_ROOT}/tools/cavalry_native_target.json")
 file(GLOB_RECURSE demoInputs CONFIGURE_DEPENDS "${nativeAssetsRoot}/Presets/*.js")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${demoInputs} "${NATIVE_REPO_ROOT}/tools/generate_demo_reader_tables.js")
+set(nativeTarget "${NATIVE_REPO_ROOT}/tools/cavalry_native_windows_target.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${nativeTarget}")
+file(READ "${nativeTarget}" nativeTargetJson)
+string(JSON nativeHostSha256 GET "${nativeTargetJson}" files "Cavalry.exe")
 qt_add_plugin(cavalryi18n SHARED CLASS_NAME CavalryI18nNativePlugin)
+target_compile_definitions(cavalryi18n PRIVATE NATIVE_HOST_SHA256="${nativeHostSha256}")
 target_sources(cavalryi18n PRIVATE plugin.cpp runtime.cpp runtime.h ../cavalry_i18n_iat_patch.cpp)
 target_link_libraries(cavalryi18n PRIVATE Qt6::Core Qt6::Gui Qt6::Widgets shell32 ole32 uuid)
 target_include_directories(cavalryi18n PRIVATE "${NATIVE_REPO_ROOT}/injector/native")
