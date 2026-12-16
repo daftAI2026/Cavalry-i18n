@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""[INPUT]: The target composer and small source fixtures.
-[OUTPUT]: Checks selected ABI inputs, executable C-string suffix guards and unchanged shared sources.
+"""[INPUT]: The target composer, source profiles, shared tests and small fixtures.
+[OUTPUT]: Checks shared ARM and Intel test provenance, unique ABI substitutions and executable C-string suffix guards.
 [POS]: Offline build regression; does not build or launch Cavalry.
 [PROTOCOL]: Update with build_candidate_2_8_2.py and CLAUDE.md.
 """
@@ -13,6 +13,28 @@ from build_candidate_2_8_2 import prepare_tree
 
 
 class TargetComposition(unittest.TestCase):
+    def test_profile_cannot_shadow_shared_contracts(self):
+        root = Path(__file__).resolve().parents[2]
+        for arch in ("arm64", "x86_64"):
+            with self.subTest(arch=arch), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                receipt = prepare_tree(root, output, arch)
+                shared = ["candidate_contract_test.cpp", "easing_menu_contract_test.cpp",
+                          "guide_body_contract_test.cpp", "save_scene_caption_contract_test.cpp"]
+                if arch == "arm64":
+                    shared.extend(["candidate_static_contract_test.py", "check_help_popup_layout_contract.py"])
+                    checker = output / "injector/native/check_candidate_contract.py"
+                    self.assertIn('TARGET_VERSION = "2.8.2"', checker.read_text())
+                else:
+                    shared.extend(["check_timeline_owner_observer_x86_64.py", "check_font_abi_x86_64.py",
+                                   "check_getpath_cache_x86_64.py"])
+                    script = (output / "injector/native/build_x86_64_candidate.sh").read_text()
+                    self.assertEqual(script.count("--target-282"), 2)
+                for name in shared:
+                    self.assertNotIn(name, receipt["profileFiles"])
+                    relative = Path("injector/native") / name
+                    self.assertEqual((output / relative).read_bytes(), (root / relative).read_bytes())
+
     def test_intel_selects_only_its_profile_and_preserves_shared_sources(self):
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory)
@@ -68,6 +90,17 @@ class TargetComposition(unittest.TestCase):
             self.assertIn('target282()', (staged / 'viewport_font_adapter.inc').read_text())
             for name, text in originals.items():
                 self.assertEqual((native / name).read_text(), text)
+            for name, anchor in (
+                ("title_format_adapter.inc", 'appFrameworkPath("libfmt.10.dylib"'),
+                ("title_format_adapter.inc", 'values[2].cstring.unused != 0 || suffix == nullptr'),
+                ("skia_original_bindings.inc", 'imageAddress(gSkiaImage, 0x1b40d8)'),
+            ):
+                for count in (0, 2):
+                    with self.subTest(anchor=anchor, count=count), tempfile.TemporaryDirectory() as tree:
+                        (native / name).write_text(originals[name].replace(anchor, anchor * count))
+                        with self.assertRaisesRegex(RuntimeError, 'expected'):
+                            prepare_tree(root, Path(tree))
+                        (native / name).write_text(originals[name])
 
     def test_vendor_title_cstring_padding_is_only_required_by_280(self):
         native = Path(__file__).resolve().parent
@@ -109,8 +142,10 @@ int main() {
         values[2].cstring.data = static_cast<const char *>(imageAddress(0, offset));
         values[2].cstring.unused = 0;
         assert(titleSuffixMatches(values));
-        values[2].cstring.unused = 0x12345678;
-        assert(titleSuffixMatches(values) == ''' + ('true' if target == '282' else 'false') + ''');
+        for (unsigned bit = 0; bit < 8 * sizeof(values[2].cstring.unused); ++bit) {
+            values[2].cstring.unused = std::uintptr_t{1} << bit;
+            assert(titleSuffixMatches(values) == ''' + ('true' if target == '282' else 'false') + ''');
+        }
     }
     values[2].cstring.data = nullptr;
     assert(!titleSuffixMatches(values));

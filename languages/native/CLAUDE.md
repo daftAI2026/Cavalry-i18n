@@ -64,7 +64,7 @@ nodes_material_behaviour_hsv.js: 构建期源绑定审批，HSV Material Behavio
 nodes_stroke_material.js: 构建期源绑定审批，Stroke Material完整54叶；通用宽度渐变可变窄/变宽，双端渐细单独限定，Travel为沿路径移动，Alpha保留。 Grok基稿额度中止后由Luna Max修订/独立全域复核、主代理审定；AGY追加审稿不充当已通过门。
 nodes_sub_mesh.js: 构建期源绑定审批，Sub Mesh完整68叶；Stagger引用同已审节点，仅未设置填充/描边时替换保持材质限定，不改变子网格操作。 Grok基稿额度中止后由Luna Max修订/独立全域复核、主代理审定；AGY追加审稿不充当已通过门。
 approved_modules.js: 显式按版本选择UI审批；默认值保留历史2.8.0的82模块/10753键；生产显式传入 `2.8.2`，按顺序应用两次增量，现有 10771 个审批键（官方 10396 + 补充 375）。
-display_2_8_2.js: 已有显示文案的逐键补译，13 个官方 DNT 项绑定完整来源和三语，另补界面、粒子簇分类、升级信息条和 AI 功能说明，统一繁中字体和默认值术语。共 25 处。
+display_2_8_2.js: 已有显示文案的逐键补译，13 个官方 DNT 项绑定完整来源和三语，另补界面、粒子簇分类、升级信息条和 AI 功能说明，统一繁中字体和默认值术语。补全文件菜单的操作对象，精简连接指南与体素提示。共 31 处。
 release_2_8_1_delta.js: 单目标2.8.1迁移delta，含22源文变化、4同源notes变化、7新增三语译文及12旧审批移除记录；95未审批DNT保持原文。译文来自AGY CLI，placeholder/ICU/HTML格式检查通过；无独立语义审校或live验收声明。
 plugin_caption_supplement.js: 构建期独立插件caption审批；锁directionalBlurFilter.amount的Amount source，复用已批准Blur Amount三语词，不提供单位/帮助/行为结论，不代验实机消费。
 nodes_align_distortion_glow.js: 构建期源绑定数据，Align6/Distortion47/Glow47完整100叶由AGY完整稿、Grok全300值与Luna独立语境核对后主代理修订；保持正负对齐方向、HSV明度/边距、Alpha命名与日语Porter-Duff操作、半径/强度和预览透明度区别，不写模型或算法。

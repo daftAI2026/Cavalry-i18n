@@ -1,6 +1,6 @@
 """
-[INPUT]: 依赖macOS lipo、dwarfdump、nm与Mach-O x86_64 slice。
-[OUTPUT]: 提供隔离x86合同的UUID、符号与机器码读取。
+[INPUT]: 依赖macOS dwarfdump、nm及原厂Mach-O薄文件或双架构文件。
+[OUTPUT]: 保留Intel UUID与符号接口，按架构直接读取受切片和__TEXT双重约束的字节窗。
 [POS]: 只供仓外静态检查使用，不参与候选运行或产品接线。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -10,7 +10,7 @@ import pathlib
 import re
 import struct
 import subprocess
-import tempfile
+import os
 
 
 def run(*command: str) -> str:
@@ -47,58 +47,86 @@ def symbol_address(
     return int(rows[0][0], 16)
 
 
+# Each lookup uses one freshly opened file. Never reuse a path's old slice
+# offsets or create a temporary copy of the whole vendor library per window.
+_CPUS = {"x86_64": (0x01000007, 3), "arm64": (0x0100000C, 0)}
+_FAT_ENTRY = {0xCAFEBABE: struct.Struct(">IIIII"), 0xCAFEBABF: struct.Struct(">IIQQII")}
+
+
+def _slice(stream, size: int, cpu: tuple[int, int]) -> tuple[int, int]:
+    raw = stream.read(8)
+    require(len(raw) == 8, "Mach-O头不完整")
+    magic, count = struct.unpack(">II", raw)
+    if magic not in _FAT_ENTRY:
+        return 0, size  # Thin images are checked against the inner header below.
+    entry = _FAT_ENTRY[magic]
+    header_end = 8 + count * entry.size
+    require(0 < count and header_end <= size, "Mach-O切片表越界")
+    spans = {}
+    for _ in range(count):
+        raw = stream.read(entry.size)
+        require(len(raw) == entry.size, "Mach-O切片表不完整")
+        ty, subtype, offset, length, align, *_ = entry.unpack(raw)
+        key = (ty, subtype & 0xFFFFFF)
+        require(key not in spans and align <= 31 and offset % (1 << align) == 0,
+                "Mach-O架构重复或未对齐")
+        require(header_end <= offset and length >= 32 and offset + length <= size,
+                "Mach-O切片越界")
+        spans[key] = (offset, length)
+    end = header_end
+    for start, length in sorted(spans.values()):
+        require(end <= start, "Mach-O切片重叠")
+        end = start + length
+    require(cpu in spans, "Mach-O缺少目标架构")
+    return spans[cpu]
+
+
+def read_text_bytes(image: pathlib.Path, offset: int, length: int, architecture: str) -> bytes:
+    require(architecture in _CPUS and offset >= 0 and length > 0, "架构或字节窗无效")
+    cpu = _CPUS[architecture]
+    with image.open("rb") as stream:
+        start, size = _slice(stream, os.fstat(stream.fileno()).st_size, cpu)
+        stream.seek(start)
+        head = stream.read(32)
+        require(len(head) == 32, "Mach-O头不完整")
+        magic, ty, subtype, _, count, commands = struct.unpack_from("<6I", head)
+        require(magic == 0xFEEDFACF and (ty, subtype & 0xFFFFFF) == cpu,
+                f"{image.name} 不是目标 {architecture} Mach-O")
+        cursor, limit = 32, 32 + commands
+        require(count * 8 <= commands and limit <= size, "Mach-O命令表越界")
+        text_size = None
+        for _ in range(count):
+            require(cursor + 8 <= limit, "Mach-O命令头越界")
+            stream.seek(start + cursor)
+            raw = stream.read(8)
+            require(len(raw) == 8, "Mach-O命令头不完整")
+            cmd, width = struct.unpack("<II", raw)
+            require(width >= 8 and width % 8 == 0 and cursor + width <= limit,
+                    "Mach-O命令越界")
+            if cmd == 0x19:  # LC_SEGMENT_64
+                segment = stream.read(64)
+                require(width >= 72 and len(segment) == 64, "Mach-O段头不完整")
+                name, vm, vmsize, pos, stored, _, _, sections, _ = struct.unpack("<16s4Q4I", segment)
+                require(width == 72 + 80 * sections, "Mach-O节表尺寸不符")
+                if name.rstrip(b"\0") == b"__TEXT":
+                    require(text_size is None and vm == pos == 0 and limit <= stored <= size,
+                            "需要唯一且从切片起点映射的__TEXT")
+                    text_size = min(stored, vmsize)
+            cursor += width
+        require(cursor == limit and text_size is not None and offset + length <= text_size,
+                f"字节窗超出 {image.name} 的__TEXT或命令表不完整")
+        stream.seek(start + offset)
+        data = stream.read(length)
+        require(len(data) == length, "读取的字节窗不完整")
+        return data
+
+
 def macho_bytes_at(
     image: pathlib.Path, offset: int, length: int, workdir: pathlib.Path,
     *, architecture: str = "x86_64",
 ) -> bytes:
-    architectures = run("xcrun", "lipo", "-archs", str(image)).split()
-    require(architecture in architectures,
-            f"映像缺少{architecture} slice：{image.name}")
-    with tempfile.TemporaryDirectory(prefix="x86-macho.", dir=workdir) as temp:
-        selected = image
-        if len(architectures) > 1:
-            selected = pathlib.Path(temp) / image.name
-            run("xcrun", "lipo", "-thin", architecture, "-output",
-                str(selected), str(image))
-        file_size = selected.stat().st_size
-        with selected.open("rb") as stream:
-            header = stream.read(32)
-            require(len(header) == 32, f"Mach-O头不完整：{image.name}")
-            magic, cpu_type = struct.unpack_from("<II", header)
-            require(magic == 0xFEEDFACF and cpu_type == 0x01000007,
-                    f"Mach-O x86_64 slice格式不匹配：{image.name}")
-            command_count = struct.unpack_from("<I", header, 16)[0]
-            cursor = 32
-            text_segment = None
-            for _ in range(command_count):
-                stream.seek(cursor)
-                command_header = stream.read(8)
-                require(len(command_header) == 8,
-                        f"Mach-O load command不完整：{image.name}")
-                command, command_size = struct.unpack("<II", command_header)
-                require(command_size >= 8 and cursor + command_size <= file_size,
-                        f"Mach-O load command越界：{image.name}")
-                if command == 0x19 and command_size >= 72:
-                    stream.seek(cursor + 8)
-                    name = stream.read(16).split(b"\0", 1)[0]
-                    vm_address, vm_size, file_offset, file_bytes = struct.unpack(
-                        "<QQQQ", stream.read(32))
-                    if name == b"__TEXT":
-                        text_segment = (vm_address, vm_size,
-                                        file_offset, file_bytes)
-                cursor += command_size
-            require(text_segment is not None and
-                    text_segment[0] == 0 and text_segment[2] == 0,
-                    "x86_64 __TEXT必须从Mach-O偏移0映射")
-            require(offset >= 0 and length > 0 and
-                    offset + length <= text_segment[1] and
-                    offset + length <= text_segment[3] and
-                    offset + length <= file_size,
-                    f"机器码窗超出{image.name} __TEXT")
-            stream.seek(offset)
-            data = stream.read(length)
-            require(len(data) == length, f"机器码读取不完整：{image.name}")
-            return data
+    require(architecture == "x86_64", "Intel合同只接受x86_64")
+    return read_text_bytes(image, offset, length, architecture)
 
 
 def cpp_hex(source: str, name: str) -> int:

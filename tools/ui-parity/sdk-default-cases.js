@@ -1,11 +1,37 @@
 /**
  * [INPUT]: 固定SDK官方默认约定、真实renderer、相同本地只读bridge与浏览器输入。
- * [OUTPUT]: 组件默认焦点/搜索/队列及业务接线验收；更新说明用原始页面标记独立挂载，覆盖四语、长文滚动、关闭回焦、文本安全、缺说明及安装单次；真实SDK核Windows 2.8.2禁用期同步与成功后清空，不把旧自绘交互当SDK预期。
+ * [OUTPUT]: 组件默认焦点/搜索/队列、双平台底边实测与业务接线验收；更新说明用原始页面标记独立挂载，覆盖四语、长文滚动、关闭回焦、文本安全、缺说明及安装单次；真实SDK核Windows 2.8.2禁用期同步与成功后清空，不把旧自绘交互当SDK预期。
  * [POS]: 当前SDK默认组件合同；legacy cases.js仅供历史对照。
  * [PROTOCOL]: 变更时更新此头部，然后检查CLAUDE.md。
  */
 const assert = require('node:assert/strict');
 const cases = [
+  ['sdk-footer-geometry', async d => {
+    for (const [scenario, inset] of [['nativeOfficialDefaultEnglish', 0], ['nativeWindows282', 10]]) {
+      for (const [width, height] of [[400,504], [401,505], [600,700]]) {
+        await d.page.setViewportSize({width: width + 2 * inset, height: height + 2 * inset});
+        await d.fresh(scenario);
+        const {surface, status, message, links, icons} = await d.page.evaluate(() => {
+          const bounds = e => e.getBoundingClientRect().toJSON();
+          const rect = selector => bounds(document.querySelector(selector));
+          return {surface:rect('.window-surface'), status:rect('#statusPanel'),
+            message:rect('#supportFooterMessage'), links:rect('#supportFooterLinks'),
+            icons:Array.from(document.querySelectorAll('.support-footer-icon'), bounds)};
+        });
+        const label = [scenario, width, height].join('/');
+        assert.deepEqual([surface.left, surface.top, surface.width, surface.height], [inset,inset,width,height], label);
+        assert.deepEqual([message.top - status.bottom, surface.bottom - message.bottom], [10,10], label);
+        assert.equal(message.height, 20, label);
+        assert.equal(links.left - message.right, 12, label);
+        assert.equal(icons.length, 3);
+        for (const icon of icons) {
+          assert.deepEqual([icon.top - status.bottom, surface.bottom - icon.bottom], [12,12], label);
+          assert.ok(icon.left >= links.left && icon.right <= links.right, label);
+        }
+        await d.capture('footer-' + scenario + '-' + width);
+      }
+    }
+  }],
   ['sdk-selection', async d => {
     await d.fresh();
     assert.equal(await d.page.locator('#languageSelect').inputValue(), '');

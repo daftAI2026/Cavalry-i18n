@@ -2,7 +2,7 @@
 > L2 | 父级: ../CLAUDE.md
 
 成员清单
-upgrade.rs: 仅同路径 MSI 升级时重验 2.8.2 五个原厂文件、2.8.1 active 清单、旧备份和 generic。激活在 journal 内重建原厂备份，显式英文只清理旧归属。
+upgrade.rs: 仅同路径 MSI 升级时重验 2.8.2 五个原厂文件、2.8.1 active 清单、旧备份和 generic。激活在 journal 内重建原厂备份，显式英文只清理旧归属。 枚举清单阶段、EXE、新旧generic及额外文件，核验判定过程不写盘。
 contract.rs: QPA manifest 与普通/提升写入共用的 hash-locked Activate/EnglishRestore/Noop schema；manifest 字节只从对应 plan 投影，native profile固定Cavalry 2.8.2/Qt 6.9.2/x64及官方qwindows摘要。
 identity.rs: QPA只读身份域；按编译profile验证Cavalry/Qt/QPA/generic的x64身份；native仅接受官方2.8.2 EXE SHA，并在无版本资源时以同一精确SHA回退版本，Qt为6.9.2且拒绝重解析路径。
 postimages.rs: QPA 写入所有权投影；按 transition 逐路径列出 vendor/proxy、Prepared/Active/Restoring manifest、原子替换临时态与 cleanup absence，供外层 journal 在首次写入前持久化。

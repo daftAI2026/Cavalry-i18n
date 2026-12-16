@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 依赖应用语法清单、package.json、Node测试器与受控临时目录。
- * [OUTPUT]: 锁定短入口、原218项及顺序、追加的版本监控与关注手势项，并验证逐文件命令对语法错和缺文件失败。
+ * [OUTPUT]: 锁定短入口和清单顺序，枚举每个失败位置，验证真实语法错、缺文件和逐文件停止边界。
  * [POS]: tools 的语法runner合同；不扫描目录，不启动应用。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -56,6 +56,22 @@ test('the runner retains every legacy syntax path in its original order', () => 
     'renderer/update-dialog.js',
   ]);
   assert.equal(new Set(APP_SYNTAX_FILES).size, APP_SYNTAX_FILES.length);
+});
+
+test('every failure position stops the short per-file command at the failing input', () => {
+  const files = APP_SYNTAX_FILES.map(file => 'D:\\多语言 & 工作目录\\' + file);
+  for (let stop = 0; stop <= files.length; stop++) {
+    let count = 0;
+    const code = 1 + (stop % 127);
+    const result = runAppSyntaxCheck(files, {spawnSync(command, args, options) {
+      assert.equal(command, process.execPath);
+      assert.equal(options.shell, false);
+      assert.deepEqual(args, ['--check', files[count]]);
+      return {status: count++ === stop ? code : 0};
+    }});
+    assert.equal(count, Math.min(stop + 1, files.length));
+    assert.equal(result, stop === files.length ? 0 : code);
+  }
 });
 
 test('syntax errors stop the sequence and return the Node exit code without a shell', () => {

@@ -16,10 +16,10 @@
 - `contract_snapshot_test.py`：验证14个默认合同快照及本目录15个profile合同摘要；不调用vendor或启动App。
 
 本目录提供当前默认arm64 builder使用的282合同及目标专用构建/检查输入；owner接线由共享运行源按目标宏选择。未定义宏的280历史合同不消费这些输入，Intel使用`x86_64/`独立profile，不消费本目录ARM地址。
-`build_candidate.sh` 由source-bound builder生成DG/TransformTool表，运行Node/C++窄合同与只读官方call/frame ABI checker；最终候选仍受本profile现有全量合同门约束。
+`build_candidate.sh` 由source-bound builder生成DG/TransformTool表，运行Node/C++窄合同与只读官方call/frame ABI checker；最终候选仍受本profile现有全量合同门约束。 候选、Guide、Easing 和 Save/Open 测试从父目录直接编译。此处的 `check_candidate_contract.py` 显式选择 2.8.2，父目录的静态测试和帮助布局检查共用该目标。
 
 [PROTOCOL]: 合同变更时更新本目录快照及父级CLAUDE.md
 
-目标专用构建输入：build_candidate.sh沿用已有完整编译/fixture流程；check_candidate_contract.py核共享字体入口、Load .cv source/caller/QtWidgets two-level import、三语TS来源及Welcome async合同；check_help_popup_layout_contract.py核282调用窗。candidate_static_contract_test.py覆盖实际vendor字节和旧setSize反例；runtime admission fixture用只拒绝主程序的stub loader验证Extension/spdlog双映像准入和唯一返回PC。viewport_probe.inc仅保存282 Viewport caller字节窗，主分派仍用共享实现。
+目标专用构建输入：build_candidate.sh沿用已有完整编译/fixture流程；check_candidate_contract.py调用父层共享的Mach-O单窗读取器，核共享字体入口、Load .cv source/caller/QtWidgets two-level import、三语TS来源及Welcome async合同；check_help_popup_layout_contract.py核282调用窗。candidate_static_contract_test.py覆盖实际vendor字节和旧setSize反例；runtime admission fixture用只拒绝主程序的stub loader验证Extension/spdlog双映像准入和唯一返回PC。viewport_probe.inc仅保存282 Viewport caller字节窗，主分派仍用共享实现。
 
 x86_64/: Intel282独立ABI与完整构建输入，按架构由共享composer选择；ARM快照不变。成员和迁移状态见该目录CLAUDE.md，不由目录存在授予验收信用。

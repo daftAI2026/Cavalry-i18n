@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖显式native审批registry、源身份/格式校验与单语言真实投影producer。
- * [OUTPUT]: 提供完整分区摘要、有限修订assertion与单键历史回退，供剩余UI测试共用。
+ * [OUTPUT]: 提供完整分区摘要、逐槽修订属性测试与单键历史回退，供剩余UI测试共用。
  * [POS]: tools 的纯测试共享合同，不注册测试、不读私账或App、不进入产品运行时；只回退MessageBar单键revision。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -52,13 +52,40 @@ function assertAdditionalPartition(scope) {
   }
 }
 
+function assertRepair(row, [key, locale, , after, sourceSha256], field) {
+  assert.ok(row, key);
+  assert.equal(nativeSourceIdentitySha256(row), sourceSha256, key);
+  assert.equal(row.translations[locale][field], after, key + '/' + locale);
+  if (field === 'decision') {
+    assert.notEqual(row.dontTranslate, true, key);
+    assert.equal(row.translations[locale].text, row.source, key);
+  }
+}
+
 function assertFiniteRepairs(rows, repairs) {
   const byKey = new Map(rows.map(row => [row.key, row]));
-  for (const [key, locale, , after, sourceSha256] of repairs) {
+  for (const repair of repairs) assertRepair(byKey.get(repair[0]), repair, 'text');
+}
+
+// Each assertion reads one source identity and one locale. Replacing that path
+// leaves all other checks unchanged, including other repairs of the same row.
+function assertRepairProperties(rows, repairs, field = 'text') {
+  const byKey = new Map(rows.map(row => [row.key, row]));
+  assert.equal(byKey.size, rows.length, 'ambiguous source key');
+  const slots = new Set();
+  for (const repair of repairs) {
+    const [key, locale, before, after] = repair;
     const row = byKey.get(key);
-    assert.ok(row, key);
-    assert.equal(nativeSourceIdentitySha256(row), sourceSha256, key);
-    assert.equal(row.translations[locale].text, after, `${key}/${locale}`);
+    const slot = key + '/' + locale;
+    assert.ok(!slots.has(slot), slot);
+    slots.add(slot);
+    assertRepair(row, repair, field);
+    const value = row.translations[locale];
+    const translations = {...row.translations, [locale]: {...value, [field]: before}};
+    assert.throws(() => assertRepair({...row, translations}, repair, field),
+      {code:'ERR_ASSERTION', actual:before, expected:after}, slot);
+    assert.throws(() => assertRepair({...row, source: row.source + ' '}, repair, field),
+      {code:'ERR_ASSERTION', expected:repair[4]}, slot);
   }
 }
 
@@ -75,6 +102,6 @@ function restoreMessageBarNoFurtherRevision(entries, revision) {
 
 module.exports = {
   LOCALES, hash, sorted, identity, decisionRows,
-  assertAdditionalPartition, assertFiniteRepairs,
+  assertAdditionalPartition, assertFiniteRepairs, assertRepairProperties,
   restoreMessageBarNoFurtherRevision,
 };

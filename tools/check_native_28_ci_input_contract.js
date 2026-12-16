@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖build.yml、Mac双架构与Windows官方输入准备器、native构建包装器及BuildMode合同。
- * [OUTPUT]: 验证2.8输入、生产配置、Rust测试隔离、CI分派与已授权2.8三平台发布闭包。
+ * [OUTPUT]: 验证2.8输入、Intel共享检查的282目标、源码门缺失或重复执行时拒绝、双架构逐阶段失败时不导出候选且保留诊断、生产配置、Rust测试隔离、CI分派与已授权2.8三平台发布闭包。
  * [POS]: 原生生产CI离线合同；mock下载边界，不运行产品或GitHub Actions。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -28,7 +28,7 @@ const windowsNativeBuild = require('./windows_native_build.js');
 const buildScript = read('src-tauri/build.rs');
 const x86BuilderEntry = read('injector/native/build_x86_64_candidate.sh');
 const x86Builder = read('injector/native/abi_2_8_2/x86_64/build_x86_64_candidate.sh');
-const x86TimelineContract = read('injector/native/abi_2_8_2/x86_64/check_timeline_owner_observer_x86_64.py');
+const x86TimelineContract = read('injector/native/check_timeline_owner_observer_x86_64.py');
 const x86SourceManifest = read('injector/native/native_source_manifest_x86_64.py');
 const x86SourceManifestFixture = read('injector/native/native_source_manifest_x86_64_contract_test.py');
 
@@ -99,7 +99,23 @@ assert.match(preflight, /cavalry-2\.8\.1-p\[0-9\].*historical only; repackaging 
 assert.match(preflight, /cavalry-2\.8\.0-p\[0-9\].*historical only; repackaging is forbidden/);
 assert.doesNotMatch(preflight, /implementation-not-ready/, 'approved 2.8 tags must reach the real production jobs');
 assert.match(preflight, /git merge-base --is-ancestor/, 'tag ancestry remains required');
-const packageCondition = require('yaml').parse(workflow).jobs.package_macos.if;
+const {build, package_macos: mac} = require('yaml').parse(workflow).jobs;
+const packageCondition = mac.if;
+assert.ok(mac.needs.includes('build'));
+// Both matrix entries inherit the source checks. A packaged-app gate must not repeat them.
+for (const name of ['check:app', 'test:contracts', 'check:native-2.8-ci-inputs']) {
+  const command = 'npm run ' + name;
+  const count = steps => steps.reduce((n, step) => n + (step.run || '').split(command).length - 1, 0);
+  const onceUpstream = (before, after) => count(before) === 1 && count(after) === 0;
+  assert.ok(onceUpstream(build.steps, mac.steps), name);
+  const owner = build.steps.findIndex(step => count([step]));
+  assert.equal(build.steps[owner].if, "needs.change_scope.outputs.source == 'true'");
+  assert.ok(!onceUpstream(build.steps.toSpliced(owner, 1), mac.steps));
+  assert.ok(!onceUpstream([...build.steps, build.steps[owner]], mac.steps));
+  for (const [i, step] of mac.steps.entries()) {
+    if (step.run) assert.ok(!onceUpstream(build.steps, mac.steps.with(i, {...step, run: step.run + '\n' + command})));
+  }
+}
 assert.match(packageCondition, /startsWith\(github\.ref, 'refs\/tags\/cavalry-'\) \|\| \(github\.event_name == 'workflow_dispatch' && inputs\.package_scope == 'macos-2\.8-preflight'\)/);
 assert.match(packageCondition, /needs\.build\.result == 'success'/);
 assert.match(windowsJob, /github\.event_name != 'workflow_dispatch'/, 'manual 2.8 preflight must skip Windows');
@@ -211,6 +227,10 @@ assert.ok(x86Builder.indexOf('native_source_manifest_x86_64.py') <
   x86Builder.indexOf('check_timeline_owner_observer_x86_64.py'),
   'builder must snapshot the current source closure before the Timeline consumer');
 assert.doesNotMatch(x86Builder, /source-manifest-0[38]\.json|\.\.\/evidence/);
+for (const command of ['TIMELINE_COMMAND', 'FONT_ABI_COMMAND']) {
+  const block = blockBetween(x86Builder, command + '=(', ')');
+  assert.match(block, / --target-282$/, command + ' must select the 2.8.2 contract');
+}
 assert.match(x86TimelineContract, /manifest_path: pathlib\.Path,/);
 assert.match(x86TimelineContract, /if len\(sys\.argv\) != 4/);
 assert.match(x86TimelineContract, /builder生成的当前source manifest/);
@@ -349,10 +369,7 @@ function scenario(options = {}) {
       [ -d "\${2:-}" ] || exit 22
       [ -d "\${CAVALRY_QT_PREFIX:-}" ] || exit 23
       printf '%s\\n' "$2" >> "$MOCK_LOG_ROOT/candidate-frameworks.txt"
-      candidate="$RUNNER_TEMP/mock-native-arm64.dylib"
-      printf 'mock arm64 candidate\\n' > "$candidate"
-      printf 'ARTIFACT: %s\\n' "$candidate"
-      exit 0
+      candidate="$TMPDIR/libCavalryNativeFontCandidate.dylib"
       ;;
     injector/native/build_x86_64_candidate.sh)
       [ -d "\${2:-}" ] || exit 24
@@ -362,11 +379,15 @@ function scenario(options = {}) {
       printf '%s\\n' "$2" >> "$MOCK_LOG_ROOT/candidate-frameworks.txt"
       printf '%s\\n' "$3" >> "$MOCK_LOG_ROOT/candidate-output.txt"
       candidate="$3/libCavalryNativeFontCandidate.x86_64.dylib"
-      printf 'mock x86_64 candidate\\n' > "$candidate"
-      printf 'ARTIFACT: %s\\n' "$candidate"
-      exit 0
       ;;
     *) exec /bin/bash "$@" ;;
+  esac
+  printf 'mock dylib\\n' > "$candidate"
+  printf 'ARTIFACT: %s\\n' "$candidate"
+  case "$MOCK_FAILURE" in
+    builder) echo 'fixture ABI mismatch' >&2; exit 27 ;;
+    missing) rm "$candidate" ;;
+    symlink) mv "$candidate" "$candidate.orig"; ln -s "$candidate.orig" "$candidate" ;;
   esac
   `);
   writeExecutable(path.join(bin, 'lipo'), `
@@ -375,6 +396,7 @@ function scenario(options = {}) {
     exit 1
   fi
   printf '%s\\n' "$*" >> "$MOCK_LOG_ROOT/lipo.args"
+  if [ "$MOCK_FAILURE" = lipo ]; then exit 28; fi
   `);
 
   const env = {
@@ -390,6 +412,7 @@ function scenario(options = {}) {
     CAVALRY_PLIST_BUDDY: path.join(bin, 'PlistBuddy'),
     PYTHON: path.join(temp, 'python'),
     MOCK_LOG_ROOT: logs,
+    MOCK_FAILURE: options.failure || '',
     MOCK_MOUNT_STATE: path.join(temp, 'mounted-path'),
   };
   const result = spawnSync('/bin/bash', ['tools/prepare_cavalry_28_ci_inputs.sh'], {
@@ -424,44 +447,36 @@ expectRejectedBeforeNetwork({ candidateArch: 'x86_64', hostArch: 'arm64' }, 'Int
 expectRejectedBeforeNetwork({ candidateArch: 'arm64', hostArch: 'x86_64' }, 'ARM target on Intel host');
 expectRejectedBeforeNetwork({ target: 'x86_64-linux-gnu' }, 'non-macOS target');
 
-const badDmgSize = scenario({ badDmgSize: true });
-assert.notEqual(badDmgSize.result.status, 0, 'DMG byte-count drift must fail');
-assert.equal(badDmgSize.exists('shasum.files'), false, 'DMG size mismatch must fail before hashing');
-assert.equal(badDmgSize.exists('hdiutil.log'), false, 'DMG size mismatch must fail before mount');
-assert.equal(badDmgSize.envOutput, '', 'DMG size mismatch must not export a candidate');
-badDmgSize.cleanup();
-
-const badDmg = scenario({ badDmgSha: true });
-assert.notEqual(badDmg.result.status, 0, 'DMG digest drift must fail');
-assert.match(badDmg.content('curl.urls'), /downloads\/latest\/Cavalry\.dmg/);
-assert.equal(badDmg.exists('hdiutil.log'), false, 'DMG mismatch must fail before mount');
-assert.equal(badDmg.exists('npm.args'), false, 'DMG mismatch must fail before resource generation');
-assert.equal(badDmg.envOutput, '', 'DMG mismatch must not export a candidate');
-badDmg.cleanup();
-
-const wrongVersion = scenario({ appVersion: '2.7.2' });
-assert.notEqual(wrongVersion.result.status, 0, 'wrong mounted app version must fail');
-assert.match(wrongVersion.content('hdiutil.log'), /^attach .*?-readonly/m);
-assert.match(wrongVersion.content('hdiutil.log'), /detach/);
-assert.equal(wrongVersion.exists('npm.args'), false, 'wrong version must fail before resource generation');
-assert.equal(wrongVersion.envOutput, '', 'wrong version must not export a candidate');
-wrongVersion.cleanup();
-
-const badQtSize = scenario({ badQtSize: true });
-assert.notEqual(badQtSize.result.status, 0, 'Qt archive byte-count drift must fail');
-assert.match(badQtSize.content('npm.args'), /build:native-resources .*--profile production-2\.8/);
-assert.equal(badQtSize.exists('candidate-frameworks.txt'), false, 'Qt size mismatch must fail before native build');
-assert.equal(badQtSize.envOutput, '', 'Qt size mismatch must not export a candidate');
-badQtSize.cleanup();
-
-const badQt = scenario({ badQtSha: true });
-assert.notEqual(badQt.result.status, 0, 'Qt digest drift must fail');
-assert.match(badQt.content('npm.args'), /build:native-resources .*--profile production-2\.8/);
-assert.equal(badQt.exists('candidate-frameworks.txt'), false, 'Qt mismatch must fail before native build');
-assert.equal(badQt.envOutput, '', 'Qt mismatch must not export a candidate');
-badQt.cleanup();
-
-for (const arch of ['arm64', 'x86_64']) {
+for (const arch of Object.keys(targets)) {
+  const output = 'cavalry-2.8-' + arch + '-inputs';
+  const artifact = arch === 'arm64' ? 'libCavalryNativeFontCandidate.dylib'
+    : 'native-candidate-output/libCavalryNativeFontCandidate.x86_64.dylib';
+  // Every stage must stop before export. The real shell pipeline includes tee.
+  for (const failure of ['badDmgSize','badDmgSha','appVersion','badQtSize','badQtSha','builder','missing','symlink','lipo']) {
+    const run = scenario({candidateArch: arch, failure, [failure]: failure === 'appVersion' ? '2.8.1' : true});
+    try {
+      assert.equal(run.result.status, {builder: 27, lipo: 28}[failure] || 1, arch + '/' + failure);
+      assert.equal(run.envOutput, '');
+      assert.equal(run.summary, '');
+      assert.match(run.content('curl.urls'), /downloads\/latest\/Cavalry\.dmg/);
+      assert.equal(run.exists('shasum.files'), failure !== 'badDmgSize');
+      const mounted = !failure.startsWith('badDmg');
+      assert.equal(run.exists('hdiutil.log'), mounted);
+      if (mounted) assert.match(run.content('hdiutil.log'), /^attach .*?-readonly[\s\S]*detach/m);
+      const resources = mounted && failure !== 'appVersion';
+      assert.equal(run.exists('npm.args'), resources);
+      if (resources) assert.match(run.content('npm.args'), /build:native-resources .*--profile production-2\.8/);
+      assert.equal(run.exists('candidate-frameworks.txt'), resources && !failure.startsWith('badQt'));
+      assert.equal(run.exists('lipo.args'), failure === 'lipo');
+      if (failure === 'builder' || failure === 'lipo') {
+        const dir = path.join(run.runnerTemp, output);
+        assert.ok(fs.statSync(path.join(dir, artifact)).isFile());
+        const log = fs.readFileSync(path.join(dir, 'native-candidate.log'), 'utf8');
+        assert.ok(log.includes('ARTIFACT: ' + path.join(dir, artifact)));
+        if (failure === 'builder') assert.match(log, /fixture ABI mismatch/);
+      }
+    } finally { run.cleanup(); }
+  }
   const run = scenario({ candidateArch: arch });
   assert.equal(run.result.status, 0, `${arch} mocked producer path must complete: ${run.result.stderr}`);
   assert.deepEqual(run.content('curl.urls').trim().split('\n'), [pins.dmgUrl, pins.qtUrl]);
@@ -470,27 +485,22 @@ for (const arch of ['arm64', 'x86_64']) {
   assert.match(run.content('npm.args'), /build:native-resources .*--assets-root .*Cavalry\.app\/Contents\/assets .*--profile production-2\.8/);
   assert.match(run.content('qt-preparer.args'), /qtbase-6\.9\.2\.7z .*qt-6\.9\.2-headers/);
   assert.match(run.content('candidate-frameworks.txt'), /Cavalry\.app\/Contents\/Frameworks/);
-  const candidatePath = path.join(
-    run.runnerTemp,
-    arch === 'arm64'
-      ? 'mock-native-arm64.dylib'
-      : 'cavalry-2.8-x86_64-inputs/native-candidate-output/libCavalryNativeFontCandidate.x86_64.dylib'
-  );
+  const candidatePath = path.join(run.runnerTemp, output, artifact);
   assert.equal(
     run.content('lipo.args').trim(),
     `${candidatePath} -verify_arch ${arch}`,
     'lipo must receive the candidate input before its architecture verification command'
   );
-  assert.match(run.envOutput, new RegExp(`^CAVALRY_I18N_NATIVE_INJECTOR_FILE=.*${arch === 'arm64' ? 'mock-native-arm64\\.dylib' : 'libCavalryNativeFontCandidate\\.x86_64\\.dylib'}$`, 'm'));
+  assert.equal(run.envOutput.trim(), 'CAVALRY_I18N_NATIVE_INJECTOR_FILE=' + candidatePath);
   assert.match(run.summary, /official latest alias/);
   assert.match(run.summary, /all-platform production build and signed updater closure/);
-  assert.ok(!run.summary.includes('mock-native-'), 'summary must not expose transient candidate path');
+  assert.ok(!run.summary.includes(artifact) && !run.summary.includes(run.runnerTemp), 'summary must not expose transient candidate path');
   if (arch === 'x86_64') assert.match(run.content('candidate-output.txt'), /native-candidate-output/);
   run.cleanup();
 }
 
 console.log('PASS: unsupported profile, target, or host architecture rejects before network access.');
-console.log('PASS: DMG and Qt size/SHA drift and version drift fail before unsafe producer stages.');
+console.log('PASS: 9 failures per architecture stop before export and preserve builder diagnostics.');
 console.log('PASS: ARM and Intel mock paths call their matching native builder and export the exact dylib.');
 console.log('PASS: workflow binds one matrix target, explicit macOS-only manual preflight, and tag-only updater overlay.');
 console.log('LIMIT: external downloads, real mount, SDK extraction, dylib compilation, Tauri packaging, GitHub Actions, GUI, and publication were not run.');

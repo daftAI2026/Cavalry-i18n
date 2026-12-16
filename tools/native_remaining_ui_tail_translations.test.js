@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖已审定剩余UI分区、共享source/格式守门及Forge/缺源/隐藏caption/插件caption补充。
- * [OUTPUT]: 锁定五分区、82模块/10753审批键与100项demo DNT例外；保护B-6实测范围及原译值。
+ * [OUTPUT]: 逐槽验证旧值和源身份突变，锁定五分区、82模块/10753审批键与100项demo DNT例外；保护B-6实测范围及原译值。
  * [POS]: tools剩余UI测试后半合同；不读取私账、不调用App、不批准或代表live。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -8,7 +8,7 @@
 
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { LOCALES, hash, assertAdditionalPartition, assertFiniteRepairs } = require('./native_remaining_ui_contract');
+const { LOCALES, hash, assertAdditionalPartition, assertRepairProperties } = require('./native_remaining_ui_contract');
 const { APPROVED_MODULES, approvedEntries } = require('../languages/native/approved_modules');
 const DEMO_MENU_DNT_KEY_SET = new Set(require('../languages/native/official_demo_menus').DEMO_MENU_DNT_KEYS);
 const TARGET = require('./fixtures/cavalry_native_target_2_8_0.json');
@@ -99,12 +99,7 @@ test('Node A05 pins 98 source-bound repairs and rejects every original-text roll
   const rows = data().entries;
   assert.equal(NODE_A_FIFTH_REPAIRS.length, 98);
   assert.equal(new Set(NODE_A_FIFTH_REPAIRS.map(([key]) => key)).size, 43);
-  assertFiniteRepairs(rows, NODE_A_FIFTH_REPAIRS);
-  for (const [key, locale, before] of NODE_A_FIFTH_REPAIRS) {
-    const reverted = structuredClone(rows);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_A_FIFTH_REPAIRS), undefined, `${key}/${locale}`);
-  }
+  assertRepairProperties(rows, NODE_A_FIFTH_REPAIRS);
 });
 
 test('Node A05 preserves numeric Fade, Fill All labels, complete ProRes tiers and codec identities', () => {
@@ -171,12 +166,7 @@ test('Node B06 pins all 40 source-bound repairs and rejects every original-text 
   const rows = nodeB06().entries;
   assert.equal(NODE_B_SIXTH_REPAIRS.length, 40);
   assert.equal(new Set(NODE_B_SIXTH_REPAIRS.map(([key]) => key)).size, 26);
-  assertFiniteRepairs(rows, NODE_B_SIXTH_REPAIRS);
-  for (const [key, locale, before] of NODE_B_SIXTH_REPAIRS) {
-    const reverted = structuredClone(rows);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_B_SIXTH_REPAIRS), undefined, `${key}/${locale}`);
-  }
+  assertRepairProperties(rows, NODE_B_SIXTH_REPAIRS);
 });
 
 test('Node B06 keeps Stroke, Glyph, text-line, geometric-line, dimensional and physics roles source-bound', () => {
@@ -241,12 +231,7 @@ test('Node A06 pins all 82 source-bound repairs and rejects every original-text 
   assert.equal(provenance.rootRevision.changedLocaleSlots, 82);
   assert.equal(provenance.rootRevision.confirmedErrorSlots, 36);
   assert.equal(provenance.rootRevision.advisorySlotsAdopted, 46);
-  assertFiniteRepairs(entries, NODE_A_SIXTH_REPAIRS);
-  for (const [key, locale, before] of NODE_A_SIXTH_REPAIRS) {
-    const reverted = structuredClone(entries);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_A_SIXTH_REPAIRS), undefined, `${key}/${locale}`);
-  }
+  assertRepairProperties(entries, NODE_A_SIXTH_REPAIRS);
 });
 
 test('Node A06 separates Taiwan spreadsheet axes, literal shortcuts, padding digits and numeric dimensions', () => {
@@ -292,12 +277,7 @@ test('Node B04 pins all 58 source-bound repairs and rejects every original-text 
   assert.equal(provenance.rootRevision.changedLocaleSlots, 58);
   assert.equal(provenance.rootRevision.confirmedErrorSlots, 41);
   assert.equal(provenance.rootRevision.advisorySlotsAdopted, 17);
-  assertFiniteRepairs(entries, NODE_B_FOURTH_REPAIRS);
-  for (const [key, locale, before] of NODE_B_FOURTH_REPAIRS) {
-    const reverted = structuredClone(entries);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_B_FOURTH_REPAIRS), undefined, `${key}/${locale}`);
-  }
+  assertRepairProperties(entries, NODE_B_FOURTH_REPAIRS);
 });
 
 test('Node B04 keeps legal Stroke/Projecting Chinese while splitting numeric, geometric and physics roles', () => {
@@ -350,12 +330,7 @@ test('Node B05 pins all 52 source-bound repairs and rejects every original-text 
   const { entries } = nodeB05();
   assert.equal(NODE_B_FIFTH_REPAIRS.length, 52);
   assert.equal(new Set(NODE_B_FIFTH_REPAIRS.map(([key]) => key)).size, 29);
-  assertFiniteRepairs(entries, NODE_B_FIFTH_REPAIRS);
-  for (const [key, locale, before] of NODE_B_FIFTH_REPAIRS) {
-    const reverted = structuredClone(entries);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_B_FIFTH_REPAIRS), undefined, `${key}/${locale}`);
-  }
+  assertRepairProperties(entries, NODE_B_FIFTH_REPAIRS);
 });
 
 test('Node B05 keeps GIF/decay semantics and records bounded Destination Over evidence', () => {

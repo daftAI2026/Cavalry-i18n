@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖编译期资源manifest、共享catalog冻结目标与平台宿主facade；Windows资源按实际盘符根验证reparse。
- * [OUTPUT]: 按preview/production-2.8模式验证当前2.8.2资源；固定目标及补充计数在编译期绑定。
+ * [OUTPUT]: 按preview/production-2.8模式验证当前2.8.2资源；只共享编译期固定目标及摘要，磁盘证据每次重读。
  * [POS]: commands的资源边界；不写App、profile或状态。
  * manifest自报digest不作审批；preview与production分别绑定kind；production拒绝不完整pack；target摘要供baseline source复用。
  * status逐字绑定manifest，只核三份regular文件和长度，不读payload。
@@ -16,6 +16,7 @@ use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
+    sync::LazyLock,
 };
 
 const TARGET_BYTES: &[u8] = include_bytes!("../../../tools/cavalry_native_target.json");
@@ -130,8 +131,11 @@ pub(crate) fn native_runtime_enabled() -> bool {
 fn hash(bytes: &[u8]) -> String {
     format!("{:x}", Sha256::digest(bytes))
 }
+static TARGET_SHA256: LazyLock<String> = LazyLock::new(|| hash(TARGET_BYTES));
+static TARGET: LazyLock<Result<Target, String>> = LazyLock::new(target);
+
 pub(crate) fn baseline_target_sha256() -> String {
-    hash(TARGET_BYTES)
+    TARGET_SHA256.clone()
 }
 
 fn target() -> Result<Target, String> {
@@ -202,11 +206,11 @@ fn approved_manifest_at(root: &Path, compiled: &[u8], mode: &str) -> Result<Mani
         return Err("native manifest differs from the compiled approval".into());
     }
     let manifest: Manifest = serde_json::from_slice(&bytes).map_err(|e| e.to_string())?;
-    let target = target()?;
+    let target = TARGET.as_ref().map_err(Clone::clone)?;
     if manifest.schema_version != 1
         || !manifest_profile_matches(mode, &manifest.kind, manifest.complete)
         || manifest.cavalry_version != NATIVE_VERSION
-        || manifest.target_sha256 != hash(TARGET_BYTES)
+        || manifest.target_sha256 != *TARGET_SHA256
         || manifest.supplemental_keys
             != target.supplemental_keys
                 + PLUGIN_CAPTION_SUPPLEMENT_KEYS
@@ -444,7 +448,7 @@ pub(crate) fn observe_install(selection: &Path) -> Result<(PathBuf, String), Str
 // -- 写入前宿主证明：仅原厂2.8目标，拒绝旧wrapper/源漂移，不修补bundle --
 #[cfg(target_os = "macos")]
 pub(crate) fn verify_host(app: &Path) -> Result<(), String> {
-    verify_host_with_target(app, &target()?)
+    verify_host_with_target(app, TARGET.as_ref().map_err(Clone::clone)?)
 }
 #[cfg(target_os = "macos")]
 fn verify_host_with_target(app: &Path, target: &Target) -> Result<(), String> {

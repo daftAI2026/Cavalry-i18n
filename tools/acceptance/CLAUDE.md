@@ -7,15 +7,15 @@ plugin-acceptance-scope.json: 按主账裁决列出69个插件实屏源键；全
 run_flow.py: Python双平台编排；以run占位符绑定跨步骤回执；即时采集、分段计时与收尾；要求回交的计划拒绝直接实跑。
 test_run_flow.py: 编排离线自测；验证即时采集、异常收尾与回交门，按本机Path身份核路径、显式UTF-8读证据。
 DRIVERS.md: 成功入口、原厂Graph MIME/选择接线及平台生命周期路由；不新增跨显示器验收门。
-README.md: 整轮单表、平台回交入口及存放规则；明确工具与实屏验收边界。
+README.md: 整轮单表、平台回交入口及存放规则；明确工具与实屏验收边界。 含批量输入格式、写入中断边界及复验不变量证明。
 masters.js: 固定44主项ID与平台归属；G-2保留历史下载，G-3核统一更新入口，不复制动态完成状态。
 scenarios.js: 可观察行为与场景顺序；Cavalry三语事务与Switcher四语分开，同语共享动作，故障及实验启动单列。
 catalog.js: 分离源库存、场景观察索引与实屏case；新表复用生产帮助增量，保留冻结v1及旧schema2视图。
-checklist.js: 按路径段区分仓内副本与Windows跨卷仓外输出；生成schema2副本、记账并核验三段scope身份链，不启动产品。
-migration.js: 验证冻结v1与ToolHelp父链；归档原件与逐项crosswalk。
-scene-scope.js: 显式修订195个未填展开项；保留观察索引，以15个父场景核Timeline。
+checklist.js: 按路径段区分仓内副本与Windows跨卷仓外输出；生成schema2副本、记账并核验三段scope身份链，不启动产品。 record-batch按输入顺序追加历史，整批只发布一次表格。
+migration.js: 验证冻结v1与ToolHelp父链；归档原件与逐项crosswalk。 提供共享行解析和按ID索引的复验状态转换。
+scene-scope.js: 显式修订195个未填展开项；保留观察索引，以15个父场景核Timeline。 索引目标ID，逐项核对转出项历史。
 scene-scope.test.js: 临时表核父链、原件与全部历史；拒绝已填结果转库存。
-checklist.test.js: path.win32覆盖跨卷及runs边界；临时目录验证库存、scope链、FAIL拒绝与归档篡改，不执行GUI。
+checklist.test.js: path.win32覆盖跨卷及runs边界；临时目录验证库存、scope链、FAIL拒绝与归档篡改，不执行GUI。 验证盘符组合、全部复验状态转移和单条/批量等价。
 dependency_graph_fixture.py: 从skill六名称原生CV asset确定性派生自有DG fixture、六个共享case/expected与run_flow未绑定模板；不运行Cavalry。
 test_dependency_graph_fixture.py: 临时目录核六名称/ID/结构、无外部asset、源文件不变、输出确定及平台命令待绑定。
 local/handoff_windows/: Windows接手包、D-6/G-5/G-3/G-6任务单与源SHA打包器；只含安全文本差异、公开工具和离线平台夹具，不含Mac私档。

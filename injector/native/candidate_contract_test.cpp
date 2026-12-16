@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖GetPath FPS/Graph/cache owner、三语文本表与标题策略。
+ * [INPUT]: 按目标选择fmt10/11探针，依赖GetPath FPS/Graph/cache owner、三语文本表与标题策略。
  * [OUTPUT]: 验证精确owner/文本门、75项lane、ToolHelp及单次透传。
  * [POS]: 纯合同测试；不加载App、vendor framework或candidate dylib。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -30,15 +30,19 @@
 #if defined(NATIVE_TITLE_FORMAT_ABI_PROBE_ONLY)
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wreturn-type-c-linkage"
-extern "C" std::string fmt10VformatAbiProbeTarget(
+extern "C" std::string fmtVformatAbiProbeTarget(
     native_title_format_abi::FormatStringView,
     native_title_format_abi::FormatArguments)
+#if defined(CAVALRY_NATIVE_TARGET_282)
+    __asm__("__ZN3fmt3v117vformatENS0_17basic_string_viewIcEENS0_17basic_format_argsINS0_7contextEEE");
+#else
     __asm__("__ZN3fmt3v107vformatENS0_17basic_string_viewIcEENS0_17basic_format_argsINS0_20basic_format_contextINS0_8appenderEcEEEE");
+#endif
 extern "C" __attribute__((noinline)) std::string titleFormatAbiProbe(
     native_title_format_abi::FormatStringView format,
     native_title_format_abi::FormatArguments arguments)
 {
-    return fmt10VformatAbiProbeTarget(format, arguments);
+    return fmtVformatAbiProbeTarget(format, arguments);
 }
 #pragma clang diagnostic pop
 #else
@@ -554,6 +558,19 @@ bool fixedTextLaneUsesExactOwnerAndBytes(
             exactText(entry.text, size, 0, Owner::Unknown, entries, N) != -1 ||
             exactText(entry.text, size, 1, entry.owner, entries, N) != -1)
             return false;
+        // Every single-byte deletion must either hit another exact row or pass through.
+        std::string shortened;
+        for (std::size_t at = 0; at < size; ++at) {
+            shortened.assign(entry.text, size).erase(at, 1);
+            const int actual = exactText(shortened.data(), shortened.size(), 0, entry.owner, entries, N);
+            bool known = false;
+            for (const auto &other : entries)
+                known |= other.owner == entry.owner && shortened == other.text;
+            if ((actual >= 0) != known ||
+                (actual >= 0 && (static_cast<std::size_t>(actual) >= N ||
+                                 entries[actual].owner != entry.owner ||
+                                 shortened != entries[actual].text))) return false;
+        }
     }
 
     constexpr char unknown[] = "__unapproved GetPath text__";

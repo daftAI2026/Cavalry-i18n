@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # [INPUT]: 依赖Cavalry 2.8.2 Intel ABI profile、同bundle fmt11/spdlog1.15和Qt6.9.2公开头。
-# [OUTPUT]: 核x86身份与owner合同，链接同bundle Core并生成隔离native dylib；失败时回显Popup runner原文。
+# [OUTPUT]: 显式选择282 Timeline与字体检查，核x86身份与owner合同，链接同bundle Core并生成隔离native dylib；失败时回显Popup runner原文。
 # [POS]: Intel native编译入口；不构建Tauri，不启动或部署Cavalry。
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 set -euo pipefail
@@ -155,7 +155,7 @@ fi
 TIMELINE_OUT="$OUT_DIR/timeline-owner-contract"
 TIMELINE_COMMAND=(python3 "$NATIVE_DIR/check_timeline_owner_observer_x86_64.py" \
   "$FRAMEWORKS_DIR" "$TIMELINE_OUT" \
-  "$SOURCE_MANIFEST")
+  "$SOURCE_MANIFEST" --target-282)
 printf '$' >"$OUT_DIR/timeline-owner-contract-runner.log"
 printf ' %q' "${TIMELINE_COMMAND[@]}" >>"$OUT_DIR/timeline-owner-contract-runner.log"
 printf '\n' >>"$OUT_DIR/timeline-owner-contract-runner.log"
@@ -172,7 +172,7 @@ fi
 # -- 核官方x86 Viewport TextBlob与FPS owner窗口 -------------------------
 FONT_ABI_OUT="$OUT_DIR/x86-font-abi-contract.json"
 FONT_ABI_COMMAND=(python3 "$NATIVE_DIR/check_font_abi_x86_64.py" \
-  "$FRAMEWORKS_DIR" "$FONT_ABI_OUT")
+  "$FRAMEWORKS_DIR" "$FONT_ABI_OUT" --target-282)
 printf '$' >"$OUT_DIR/x86-font-abi-contract-runner.log"
 printf ' %q' "${FONT_ABI_COMMAND[@]}" >>"$OUT_DIR/x86-font-abi-contract-runner.log"
 printf '\n' >>"$OUT_DIR/x86-font-abi-contract-runner.log"

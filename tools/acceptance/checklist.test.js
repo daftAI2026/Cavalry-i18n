@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖schema2目录、两类source inventory与临时目录。
- * [OUTPUT]: 验证实屏边界、scope链、失败闭环与归档完整性。
+ * [OUTPUT]: 验证跨盘归属、复验状态归纳、批量与逐条等价、实屏边界及归档完整性。
  * [POS]: 验收工具自测；不启动Cavalry，不改真实整轮表。
  * 当前表覆盖新增API和修订出点语义；迁移夹具仍核历史范围。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -44,20 +44,105 @@ test('44主项有映射；帮助分离386主域和17def域',()=>{
   assert.ok(c.cases.filter(x=>x.id.startsWith('help-')).every(x=>!x.expected.startsWith('批准译文SHA256=')));
   assert.ok(c.cases.find(x=>x.key==='api_function_metadata.json#/replaceAsset/description' && x.locale==='zh-Hans').expected);
 });
-test('目录包含判断按路径段处理同卷路径并接受跨卷仓外路径',()=>{
-  const pathModel=path.win32;
-  const repo='D:\\work\\Cavalry-i18n';
-  const runs=pathModel.join(repo,'tools','acceptance','runs');
-  const crossVolume='C:\\temp\\acceptance-run';
-  const crossVolumeRelative=pathModel.relative(repo,crossVolume);
+// 7a2b19d. Generate every pair of drive letters and include names that look like "..".
+test('路径归属只取决于同卷、完整目录段和规范化结果', () => {
+  const win = path.win32;
+  for (const a of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') for (const b of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+    const base = a + ':\\项目\\runs';
+    const root = b.toLowerCase() + ':\\项目\\RUNS';
+    for (const suffix of ['', '\\..name', '\\表 1', '\\临时\\..\\复验']) {
+      assert.equal(isWithin(base, root + suffix, win), a === b, base + ' -> ' + root + suffix);
+    }
+    for (const suffix of ['-copy\\case', '\\..\\other', '2']) {
+      assert.equal(isWithin(base, root + suffix, win), false);
+    }
+  }
+});
 
-  assert.equal(pathModel.isAbsolute(crossVolumeRelative),true);
-  assert.equal(!crossVolumeRelative.startsWith('..'),true);
-  assert.equal(isWithin(repo,crossVolume,pathModel),false);
-  assert.equal(isWithin(repo,pathModel.join(repo,'src-tauri'),pathModel),true);
-  assert.equal(isWithin(repo,`${repo}-copy\\runs\\case`,pathModel),false);
-  assert.equal(isWithin(runs,pathModel.join(runs,'case-1'),pathModel),true);
-  assert.equal(isWithin(runs,`${runs}-copy\\case-1`,pathModel),false);
+test('复验状态归纳检查覆盖初态、全部转移和所有可收口结果', () => {
+  const {nextFailure, canRetire, indexAttempts} = require('./migration').scopeInternals;
+  const states = {clean: [], failed: [{result: 'FAIL'}],
+    repaired: [{result: 'FAIL'}, {result: 'PASS', fix: 'f', impact: 'i'}]};
+  // Representatives are equivalent iff failure has occurred and the last entry
+  // is a documented pass. Appending one record only needs the first fact.
+  const initial = indexAttempts([{id: 'one'}], [], assert.fail).failures.get('one');
+  assert.equal(initial, 'clean');
+  for (const [state, prefix] of Object.entries(states)) {
+    for (const result of ['PASS','FAIL','REUSE','N/A']) {
+      for (const fix of ['', '  ', 'f']) for (const impact of ['', '\t', 'i']) {
+        const event = {result, fix, impact};
+        const history = [...prefix, event];
+        const failed = history.some(a => a.result === 'FAIL');
+        const repaired = result === 'PASS' && fix === 'f' && impact === 'i';
+        const next = nextFailure(state, event);
+        assert.equal(next, !failed ? 'clean' : repaired ? 'repaired' : 'failed');
+        for (const claimed of ['PASS','REUSE','N/A']) {
+          assert.equal(canRetire(claimed, next), !failed || (repaired && claimed === 'PASS'));
+        }
+      }
+    }
+  }
+});
+
+test('跨项批处理保留逐条顺序、历史、转义与表格，拒绝整批时保留原件', t => {
+  const {record, recordBatch} = require('./checklist');
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'acceptance-batch-'));
+  t.after(() => fs.rmSync(root, {recursive:true, force:true}));
+  const out = path.join(root, 'batch'), single = path.join(root, 'single');
+  for (const dir of [out, single]) prepare({out:dir, platform:'release', candidate:'fixture'});
+  const read = (dir, name) => fs.readFileSync(path.join(dir, name), 'utf8');
+  const {cases} = JSON.parse(read(out, 'session.json'));
+  const records = cases.map(({id}, i) => ({id, result:['PASS','REUSE','N/A'][i%3],
+    candidate:'fixture', evidence:'结果|' + i, note:'说明\n資料'}));
+  for (const item of records.slice(0, 2)) {
+    records.push({...item, result:'FAIL'}, {...item, result:'PASS', fix:'修复', impact:'复验'});
+  }
+  for (const row of records) record({...row, out:single});
+  const file = path.join(root, '记录.jsonl');
+  fs.writeFileSync(file, records.map(row => JSON.stringify(row)).join('\r\n'));
+  const cli = require('node:child_process').spawnSync(process.execPath,
+    [require.resolve('./checklist'), 'record-batch', '--out', out, '--file', file], {encoding:'utf8'});
+  assert.equal(cli.status, 0, cli.stderr);
+  assert.deepEqual(JSON.parse(cli.stdout), {recorded:records.length, cases:cases.length});
+  assert.equal(read(out, 'CHECKLIST.md'), read(single, 'CHECKLIST.md'));
+  const history = dir => read(dir, 'attempts.jsonl').trim().split('\n')
+    .map(line => { const {at,...row} = JSON.parse(line); assert.ok(Date.parse(at)); return row; });
+  assert.deepEqual(history(out), history(single));
+  assert.deepEqual(history(out).map(row => row.id), records.map(row => row.id));
+  closeout(out);
+  const snapshot = () => fs.readdirSync(out).sort().map(name => [name,read(out,name)]);
+  const original = snapshot(), first = records[0];
+  for (const bad of [{id:'absent'}, {result:'REUSE'}, {result:'N/A'}, {result:'PENDING'},
+    {fix:'\t'}, {impact:'\n'}, {evidence:'  '}, {candidate:' '}, {note: {}}, {impact:true}]) {
+    assert.throws(() => recordBatch({out, records:[{...first, result:'FAIL'}, {...records.at(-2),
+      id:first.id, result:'PASS', fix:'修', impact:'验', ...bad}]}));
+    assert.deepEqual(snapshot(), original);
+  }
+  const table = read(out, 'CHECKLIST.md');
+  fs.writeFileSync(path.join(out,'CHECKLIST.md'), table.replace(cases[0].title, 'wrong title'));
+  assert.ok(check(out).errors.some(e => e.includes('目标损坏')));
+  assert.throws(() => recordBatch({out,records:[records.at(-3)]}), /目标损坏/);
+  for (const i of [0, 3]) {
+    // A new handwritten FAIL can follow a clean record or an older repaired incident.
+    const manual = table.split('\n').map(line => line.includes('| ' + cases[i].id + ' |')
+      ? line.replace('[x]', '[ ]').replace('| PASS |', '| FAIL |') : line).join('\r\n');
+    fs.writeFileSync(path.join(out,'CHECKLIST.md'), manual);
+    const before = snapshot();
+    for (const result of ['PASS', 'REUSE', 'N/A']) {
+      const claim = {...records[i],result,fix:'f',impact:'i'};
+      assert.throws(() => recordBatch({out,records:[claim]}), /未留档/);
+      assert.deepEqual(snapshot(), before);
+    }
+  }
+  fs.writeFileSync(path.join(out,'CHECKLIST.md'), table);
+  const journal = path.join(out,'attempts.jsonl');
+  const entries = history(out).map(entry => ({...entry, at:'fixture'}));
+  entries.at(-1).impact = '  ';
+  fs.writeFileSync(journal, entries.map(e => JSON.stringify(e)).join('\n'));
+  assert.ok(check(out).errors.some(e => e.includes('缺修复')));
+  recordBatch({out, records:[records.at(-1)]});
+  assert.equal(check(out).complete, true);
+  assert.equal(fs.existsSync(path.join(out,'HANDOFF.md')), false);
 });
 test('ToolHelp库存保持稳定ID；仅四个已批准动作引用93项，不新增实屏case',()=>{
   const current=buildCatalog(),legacy=buildCatalog({includeLegacyCases:true});

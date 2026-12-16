@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖Windows原生路径facade、共享bundle锁测试串行器与临时任意安装根。
- * [OUTPUT]: 任意根发现/零写规划；选择持久化、同选择重试耐久写及写失败；缺目标卸载零profile写入与宿主缺失幂等恢复。
- * [POS]: Windows接线差异合同；锁用例与其他global bundle guard测试串行，只用临时目录。
+ * [OUTPUT]: 任意根发现/零写规划；选择持久化与重试见status共享测试；缺目标卸载零profile写入与宿主缺失幂等恢复。
+ * [POS]: Windows接线差异合同；只用临时目录，重启准入见共享profile测试。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 use super::*;
@@ -39,44 +39,6 @@ fn absent_state_plan_is_canonical_without_creating_directories() {
             .join("missing/native-2.8")
     );
     assert!(!planned.exists());
-}
-
-#[test]
-fn verified_auto_selection_is_durable_without_legacy_revision() {
-    let _serial = crate::operation_lock::lock_bundle_operation_tests();
-    let temp = tempfile::tempdir().unwrap();
-    let state = temp.path().join("state");
-    let host = temp.path().join("自动发现 host");
-    fs::create_dir_all(&host).unwrap();
-    let guard = crate::operation_lock::try_begin_bundle_operation(&state).unwrap();
-    guard.require_state_dir(&state).unwrap();
-    super::super::status::persist_native_selection(&state, &host, "2.8.0").unwrap();
-    let saved = crate::state::read_state_strict(&state).unwrap();
-    assert_eq!(Path::new(&saved.app_path), host);
-    assert_eq!(saved.cavalry_version, "2.8.0");
-    assert!(saved.cavalry_revision.is_empty());
-    let first_generation = crate::state::read_state_document(&state)
-        .unwrap()
-        .generation;
-    assert_eq!(
-        super::super::status::persist_native_selection(&state, &host, "2.8.0").unwrap(),
-        saved
-    );
-    assert!(
-        crate::state::read_state_document(&state)
-            .unwrap()
-            .generation
-            > first_generation,
-        "同路径重试必须再次走耐久写入，不能跳过先前可能失败的目录同步"
-    );
-}
-
-#[test]
-fn selection_write_failure_is_not_reported_as_success() {
-    let temp = tempfile::tempdir().unwrap();
-    let state = temp.path().join("state");
-    fs::create_dir_all(state.join("state.json")).unwrap();
-    assert!(super::super::status::persist_native_selection(&state, temp.path(), "2.8.0").is_err());
 }
 
 #[test]
@@ -122,29 +84,6 @@ fn owned_profile(root: &Path) -> UserLanguagePaths {
     let pack = br#"[{"type":"strings","language":"zh-Hans","value":{"fixture.key":{"UI-text":"fixture display"}}}]"#;
     super::super::user_language_files::apply(&paths, "zh-Hans", pack).unwrap();
     paths
-}
-
-#[test]
-fn native_restart_admission_keeps_owned_drift_pending_and_unknown_guards() {
-    let temp = tempfile::tempdir().unwrap();
-    let paths = owned_profile(temp.path());
-    native_user::restart_profile_admission(&paths).unwrap();
-    let strings = fs::read(paths.strings()).unwrap();
-    fs::write(paths.strings(), b"drift").unwrap();
-    assert!(native_user::restart_profile_admission(&paths).is_err());
-    fs::write(paths.strings(), &strings).unwrap();
-    let receipt = fs::read(paths.receipt()).unwrap();
-    fs::remove_file(paths.receipt()).unwrap();
-    assert!(native_user::restart_profile_admission(&paths).is_err());
-    fs::write(paths.receipt(), receipt).unwrap();
-    let pending = super::super::user_language_files::apply_with_interrupt(
-        &paths,
-        "zh-Hans",
-        &strings,
-        Some(super::super::user_language_files::InterruptAfter::ResourcePublish),
-    );
-    assert!(pending.is_err());
-    assert!(native_user::restart_profile_admission(&paths).is_err());
 }
 
 #[test]

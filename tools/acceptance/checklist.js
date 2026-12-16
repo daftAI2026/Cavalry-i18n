@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 依赖schema2 case、source inventory与人工填写的整轮表单。
- * [OUTPUT]: 生成、记账、检查与收口整轮表；提供scope迁移、父场景修订和路径包含判定。
+ * [OUTPUT]: 生成、逐条或批量记账、按ID核查并收口整轮表；提供scope迁移、父场景修订和路径包含判定。
  * [POS]: 离线验收入口；不执行产品，不替人工授予显示PASS。
  * 仅带场景修订归档的历史表沿用旧版帮助审批。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -10,11 +10,12 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { buildCatalog, sortCases } = require('./catalog.js');
-const { migrateV1Run, amendV2ToolHelpRun } = require('./migration.js');
+const { migrateV1Run, amendV2ToolHelpRun, scopeInternals: scope } = require('./migration.js');
 const {amendScenes,verifySceneScope}=require('./scene-scope.js');
 const runsRoot = path.join(__dirname, 'runs');
 const repoRoot = path.resolve(__dirname, '../..');
-const escape = value => String(value).replaceAll('|', '&#124;').replace(/[\r\n]+/g, ' ');
+const {escapeCell: escape} = scope;
+const readRecords = text => text.split('\n').filter(line => line.trim()).map(line => JSON.parse(line));
 function isWithin(parent, child, pathModel = path) {
   const relative = pathModel.relative(pathModel.resolve(parent), pathModel.resolve(child));
   return relative === '' || (!pathModel.isAbsolute(relative) && relative !== '..' &&
@@ -29,7 +30,7 @@ function prepare({out, platform, candidate}) {
     throw new Error('需要out、platform(macos/windows/release)、candidate');
   }
   const catalog = buildCatalog();
-  const cases = sortCases(catalog.cases.filter(c => c.platform === platform || (platform !== 'release' && c.platform === 'shared')));
+  const cases = sortCases(scope.selected(catalog.cases, platform));
   const manifest = {...catalog, cases, platform, candidate, createdAt:new Date().toISOString()};
   const lines = ['# 整轮验收表', '', `平台：${platform}；候选：${escape(candidate)}`, '',
     '本轮只生成这一份整表。逐项填写；同一证据可引用多项。',
@@ -60,67 +61,78 @@ function prepare({out, platform, candidate}) {
 function check(out) {
   const manifest = JSON.parse(fs.readFileSync(path.join(out,'session.json'),'utf8'));
   if (manifest.schema !== 2) return {complete:false,counts:{},errors:['schema 1须先执行显式 migrate；检查器不会静默改写旧表']};
-  const attempts = fs.readFileSync(path.join(out,'attempts.jsonl'),'utf8').split('\n').filter(s=>s.trim()).map(s=>JSON.parse(s));
-  const expected = new Set(manifest.cases.map(c=>c.id));
-  const seen = new Set(), errors = [], counts = {};
+  const errors = [], counts = {};
   errors.push(...verifySceneScope(out,manifest));
   const current=buildCatalog({legacyHelpScope:Boolean(manifest.sceneScopeAmendment)});
-  const selected=current.cases.filter(c=>c.platform===manifest.platform || (manifest.platform!=='release' && c.platform==='shared'));
+  const selected=scope.selected(current.cases, manifest.platform);
   const canonical=items=>JSON.stringify([...items].sort((a,b)=>a.id.localeCompare(b.id)));
   if (!['macos','windows','release'].includes(manifest.platform) || canonical(selected)!==canonical(manifest.cases)) errors.push('目标目录或平台范围已变更，先对账，不得删项收口');
   if (JSON.stringify(current.pluginInventory)!==JSON.stringify(manifest.pluginInventory)) errors.push('插件source-key inventory已变化，先对账，不得删项收口');
   if (JSON.stringify(current.toolHelpInventory)!==JSON.stringify(manifest.toolHelpInventory)) errors.push('ToolHelp source-key inventory已变化，先对账，不得删项收口');
   if (JSON.stringify(current.sceneInventory)!==JSON.stringify(manifest.sceneInventory)) errors.push('场景观察索引已变化，先对账');
   if (JSON.stringify(current.sources)!==JSON.stringify(manifest.sources)) errors.push('目标源指纹已变化，须对账并生成新轮，复用未受影响证据');
-  for (const a of attempts) {
-    if (!expected.has(a.id) || !['FAIL','PASS','REUSE','N/A'].includes(a.result) || !a.evidence || !a.at || !a.candidate) errors.push('无效复验记录');
-  }
-  for (const line of fs.readFileSync(path.join(out,'CHECKLIST.md'),'utf8').split('\n')) {
-    if (!/^\| \[[ xX]\]/.test(line)) continue;
-    const [mark,id,,result,evidence,note] = line.split('|').slice(1,-1).map(s=>s.trim());
-    if (!expected.has(id) || seen.has(id)) errors.push(`未知或重复项 ${id}`);
-    seen.add(id); counts[result]=(counts[result]||0)+1;
-    if (!['PENDING','FAIL','PASS','REUSE','N/A'].includes(result)) errors.push(`无效结果 ${id}`);
-    const closed = ['PASS','REUSE','N/A'].includes(result);
-    if ((mark.toLowerCase()==='[x]') !== closed) errors.push(`勾选与结果不符 ${id}`);
-    if (closed && !evidence) errors.push(`缺证据 ${id}`);
-    if (['REUSE','N/A'].includes(result) && !note) errors.push(`缺适用性说明 ${id}`);
-    const history = attempts.filter(a=>a.id===id);
-    if (result==='FAIL' && !history.some(a=>a.result==='FAIL')) errors.push(`失败未留档 ${id}`);
-    if (['PASS','REUSE','N/A'].includes(result) && history.some(a=>a.result==='FAIL')) {
-      const last=history.at(-1);
-      if (result!=='PASS' || last.result!=='PASS' || !last.fix || !last.impact) errors.push(`缺修复、影响范围或通过复验 ${id}`);
+  try {
+    const attempts = readRecords(fs.readFileSync(path.join(out, 'attempts.jsonl'), 'utf8'));
+    const {rows} = scope.parseChecklist(fs.readFileSync(path.join(out, 'CHECKLIST.md'), 'utf8'),
+      manifest.cases, attempts, message => errors.push(message));
+    for (const {result} of rows.values()) {
+      if (scope.tableResult(result)) counts[result] = (counts[result] || 0) + 1;
     }
+  } catch (error) {
+    errors.push('验收记录不可读 ' + error.message);
   }
-  for (const id of expected) if (!seen.has(id)) errors.push(`漏项 ${id}`);
   return {complete:!errors.length && !counts.PENDING && !counts.FAIL, counts, errors};
 }
-// -- 单表记账与收口 ------------------------------------------
-function record({out,id,result,evidence,note='',candidate,fix='',impact=''}) {
-  if (!['FAIL','PASS','REUSE','N/A'].includes(result) || !evidence || !candidate) throw new Error('结果、证据和实际候选不能为空');
-  if (['REUSE','N/A'].includes(result) && !note) throw new Error('复用或不适用需说明依据');
-  const manifest=JSON.parse(fs.readFileSync(path.join(out,'session.json'),'utf8'));
-  if (manifest.schema!==2) throw new Error('schema 1只读；先显式执行migrate，不在旧表记账');
-  const target=manifest.cases.find(c=>c.id===id);
-  if (!target) throw new Error('未知检查项');
-  const historyFile=path.join(out,'attempts.jsonl');
-  const history=fs.readFileSync(historyFile,'utf8').split('\n').filter(Boolean).map(s=>JSON.parse(s));
-  if (history.some(a=>a.id===id && a.result==='FAIL') && ['PASS','REUSE','N/A'].includes(result)) {
-    if (result!=='PASS' || !fix || !impact) throw new Error('失败项须修复、记录影响范围并实际复验PASS');
+// Validate every item in order before changing the journal or revoking the handoff.
+function recordBatch({out, records}) {
+  if (!Array.isArray(records) || !records.length) throw new Error('需要非空复验记录');
+  const read = name => scope.readRegularFile(path.join(out, name)).bytes.toString('utf8');
+  const manifest = JSON.parse(read('session.json'));
+  if (manifest.schema !== 2) throw new Error('schema 1只读；先显式执行migrate，不在旧表记账');
+  const reject = message => { throw new Error(message); };
+  const table = read('CHECKLIST.md').split('\n');
+  const rows = scope.parseRows(table, manifest.cases, reject);
+  const history = read('attempts.jsonl');
+  const {failures, byId} = scope.indexAttempts(manifest.cases, readRecords(history), reject);
+  const updates = new Set();
+  const lines = Array.from(records, ({id, result, evidence, note = '', candidate, fix = '', impact = ''}) => {
+    const row = rows.get(id);
+    if (!row) throw new Error('未知检查项 ' + id);
+    if (!scope.attemptResult(result) || !scope.filled(evidence) || !scope.filled(candidate) ||
+        ![note, fix, impact].every(value => typeof value === 'string'))
+      throw new Error('结果、证据和实际候选不能为空 ' + id);
+    if (['REUSE', 'N/A'].includes(result) && !scope.filled(note)) throw new Error('复用或不适用需说明依据 ' + id);
+    if (!updates.has(id) && row.result === 'FAIL' && result !== 'FAIL' &&
+        byId.get(id).at(-1)?.attempt.result !== 'FAIL') throw new Error('请先记录表中未留档的失败 ' + id);
+    const attempt = {id, at: new Date().toISOString(), candidate, result, evidence, note, fix, impact};
+    const next = scope.nextFailure(failures.get(id), attempt);
+    if (result !== 'FAIL' && !scope.canRetire(result, next))
+      throw new Error('失败项须修复、记录影响范围并实际复验PASS ' + id);
+    failures.set(id, next);
+    updates.add(id);
+    const end = table[row.index].endsWith('\r') ? '\r' : '';
+    table[row.index] = `| [${result === 'FAIL' ? ' ' : 'x'}] | ${id} | ${row.title} | ${result} | ${escape(evidence)} | ${escape(note)} |${end}`;
+    return JSON.stringify(attempt);
+  });
+
+  const file = path.join(out, 'CHECKLIST.md');
+  const staged = file + '.' + require('node:crypto').randomUUID() + '.tmp';
+  const fd = fs.openSync(staged, 'wx', fs.statSync(file).mode & 0o777);
+  try {
+    try { fs.writeFileSync(fd, table.join('\n')); } finally { fs.closeSync(fd); }
+    fs.rmSync(path.join(out, 'HANDOFF.md'), {force: true});
+    const separator = history && !history.endsWith('\n') ? '\n' : '';
+    fs.appendFileSync(path.join(out, 'attempts.jsonl'), separator + lines.join('\n') + '\n');
+    fs.renameSync(staged, file);
+  } finally {
+    fs.rmSync(staged, {force: true});
   }
-  const file=path.join(out,'CHECKLIST.md');
-  let found=0;
-  const text=fs.readFileSync(file,'utf8').split('\n').map(line=>{
-    if (!line.startsWith('| [') || line.split('|')[2]?.trim()!==id) return line;
-    found++;
-    return `| [${result==='FAIL'?' ':'x'}] | ${id} | ${escape(target.title)} | ${result} | ${escape(evidence)} | ${escape(note)} |`;
-  }).join('\n');
-  if (found!==1) throw new Error('表单缺项或重复，不能记账');
-  fs.appendFileSync(historyFile,JSON.stringify({id,at:new Date().toISOString(),candidate,result,evidence,note,fix,impact})+'\n');
-  fs.writeFileSync(file,text);
-  // 新记录使旧交接账失效，必须重新收口。
-  fs.rmSync(path.join(out,'HANDOFF.md'),{force:true});
-  return {id,result};
+  return {recorded: lines.length, cases: updates.size};
+}
+
+function record(options) {
+  recordBatch({out: options.out, records: [options]});
+  return {id: options.id, result: options.result};
 }
 function closeout(out) {
   const status=check(out);
@@ -142,10 +154,17 @@ if (require.main===module) {
   try {
     const [command,...args]=process.argv.slice(2), options={};
     for (let i=0;i<args.length;i+=2) options[args[i].replace(/^--/,'')]=args[i+1];
-    const result=command==='prepare' ? prepare(options) : command==='migrate' ? migrateV1Run(options.out) : command==='amend-scenes' ? amendScenes(options.out) : command==='amend-toolhelp' ? amendV2ToolHelpRun(options.out) : command==='check' ? check(options.out) : command==='record' ? record(options) : command==='closeout' ? closeout(options.out) : null;
-    if (!result) throw new Error('prepare --out <新目录> --platform macos|windows|release --candidate <候选标识>；migrate --out <已有schema1目录>；amend-toolhelp --out <已有schema2目录>；amend-scenes --out <已有schema2目录>；record --out <本轮目录> --id <细项> --result PASS|FAIL|REUSE|N/A --candidate <实际候选> --evidence <证据>；check/closeout --out <本轮目录>');
+    const commands = new Map([
+      ['prepare', prepare], ['record', record],
+      ['record-batch', ({out, file}) => recordBatch({out, records: readRecords(fs.readFileSync(file, 'utf8'))})],
+      ['migrate', ({out}) => migrateV1Run(out)], ['amend-scenes', ({out}) => amendScenes(out)],
+      ['amend-toolhelp', ({out}) => amendV2ToolHelpRun(out)],
+      ['check', ({out}) => check(out)], ['closeout', ({out}) => closeout(out)],
+    ]);
+    const result = commands.get(command)?.(options);
+    if (!result) throw new Error('prepare --out <新目录> --platform macos|windows|release --candidate <候选标识>；migrate --out <已有schema1目录>；amend-toolhelp --out <已有schema2目录>；amend-scenes --out <已有schema2目录>；record --out <本轮目录> --id <细项> --result PASS|FAIL|REUSE|N/A --candidate <实际候选> --evidence <证据>；record-batch --out <本轮目录> --file <JSONL>；check/closeout --out <本轮目录>');
     process.stdout.write(JSON.stringify(result,null,2)+'\n');
     if (command==='check' && !result.complete) process.exitCode=1;
   } catch(error) { process.stderr.write(error.message+'\n'); process.exitCode=1; }
 }
-module.exports={prepare,check,record,closeout,migrateV1Run,amendV2ToolHelpRun,amendScenes,isWithin};
+module.exports={prepare,check,record,recordBatch,closeout,migrateV1Run,amendV2ToolHelpRun,amendScenes,isWithin};

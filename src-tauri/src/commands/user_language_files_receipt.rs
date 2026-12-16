@@ -1,12 +1,16 @@
 /**
  * [INPUT]: 依赖固定 UserLanguagePaths、typed locale 映像、跨平台symlink/reparse拒绝及受限 native UI-text pack。
- * [OUTPUT]: 验证回执路径/目录所有权/动作、非空事务状态、语言到 typed locale/postimage 与 pack 的关系；投影 locale 和 owned current/drift/pending/none，并为 current 提供 active strings SHA-256。
+ * [OUTPUT]: 验证回执路径/目录所有权/动作、非空事务状态、语言到 typed locale/postimage 与逐项流式校验的 pack 的关系；投影 locale 和 owned current/drift/pending/none，并为 current 提供 active strings SHA-256。
  * [POS]: 文件事务的语义验证边界；不执行文件写入、不解析通用路径、不把未知 locale 推断为 English，也不暴露前像/路径/原始未知值。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
+use serde::{
+    de::{value::MapAccessDeserializer, Error, MapAccess, Visitor},
+    Deserialize, Deserializer,
+};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
-use std::fs;
+use std::{borrow::Cow, fmt, fs, marker::PhantomData};
 
 use super::paths::validate_relative_directory;
 use super::{
@@ -125,45 +129,86 @@ fn observe_locale(locale: Option<&Value>) -> LocaleObservation {
 }
 
 /// 应用共享的原生资源闭包：仅允许单条目标语言 strings 记录中的 UI-text。
+// Serde structs also accept positional arrays. Require a JSON object at both
+// record and leaf boundaries, even for a single-field UI-text value.
+struct Object<T>(T);
+
+impl<'de, T: Deserialize<'de>> Deserialize<'de> for Object<T> {
+    fn deserialize<D: Deserializer<'de>>(reader: D) -> Result<Self, D::Error> {
+        struct OnlyMap<T>(PhantomData<T>);
+        impl<'de, T: Deserialize<'de>> Visitor<'de> for OnlyMap<T> {
+            type Value = Object<T>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("a native language pack object")
+            }
+            fn visit_map<M: MapAccess<'de>>(self, map: M) -> Result<Self::Value, M::Error> {
+                T::deserialize(MapAccessDeserializer::new(map)).map(Object)
+            }
+        }
+        reader.deserialize_map(OnlyMap(PhantomData))
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct StringsRecord {
+    #[serde(rename = "type")]
+    kind: String,
+    language: String,
+    #[serde(rename = "value", deserialize_with = "validate_entries")]
+    _entries: (),
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct UiEntry<'a> {
+    #[serde(borrow, rename = "UI-text")]
+    text: Cow<'a, str>,
+}
+
+// Read every entry on every validation, without retaining a second copy of the pack.
+fn validate_entries<'de, D: Deserializer<'de>>(reader: D) -> Result<(), D::Error> {
+    struct Entries;
+    impl<'de> Visitor<'de> for Entries {
+        type Value = ();
+        fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+            f.write_str("a nonempty map of UI-text entries")
+        }
+        fn visit_map<M: MapAccess<'de>>(self, mut map: M) -> Result<(), M::Error> {
+            let mut empty = true;
+            while let Some((key, Object(entry))) = map.next_entry::<String, Object<UiEntry>>()? {
+                if entry.text.trim().is_empty() {
+                    return Err(M::Error::custom(format!(
+                        "native string {key:?} has invalid UI-text"
+                    )));
+                }
+                empty = false;
+            }
+            if empty {
+                return Err(M::Error::custom(
+                    "native strings value must contain UI-text entries",
+                ));
+            }
+            Ok(())
+        }
+    }
+    reader.deserialize_map(Entries)
+}
+
 pub(super) fn validate_native_pack(product_language: &str, bytes: &[u8]) -> Result<(), String> {
     let native_locale = super::super::user_language::native_locale_for(product_language)?;
     if product_language == "en" {
         return Err("English is a restore action, not a user language pack".to_string());
     }
-    let document: Value = serde_json::from_slice(bytes)
-        .map_err(|error| format!("native language pack is invalid JSON: {error}"))?;
-    let records = document
-        .as_array()
-        .filter(|records| records.len() == 1)
-        .ok_or_else(|| {
-            "native language pack must contain exactly one strings record".to_string()
-        })?;
-    let record = records[0]
-        .as_object()
-        .filter(|record| record.len() == 3)
-        .ok_or_else(|| "native language pack record has an invalid shape".to_string())?;
-    if record.get("type").and_then(Value::as_str) != Some("strings") {
+    let [Object(record)]: [Object<StringsRecord>; 1] =
+        serde_json::from_slice(bytes).map_err(|e| format!("invalid native language pack: {e}"))?;
+    if record.kind != "strings" {
         return Err("native language pack record type must be strings".to_string());
     }
-    if record.get("language").and_then(Value::as_str) != Some(native_locale) {
+    if record.language != native_locale {
         return Err(format!(
             "native language pack locale does not match target {product_language}"
         ));
-    }
-    let values = record
-        .get("value")
-        .and_then(Value::as_object)
-        .filter(|values| !values.is_empty())
-        .ok_or_else(|| "native strings value must contain UI-text entries".to_string())?;
-    for (key, leaf) in values {
-        let leaf = leaf
-            .as_object()
-            .filter(|leaf| leaf.len() == 1)
-            .ok_or_else(|| format!("native string {key:?} must contain only UI-text"))?;
-        leaf.get("UI-text")
-            .and_then(Value::as_str)
-            .filter(|text| !text.trim().is_empty())
-            .ok_or_else(|| format!("native string {key:?} has invalid UI-text"))?;
     }
     Ok(())
 }

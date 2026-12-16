@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖Windows CI输入准备器、冻结官方宿主target与Windows 2.8.2构建包装器。
  * [OUTPUT]: 验证 native 插件同源 EXE 准入、固定2.8.2 MSI/五项文件摘要、admin提取边界、Qt输入、GITHUB_ENV与PowerShell真实语法。
- * [POS]: Windows CI输入准备器合同；Windows调用Parser.ParseFile，不执行产品脚本。
+ * [POS]: Windows CI输入准备器合同；用Parser.ParseFile逐处变异续行，不执行产品脚本。其他平台可显式指定CAVALRY_I18N_PWSH。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 'use strict';
@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const { runPowerShellScript } = require('./powershell_command.js');
+const { runPowerShellContract } = require('./powershell_command.js');
 const { makeTempDir, cleanupTempDirs } = require('./test_temp_dir.js');
 test.after(cleanupTempDirs);
 
@@ -132,19 +132,23 @@ test('the syntax driver keeps its PowerShell file contract', () => {
   ]);
 });
 
-test('Windows PowerShell parser accepts each production script without executing it', {
-  skip: process.platform === 'win32' ? false : 'requires a Windows PowerShell host',
+test('PowerShell parses production scripts and rejects each misplaced continuation without running them', {
+  skip: process.platform === 'win32' || process.env.CAVALRY_I18N_PWSH ? false : 'requires a PowerShell host',
 }, () => {
-  for (const targetPath of productionPowerShellFiles) {
-    const result = runPowerShellScript(parserPath, ['-Path', targetPath]);
-    assert.equal(
-      result.status,
-      0,
-      `PowerShell parser rejected ${path.basename(targetPath)} via ${result.command}`
-    );
+  function parse(file, expected, label) {
+    const result = runPowerShellContract(parserPath, ['-Path', file]);
+    assert.equal(result.status, expected, `${label}: ${result.stderr || result.command || file}`);
+    if (expected && result.stderr !== undefined) assert.ok(result.stderr.includes(`${file}:`));
   }
+  for (const file of productionPowerShellFiles) parse(file, 0, path.basename(file));
   const invalid = path.join(makeTempDir(), 'invalid.ps1');
   fs.writeFileSync(invalid, 'if ($true\n -or $false) {}\n');
-  assert.equal(runPowerShellScript(parserPath, ['-Path', invalid]).status, 1,
-    'the real parser must reject the original broken continuation pattern');
+  parse(invalid, 1, 'original broken continuation');
+  const joins = [...script.matchAll(/ -(?:or|and)(?=\r?\n)/g)];
+  assert.ok(joins.length > 0);
+  for (const { 0: operator, index } of joins) {
+    const suffix = script.slice(index + operator.length).trimStart();
+    fs.writeFileSync(invalid, `\uFEFF${script.slice(0, index)}\r\n    ${operator} ${suffix}`);
+    parse(invalid, 1, `misplaced ${operator} at offset ${index}`);
+  }
 });

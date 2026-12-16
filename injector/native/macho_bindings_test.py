@@ -1,11 +1,12 @@
 """
 [INPUT]: 依赖 LLVM Bind/Lazy bind 格式与候选绑定合同。
-[OUTPUT]: 验证列解析、精确库名、slot、flat反例及多合同汇总。
+[OUTPUT]: 验证列解析、精确库名、slot、flat反例及多合同汇总，逐符号枚举绑定槽与库归属。
 [POS]: macho_bindings.py 的离线单元测试；不调用 xcrun 或构建工具。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
 from __future__ import annotations
 
+from itertools import product
 import unittest
 from unittest.mock import patch
 
@@ -114,17 +115,16 @@ __DATA_CONST __interpose 0x00065120 pointer 0 QtWidgets __ZN7QWidget9addActionEP
         self.assertEqual(len(errors), 1)
         self.assertIn("missing QtWidgets binding", errors[0])
 
-    def test_x86_popup_gate_allows_unrelated_flat_binding(self) -> None:
-        rows = (
-            Binding("__interpose", 0x2000, "QtWidgets", POPUP),
-            Binding("__got", 0x3000, "QtWidgets", POPUP),
-            Binding("__got", 0x4000, "flat-namespace", "unrelated_symbol"),
-        )
-        self.assertEqual(
-            validate_bindings(rows, [BindingRequirement(
-                POPUP, "QtWidgets", ("__interpose", "__got"))]),
-            [],
-        )
+    def test_required_slots_and_library_are_independent_of_unrelated_flat_bindings(self) -> None:
+        slots = ("__interpose", "__got", "__la_symbol_ptr")
+        for symbol, library in ((POPUP, "QtWidgets"), (DEMO, "libCore")):
+            req = BindingRequirement(symbol, library, slots[:2])
+            for owners in product((None, library, "flat-namespace", library + "Extra"), repeat=3):
+                rows = [Binding(slot, i, owner, symbol) for i, (owner, slot)
+                        in enumerate(zip(owners, slots)) if owner is not None]
+                rows.append(Binding("__got", 0x4000, "flat-namespace", "unrelated_symbol"))
+                valid = owners[:2] == (library, library) and owners[2] in (None, library)
+                self.assertEqual(not validate_bindings(rows, [req]), valid, (symbol, owners))
 
     def test_demo_text_from_file_requires_both_libcore_slots(self) -> None:
         old_candidate = parse_bind_table(f"""\

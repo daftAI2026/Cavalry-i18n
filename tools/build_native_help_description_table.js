@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 依赖显式2.8.0/2.8.1/2.8.2官方四份MetaData、各版本SHA审批、旧四语数据和source-bound补译。
- * [OUTPUT]: 在仓外生成不依赖文档ABI的386/17说明表、403根排版表及回执。
+ * [OUTPUT]: 在仓外生成不依赖文档ABI的分表严格有序386/17说明表、403根排版表及回执。
  * [POS]: tools构建期投影；不改仓库资源，不接入UI-text或默认发布链。
  * 构建与整轮表复用同一版本增量顺序。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -171,6 +171,10 @@ function renderCppEntries(tableName, entries) {
       if (typeof value !== 'string' || value.length === 0) throw new Error(`entry ${index} lacks ${field}`);
       return `std::string_view{${cppLiteral(value, `${field}[${index}]`)}, ${Buffer.byteLength(value, 'utf8')}}`;
     });
+    if (index && Buffer.compare(Buffer.from(entries[index - 1].runtimeName),
+        Buffer.from(entry.runtimeName)) >= 0) {
+      throw new Error(`${tableName} runtimeName must strictly increase in UTF-8 order at row ${index}`);
+    }
     return `    {${values.join(', ')}},`;
   });
   return [

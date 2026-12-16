@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 合成官网/Issues/API与监控工作流配置。
- * [OUTPUT]: 核验版本比较、官网漂移拒绝、关闭issue去重、翻译影响范围提醒及最小写入边界。
+ * [OUTPUT]: 枚举版本轴、验证数值顺序和翻译影响范围提醒，核验官网漂移拒绝、关闭issue去重及最小写入边界。
  * [POS]: 版本监控离线行为合同，不触网或创建真实issue。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -54,8 +54,24 @@ test('Action discoveries carry the exact workflow run provenance', async () => {
   await assert.rejects(watch(options({ runUrl: 'https://example.com/fake' })), /workflow run/);
 });
 
-test('new-version issues scope checks to translation impact rather than all host features', async () => {
-  const { body } = await watch(options());
+test('the first differing version component determines scope and whether to read notes', async () => {
+  for (let axis = 0; axis < 3; axis++) {
+    for (const delta of [-1, 0, 1]) {
+      const baseline = [9, 9, 9], next = [...baseline];
+      next[axis] += delta;
+      if (delta) next.fill(delta > 0 ? 0 : 99, axis + 1);
+      const version = next.join('.');
+      let reads = 0;
+      const result = await watch(options({baseline:baseline.join('.'), read: async () =>
+        ++reads === 1 ? home(version, '/docs/tech-info/release-notes/' + version + '/')
+          : '<h1>' + version + ' Release Notes</h1>'}));
+      assert.equal(reads, delta > 0 ? 2 : 1);
+      assert.equal(result.status, delta > 0 ? 'would-create' : 'current');
+      if (delta > 0) assertImpactScope(result.body);
+    }
+  }
+});
+function assertImpactScope(body) {
   assert.match(body, /按实际变更确定范围/);
   assert.match(body, /不自动新增宿主功能或全量验收任务/);
   assert.match(body, /只有翻译改动实际影响其路径时/);
@@ -63,13 +79,7 @@ test('new-version issues scope checks to translation impact rather than all host
   assert.match(body, /字体或启动路径变化时检查首帧/);
   assert.match(body, /不能仅替换 UUID 或放宽版本门/);
   assert.doesNotMatch(body, /- \[ \] 核查 CLI、后台渲染及官方移除功能/);
-});
-test('equal/older version does not fetch notes or touch Issues', async () => {
-  let reads = 0;
-  const result = await watch(options({ baseline: '2.8.1', read: async () => { reads++; return home(); } }));
-  assert.equal(result.status, 'current');
-  assert.equal(reads, 1);
-});
+}
 test('direct all-state issue list deduplicates even closed issues, ignoring PRs', async () => {
   for (const existing of [
     { state: 'closed', body: '<!-- cavalry-upstream-release:2.8.1 -->' },

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 纯 Dependency NodeView ABI 合同、adapter frame reader与合成只读栈槽。
- * [OUTPUT]: 验证两种header布局、取this帧和捕获的UTF8省略损坏样本。
+ * [OUTPUT]: 验证两种header布局、取this帧、完整owner布尔域、混合UTF8所有切点与实测损坏样本。
  * [POS]: 不加载 Cavalry、Qt 或 Skia 的离线 adapter合同 smoke source。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -214,6 +214,34 @@ bool drawReadsDrawableFrameReceiver(std::uintptr_t drawReturnOffset) noexcept
     return accepted && proof.exactSkiaCaller && proof.exactLinaCallChain &&
         textView == reinterpret_cast<const void *>(kTextViewAddress);
 }
+// The oracle uses the construction boundaries, independently of the production decoder.
+bool allElisionCuts()
+{
+    using namespace dependency_node_font::policy;
+    for (const char *first : {"a", "é", "字", "🍵"}) {
+        for (const char *second : {"z", "ß", "語", "🌙"}) {
+            const std::string name = std::string(first) + second;
+            const std::size_t boundary = std::strlen(first);
+            for (std::size_t cut = 0; cut <= name.size(); ++cut) {
+                std::string span = name.substr(0, cut) + "...";
+                const auto repair = [&] {
+                    return repairedElisionPrefix(reinterpret_cast<const unsigned char *>(name.data()),
+                                                 name.size(), span.data(), span.size(), 0);
+                };
+                const auto expected = cut == 0 || cut == boundary || cut == name.size()
+                    ? kUnchangedTextSpan : cut < boundary ? 0 : boundary;
+                if (repair() != expected) return false;
+                for (auto &byte : span) {
+                    byte ^= 1;
+                    if (repair() != kUnchangedTextSpan) return false;
+                    byte ^= 1;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 bool elisionPreservesCompleteCharactersAndUnrelatedSpans()
 {
     namespace policy = dependency_node_font::policy;
@@ -260,6 +288,12 @@ int main()
     if (!drawReadsDrawableFrameReceiver(0x47caf0)) return 4;
     if (!finalNodeViewChildrenUseBothHeaderSlots(false)) return 5;
     if (!finalNodeViewChildrenUseBothHeaderSlots(true)) return 6;
-    if (!elisionPreservesCompleteCharactersAndUnrelatedSpans()) return 7;
+    if (!elisionPreservesCompleteCharactersAndUnrelatedSpans() || !allElisionCuts()) return 7;
+    for (unsigned mask = 0; mask < 1024; ++mask) {
+        const auto bit = [mask](unsigned i) { return (mask & (1U << i)) != 0; };
+        OwnerProof state{bit(0), bit(1), bit(2), bit(3), bit(4),
+                         bit(5), bit(6), bit(7), bit(8), bit(9)};
+        if (dependency_node_font::policy::completeOwnerProof(state) != (mask == 1023)) return 8;
+    }
     return 0;
 }

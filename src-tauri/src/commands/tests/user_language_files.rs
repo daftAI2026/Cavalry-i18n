@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 user_language_files 的临时 profile fixture、typed locale 投影与耐久回执。
- * [OUTPUT]: 验证回执事务/恢复与drift拒绝；计数合同锁定新pending验证一次及ready回调写前只调用一次；Windows子模块验证分离Local/Roaming布局的生产事务。
+ * [OUTPUT]: 逐叶破坏三语包并验证拒绝时零写入，按三语和四个中断点验证重启准入、恢复幂等性及drift拒绝；计数合同锁定新pending验证一次及ready回调写前只调用一次；Windows子模块验证分离Local/Roaming布局的生产事务。
  * [POS]: commands/tests 的 transaction recovery 合同；real tempfile staging 只做预发布乐观比较，不证明 OS 原子 CAS；不访问真实 Cavalry、IPC、安装 bundle 或 profile。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -186,6 +186,109 @@ fn rollback_restores_absent_locale_and_absent_resource_exactly() {
 }
 
 #[test]
+fn restart_requires_a_current_profile_after_each_transition() {
+    use crate::commands::native_user::restart_profile_admission as admit;
+    for language in ["zh-Hans", "zh-Hant", "ja_JP"] {
+        let fixture = Fixture::new(json!({"locale":typed_locale("en-GB"),"keep":42}), None);
+        let paths = &fixture.paths;
+        let pack = synthetic_pack(language, "fixture display");
+        user_language_files::apply(paths, language, &pack).unwrap();
+        admit(paths).unwrap();
+        for path in [paths.strings(), paths.receipt()] {
+            let bytes = fs::read(path).unwrap();
+            let permissions = fs::metadata(path).unwrap().permissions();
+            #[cfg(unix)]
+            if path == paths.strings() {
+                use std::os::unix::fs::PermissionsExt;
+                fs::set_permissions(path, fs::Permissions::from_mode(permissions.mode() ^ 0o040))
+                    .unwrap();
+                assert!(admit(paths).is_err());
+                fs::set_permissions(path, permissions.clone()).unwrap();
+                admit(paths).unwrap();
+            }
+            for broken in [Some(b"drift".as_slice()), None] {
+                if let Some(content) = broken {
+                    fs::write(path, content).unwrap();
+                } else {
+                    fs::remove_file(path).unwrap();
+                }
+                assert!(admit(paths).is_err());
+                assert_eq!(fs::read(path).ok().as_deref(), broken);
+                fs::write(path, &bytes).unwrap();
+                fs::set_permissions(path, permissions.clone()).unwrap();
+                admit(paths).unwrap();
+            }
+        }
+        assert!(user_language_files::apply_with_interrupt(
+            paths,
+            language,
+            &pack,
+            Some(InterruptAfter::ResourcePublish)
+        )
+        .is_err());
+        assert!(admit(paths).is_err());
+        assert_eq!(
+            user_language_files::recover_interrupted(paths).unwrap(),
+            RecoveryOutcome::Completed
+        );
+        admit(paths).unwrap();
+    }
+}
+
+#[test]
+#[cfg(unix)]
+fn interrupted_apply_converges_and_rollback_preserves_unrelated_preferences() {
+    for (language, locale) in [
+        ("zh-Hans", "zh-Hans"),
+        ("zh-Hant", "zh-Hant"),
+        ("ja_JP", "ja"),
+    ] {
+        for point in [
+            InterruptAfter::DirectoryIntent,
+            InterruptAfter::DirectoryCreate,
+            InterruptAfter::ResourcePublish,
+            InterruptAfter::LocalePublish,
+        ] {
+            for initial in [None, Some("en-GB"), Some("fr-FR")] {
+                let mut original = json!({"workspace": {"keep": [null, 3, "漢字"]}});
+                if let Some(value) = initial {
+                    original["locale"] = typed_locale(value);
+                    original["locale"]["extra"] = json!(true);
+                }
+                let f = Fixture::new(original.clone(), None);
+                let pack = synthetic_pack(language, "日本語 简体 繁體");
+                assert!(user_language_files::apply_with_interrupt(
+                    &f.paths,
+                    language,
+                    &pack,
+                    Some(point)
+                )
+                .is_err());
+                assert!(crate::commands::native_user::restart_profile_admission(&f.paths).is_err());
+                assert_eq!(
+                    user_language_files::recover_interrupted(&f.paths).unwrap(),
+                    RecoveryOutcome::Completed
+                );
+                assert_eq!(
+                    user_language_files::recover_interrupted(&f.paths).unwrap(),
+                    RecoveryOutcome::NothingPending
+                );
+                crate::commands::native_user::restart_profile_admission(&f.paths).unwrap();
+                assert_eq!(f.preferences()["locale"]["value"], locale);
+                assert_eq!(f.preferences()["workspace"], original["workspace"]);
+                assert_eq!(f.strings().as_deref(), Some(pack.as_slice()));
+                assert_eq!(
+                    user_language_files::rollback(&f.paths).unwrap(),
+                    RestoreOutcome::Restored
+                );
+                assert_eq!(f.preferences(), original);
+                assert!(f.strings().is_none() && !f.paths.receipt().exists());
+            }
+        }
+    }
+}
+
+#[test]
 #[cfg(unix)]
 fn restore_english_is_fixed_en_gb_and_restores_only_owned_resource_state() {
     let original_locale = json!({
@@ -287,25 +390,73 @@ fn first_apply_refuses_unowned_namespace_resource() {
 
 #[test]
 fn apply_rejects_non_single_strings_pack_and_foreign_native_locale() {
-    let invalid_packs: [&[u8]; 5] = [
-        b"not JSON",
-        br#"[{"type":"strings","language":"ja","value":{"key":{"UI-text":"text"}}}]"#,
-        br#"[{"type":"nodeStrings","language":"zh-Hans","value":{"key":{"UI-text":"text"}}}]"#,
-        br#"[{"type":"strings","language":"zh-Hans","value":{"key":{"UI-text":"text","notes":[]}}}]"#,
-        br#"[{"type":"strings","language":"zh-Hans","value":{"key":{"UI-text":"text"}}},{"type":"strings","language":"zh-Hans","value":{"other":{"UI-text":"text"}}}]"#,
-    ];
-    for pack in invalid_packs {
-        let original = json!({"locale": typed_locale("en-GB"), "keep": true});
-        let fixture = Fixture::new(original.clone(), None);
-        let preferences_before = fs::read(fixture.paths.preferences()).unwrap();
-
-        assert!(user_language_files::apply(&fixture.paths, "zh-Hans", pack).is_err());
-        assert_eq!(
-            fs::read(fixture.paths.preferences()).unwrap(),
-            preferences_before
-        );
-        assert_eq!(fixture.strings(), None);
-        assert!(!fixture.paths.receipt().exists());
+    for (language, locale) in [
+        ("zh-Hans", "zh-Hans"),
+        ("zh-Hant", "zh-Hant"),
+        ("ja_JP", "ja"),
+    ] {
+        let fixture = Fixture::new(json!({"locale":typed_locale("en-GB"), "keep":true}), None);
+        let before = fs::read(fixture.paths.preferences()).unwrap();
+        let reject = |bytes: &[u8]| {
+            assert!(
+                user_language_files::apply(&fixture.paths, language, bytes).is_err(),
+                "accepted {}",
+                String::from_utf8_lossy(bytes)
+            );
+            assert_eq!(fs::read(fixture.paths.preferences()).unwrap(), before);
+            assert!(fixture.strings().is_none() && !fixture.paths.receipt().exists());
+        };
+        let entries =
+            json!({"a":{"UI-text":"文本"},"b":{"UI-text":"日本語"},"c":{"UI-text":"line\n2"}});
+        let record = json!({"type":"strings", "language":locale, "value":entries});
+        reject(b"not JSON");
+        for foreign in ["zh-Hans", "zh-Hant", "ja_JP"] {
+            if language != foreign {
+                reject(&synthetic_pack(foreign, "text"));
+            }
+        }
+        for missing in ["type", "language", "value"] {
+            let mut row = record.clone();
+            row.as_object_mut().unwrap().remove(missing);
+            reject(&serde_json::to_vec(&[row]).unwrap());
+        }
+        for document in [
+            json!(null),
+            json!([]),
+            record.clone(),
+            json!([record, record]),
+            json!([["strings", locale, entries]]),
+        ] {
+            reject(&serde_json::to_vec(&document).unwrap());
+        }
+        for (key, value) in [
+            ("type", json!("nodeStrings")),
+            ("language", json!("en")),
+            ("extra", json!(true)),
+            ("value", json!({})),
+            ("value", json!([])),
+        ] {
+            let mut row = record.clone();
+            row[key] = value;
+            reject(&serde_json::to_vec(&[row]).unwrap());
+        }
+        for key in ["a", "b", "c"] {
+            for leaf in [
+                json!(null),
+                json!({}),
+                json!(["label"]),
+                json!({"UI-text":123}),
+                json!({"UI-text":" \n\t　"}),
+                json!({"UI-text":"text","notes":[]}),
+            ] {
+                let mut row = record.clone();
+                row["value"][key] = leaf;
+                reject(&serde_json::to_vec(&[row]).unwrap());
+            }
+        }
+        let valid = serde_json::to_vec_pretty(&[record]).unwrap();
+        user_language_files::apply(&fixture.paths, language, &valid).unwrap();
+        assert_eq!(fixture.strings().as_deref(), Some(valid.as_slice()));
     }
 }
 

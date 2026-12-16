@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖NRT apply测试fixture、schema 1/2 baseline与owner模拟器。
- * [OUTPUT]: 验证旧baseline拒绝新写入及旧八槽owner英文恢复。
+ * [OUTPUT]: 验证旧baseline拒绝新写入及旧八槽owner逐项缺失或多声明槽位时只读拒绝，完整时可英文恢复。
  * [POS]: NRT Keychain向后兼容合同；旧owner不拥有Extension，恢复保留原厂前像。
  * Fixture不证明厂商身份；本模块不启动App或读取用户profile。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -100,6 +100,35 @@ fn legacy_owner_8_slot_read_write_refusal_and_english_restore_preserve_vendor_ex
             .remove("Contents/Frameworks/libExtensionLayer.dylib");
         if schema_version == 1 {
             owner.as_object_mut().unwrap().remove("runtimeSourceSha256");
+        }
+        // No partial owner or extra claim on the vendor extension authorizes a restore.
+        let slots = owner["slots"].as_object().unwrap();
+        let untouched = inventory_bundle(&f.app).unwrap();
+        let commands = signer.commands.len();
+        for missing in slots.keys().map(Some).chain([None]) {
+            let mut bad = owner.clone();
+            let claims = bad["slots"].as_object_mut().unwrap();
+            match missing {
+                Some(key) => {
+                    claims.remove(key);
+                }
+                None => {
+                    claims.insert(
+                        "Contents/Frameworks/libExtensionLayer.dylib".into(),
+                        slots.values().next().unwrap().clone(),
+                    );
+                }
+            }
+            let bytes = serde_json::to_vec_pretty(&bad).unwrap();
+            fs::write(&owner_path, &bytes).unwrap();
+            assert!(
+                privilege::load_owned_native_runtime_details(&f.state, &f.app, &mut signer)
+                    .is_err(),
+                "schema {schema_version}, changed claim {missing:?}"
+            );
+            assert_eq!(signer.commands.len(), commands);
+            assert_eq!(fs::read(&owner_path).unwrap(), bytes);
+            assert_eq!(inventory_bundle(&f.app).unwrap(), untouched);
         }
         let mut old_bytes = serde_json::to_vec_pretty(&owner).unwrap();
         old_bytes.push(b'\n');

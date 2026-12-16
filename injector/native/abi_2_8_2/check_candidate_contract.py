@@ -1,6 +1,6 @@
 """
-[INPUT]: 依赖候选源码、冻结表、Frameworks与LLVM候选Bind表。
-[OUTPUT]: 核验225槽GetPath、共享字体factory入口及FPS/Graph/标题/Fast/Mesh ABI；聚合two-level绑定错误。
+[INPUT]: 依赖候选源码、冻结表、共享Mach-O字节窗、Frameworks与LLVM候选Bind表。
+[OUTPUT]: 固定2.8.2静态检查目标，核验225槽GetPath、共享字体factory入口及FPS/Graph/标题/Fast/Mesh ABI；聚合two-level绑定错误。
 [POS]: 候选静态门；核GetPath精确veneer、source-bound文本与二进制ABI。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -9,18 +9,19 @@ from __future__ import annotations
 import json
 import pathlib
 import re
-import struct
 import subprocess
 import sys
-import tempfile
 import xml.etree.ElementTree as ET
 
+from x86_macho_contract import read_text_bytes
 from getpath_mesh_source_contract import verify_mesh_getpath_contract
 from getpath_toolhelp_source_contract import verify_toolhelp_source_contract
 from macho_bindings import (
     BindingRequirement, read_bindings, validate_bindings,
     validate_no_flat_namespace,
 )
+
+TARGET_VERSION = "2.8.2"
 
 
 def run(*command: str) -> str:
@@ -163,53 +164,10 @@ def nm_symbol_offset(image: pathlib.Path, symbol: str) -> int | None:
 def arm64_macho_bytes_at(
     image: pathlib.Path, offset: int, length: int, out_dir: pathlib.Path,
 ) -> bytes:
-    architectures = run("xcrun", "lipo", "-archs", str(image)).split()
-    require("arm64" in architectures, f"映像缺少arm64 slice: {image.name}")
-    with tempfile.TemporaryDirectory(prefix="fast-caller.", dir=out_dir) as temp:
-        selected = image
-        if len(architectures) > 1:
-            selected = pathlib.Path(temp) / image.name
-            run("xcrun", "lipo", "-thin", "arm64", "-output",
-                str(selected), str(image))
-        file_size = selected.stat().st_size
-        with selected.open("rb") as stream:
-            header = stream.read(32)
-            require(len(header) == 32, f"Mach-O头不完整: {image.name}")
-            magic, cpu_type = struct.unpack_from("<II", header)
-            require(magic == 0xFEEDFACF and cpu_type == 0x0100000C,
-                    f"arm64 Mach-O格式不匹配: {image.name}")
-            command_count = struct.unpack_from("<I", header, 16)[0]
-            cursor = 32
-            text_segment = None
-            for _ in range(command_count):
-                stream.seek(cursor)
-                command_header = stream.read(8)
-                require(len(command_header) == 8,
-                        f"Mach-O load command不完整: {image.name}")
-                command, command_size = struct.unpack("<II", command_header)
-                require(command_size >= 8 and cursor + command_size <= file_size,
-                        f"Mach-O load command越界: {image.name}")
-                if command == 0x19 and command_size >= 72:
-                    stream.seek(cursor + 8)
-                    name = stream.read(16).split(b"\0", 1)[0]
-                    stream.seek(cursor + 24)
-                    vm_address, vm_size, file_offset, file_bytes = struct.unpack(
-                        "<QQQQ", stream.read(32))
-                    if name == b"__TEXT":
-                        text_segment = (vm_address, vm_size,
-                                        file_offset, file_bytes)
-                cursor += command_size
-            require(text_segment is not None and
-                    text_segment[0] == 0 and text_segment[2] == 0,
-                    "dylib __TEXT必须从映像偏移0映射")
-            require(offset + length <= text_segment[1] and
-                    offset + length <= text_segment[3] and
-                    offset + length <= file_size,
-                    "Fast调用窗超出Extension __TEXT")
-            stream.seek(offset)
-            data = stream.read(length)
-            require(len(data) == length, "Fast调用窗读取不完整")
-            return data
+    try:
+        return read_text_bytes(image, offset, length, "arm64")
+    except ValueError as error:
+        raise SystemExit(str(error)) from error
 
 
 def verify_font_factory_contract(
