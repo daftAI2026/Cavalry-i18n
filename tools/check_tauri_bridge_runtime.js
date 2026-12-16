@@ -2,7 +2,7 @@
 /**
  * [INPUT]: renderer bridge/user-profile-text/ui-text/language-scope/version-guidance/icons/select/tooltip/path/operation-log/permission-handoff/update-progress/toast/support-footer/about/window-controls/app.js 与最小 fake DOM、Tauri invoke/Channel fake。
  * [OUTPUT]: 验证更新说明与既有安装、恢复链路隔离； 验证2.8正常启动沿用p12待机且真实故障保留；SDK组件用公开属性/事件fixture（真实行为另由浏览器验收）；验证unset/explicit共用English标签且不改变恢复能力；验证单行关注 footer 四语文案/提示/无障碍名称与 GitHub/X/小红书固定 ID 分发；验证 About「关注」文案和平台区分的四语名称；验证旧宿主四语不支持提示、2.7.2专用p12入口和禁用Switch；保留 camelCase scope/错误白名单、严格 Restore/恢复语义、失败 Activity 刷新前后的安装目录与配置文件写入提示、恢复文件提醒、局部外链 Toast、任务流、权限、Updater 与组件状态机合同。
- * [POS]: renderer 生产源的 Node VM 运行时契约；不虚称真实 WebView、packaged CSP 或 Tauri shell 验证。
+ * [POS]: renderer 的 Node VM 契约，核 Windows 对账提示及恢复动作；实际 WebView、CSP 与 Tauri 壳另验。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 const test = require('node:test');
@@ -1214,7 +1214,8 @@ test('Windows englishRestoreNeeded residue is actionable through Restore despite
   assert.equal(r.elements['#restoreButton'].disabled, false, 'Windows residue may restore without a baseline snapshot');
   assert.equal(r.elements['#applyButton'].disabled, true, 'Restore remains actionable without silently choosing a new target language');
   assert.equal(activityTitle(r), 'Restore Cavalry to finish cleanup');
-  assert.match(activityText(r), /previous Windows language setup/i);
+  assert.match(activityText(r), /Windows language files need to be checked\. Choose Restore English/);
+  assert.doesNotMatch(activityText(r), /still active/i);
   r.elements['#restoreButton'].listeners.get('click')[0]();
   r.elements['#modalPrimaryButton'].listeners.get('click')[0]();
   await flush();
