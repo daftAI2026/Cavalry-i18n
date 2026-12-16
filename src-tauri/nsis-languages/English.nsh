@@ -1,6 +1,6 @@
 ; [INPUT]: 依赖 Tauri NSIS 模板的 PRODUCTNAME、VERSION 与 English 语言常量
 ; [OUTPUT]: 对外提供 English 安装/卸载消息，并在确认页限定应用数据为 Switcher 设置
-; [POS]: nsis-languages 的 English 消息表；键集合与 Tauri CLI 2.12.4 默认表同构，只收窄 deleteAppData 的产品语义
+; [POS]: nsis-languages 的 English 消息表；键集合与 Tauri CLI 2.13.1 默认表同构，只收窄 deleteAppData 的产品语义
 ; [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
 LangString addOrReinstall ${LANG_ENGLISH} "Add/Reinstall components"
@@ -13,20 +13,21 @@ LangString chooseHowToInstall ${LANG_ENGLISH} "Choose how you want to install ${
 LangString createDesktop ${LANG_ENGLISH} "Create desktop shortcut"
 LangString dontUninstall ${LANG_ENGLISH} "Do not uninstall"
 LangString dontUninstallDowngrade ${LANG_ENGLISH} "Do not uninstall (Downgrading without uninstall is disabled for this installer)"
+LangString noPermissionToCloseApp ${LANG_ENGLISH} "Insufficient permissions to close {{product_name}}, please close it and try again"
 LangString failedToKillApp ${LANG_ENGLISH} "Failed to kill {{product_name}}. Please close it first then try again"
 LangString installingWebview2 ${LANG_ENGLISH} "Installing WebView2..."
 LangString newerVersionInstalled ${LANG_ENGLISH} "A newer version of ${PRODUCTNAME} is already installed! It is not recommended that you install an older version. If you really want to install this older version, it's better to uninstall the current version first. Select the operation you want to perform and click Next to continue."
 LangString older ${LANG_ENGLISH} "older"
-LangString olderOrUnknownVersionInstalled ${LANG_ENGLISH} "An $R4 version of ${PRODUCTNAME} is installed on your system. It's recommended that you uninstall the current version before installing. Select the operation you want to perform and click Next to continue."
+LangString olderOrUnknownVersionInstalled ${LANG_ENGLISH} "An $ExistingVersionKind version of ${PRODUCTNAME} is installed on your system. It's recommended that you uninstall the current version before installing. Select the operation you want to perform and click Next to continue."
 LangString silentDowngrades ${LANG_ENGLISH} "Downgrades are disabled for this installer, can't proceed with the silent installer, please use the graphical interface installer instead.$\n"
 LangString unableToUninstall ${LANG_ENGLISH} "Unable to uninstall!"
 LangString uninstallApp ${LANG_ENGLISH} "Uninstall ${PRODUCTNAME}"
 LangString uninstallBeforeInstalling ${LANG_ENGLISH} "Uninstall before installing"
 LangString unknown ${LANG_ENGLISH} "unknown"
 LangString webview2AbortError ${LANG_ENGLISH} "Failed to install WebView2! The app can't run without it. Try restarting the installer."
-LangString webview2DownloadError ${LANG_ENGLISH} "Error: Downloading WebView2 Failed - $0"
+LangString webview2DownloadError ${LANG_ENGLISH} "Error: Downloading WebView2 Failed - $Webview2DownloadResult"
 LangString webview2DownloadSuccess ${LANG_ENGLISH} "WebView2 bootstrapper downloaded successfully"
 LangString webview2Downloading ${LANG_ENGLISH} "Downloading WebView2 bootstrapper..."
-LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $1"
+LangString webview2InstallError ${LANG_ENGLISH} "Error: Installing WebView2 failed with exit code $Webview2InstallExitCode"
 LangString webview2InstallSuccess ${LANG_ENGLISH} "WebView2 installed successfully"
 LangString deleteAppData ${LANG_ENGLISH} "Delete Switcher application data (Switcher settings only)"

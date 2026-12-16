@@ -1,7 +1,7 @@
 # Cavalry-i18n - Cavalry 的 macOS / Windows Tauri 桌面语言补丁器
 HTML + Javascript + Rust (Tauri) + Objective-C++ / C++ (Qt Injector / Windows generic translator + QPA delegate)
 
-UI SDK使用固定版本默认Web Components；SDK拥有焦点、搜索、弹层、队列及状态机，本地保留token皮肤、400×504默认窗口和单一业务/权限事务源。ui_sdk_components.json列出9类Web组件、日志跟随helper与7类业务组合；build_ui_sdk从公开组件入口生成离线包，ui-parity默认合同验业务接线与SDK约定，历史main精确对照单独保留。
+UI SDK 0.1.0-beta.25 使用默认 Web Components；SDK拥有焦点、搜索、弹层、队列及状态机，本地保留token皮肤、400×504默认窗口和单一业务/权限事务源。ui_sdk_components.json列出9类Web组件、日志跟随helper与7类业务组合；build_ui_sdk从公开组件入口生成离线包，ui-parity默认合同验业务接线与SDK约定，历史main精确对照单独保留。
 
 DMG 沿用 Tauri 配置，盖章和成品验证共用 tools/dmg_finder_layout.py 核对 Finder 实际底图引用、字号、图标大小及位置。
 当前生产目标是 Cavalry 2.8.2，沿已发布的 2.8.1 增量适配。17 组目录共 10485 键，另有 375 个补充键。三语增补 25 键、移除 8 个旧键，帮助 386 个常规根和 17 个 def 根。三平台分别验证原生运行时、打包及实屏，历史验收不转移。Windows 已按官方 MSI 核对依赖与调用位置，原生构建、安装和实屏待验。更新信息条走共享原生目录，三类弹窗链接由 upgrade_link_policy.h 只投影可见标签。
@@ -38,7 +38,7 @@ output/ - 只跟踪稳定地图与派生产物规则；实跑证据在仓外sess
 </directory>
 
 <config>
-.node-version - 本机Node 24.22.3；packageManager固定npm 12.2.2
+.node-version - 本机Node 24.24.0；packageManager固定npm 12.2.3
 src-tauri/tauri.native-windows-2.8.conf.json - Windows production-2.8模式的2.8.2运行时资源映射；官方MSI/PE身份独立锁定，语言包沿共享2.8.2 source digest门，历史2.8.0输入拒绝
 .gitignore - 排除依赖、构建、实跑和output派生产物；output仅保留CLAUDE与README稳定规则
 CAVALRY_2_8_MIGRATION_PLAN.md - 单2.8.0迁移唯一44项主账，44完成/0待办；§66.193记录2.8.0 p1正式发行及七资产/统一feed回读；Windows D-6/G-5按§66.189收口；§66.191记录2.8.0首发授权、1.1.0及生产tag启用；§5.2是待办导航，§66.149–151记录NRT Keychain、同源profile快路与真实恢复进度，§66.159–177记录四语footer、ARM内部包/恢复、5.367GiB清理、Save caption、验收复用纠偏、Intel隔离编译与Graph/官方示例新缺口；原动画不动。Intel实机不阻断，编译/反馈留XIA-187；Windows已在合批流程稳定后完成本机验收。完整225不变；普通GUI繁1.449秒、简4.309秒，不抵冷首装/恢复/完整性能/首帧。Guide79/79/79；本profile首启已完成，限定N/A各19、待验0，源分母各98。旧STOP§126限当次私档发布；新归档独立执行，功能分支已合入PR54，2.8.0 p1已按§66.193公开发行。私档不作为构建输入。
@@ -56,7 +56,7 @@ release.config.json - 冻结2.7.2 p12读取与合同profile；共享latest.json 
 release-2.8.config.json - 当前2.8.2统一latest.json release profile；固定cavalry-2.8.2-pN和三平台资产名，Intel/Windows生产闭包仍未就绪
 SECURITY.md - 支持渠道、私密漏洞上报、平台签名边界与 supply-chain 控制说明
 rust-toolchain.toml - CI/本地 Rust channel 固定入口，禁止 tag 构建漂移到浮动 stable
-requirements-ci.in / requirements-ci.txt - certifi 2026.10.19排除受损emSign信任链，Brotli双绑定锁定安全补丁；Qt SDK bootstrap 的 Python 顶层声明与完整 `--require-hashes` 锁定闭包；固定 CPython 3.14.10/Linux active set 另由漏洞策略精确绑定
+requirements-ci.in / requirements-ci.txt - certifi 2026.10.19排除受损emSign信任链，Brotli双绑定锁定安全补丁；Qt SDK bootstrap 的 Python 顶层声明与完整 `--require-hashes` 锁定闭包；固定 CPython 3.14.11/Linux active set 另由漏洞策略精确绑定
 requirements-audit.in / requirements-audit.txt - certifi与Qt构建锁同版；`pip-audit==2.10.1` 自身的独立顶层声明与 universal hash-locked 工具闭包，避免漏洞扫描器通过未锁定安装进入 CI
 src-tauri/Cargo.toml - Rust crate、Tauri v2 与后端依赖声明；dev调试行表由test继承，release默认不变
 src-tauri/Cargo.lock - Rust 依赖锁定文件，保证本地与 CI 构建同构
@@ -167,10 +167,10 @@ M88统一根因：同一CI候选在runner旧dyld_info中符号错位，LLVM绑�
 
 ## Node 工具链
 
-本机与CI固定Node 24.22.3、npm 12.2.2。
+本机与CI固定Node 24.24.0、npm 12.2.3。
 每个CI Node setup后显式安装并核验npm。
 工具链迁移时保留main的1.1.2版本；本次功能发布升为1.2.0。
-Tauri CLI/API与Rust统一2.12.4，tauri-build固定2.7.4；updater2.14.1要求已签版本。
+Tauri CLI与Rust固定2.13.1，API固定2.13.0，tauri-build固定2.8.1；updater2.14.1要求已签版本。
 Node合同在原生编译前拒绝单边升级。
 
 2.8.1生产沿已验2.8.0实现增量推进；共享composer按arm64/x86_64选择独立281 ABI，资源与release profile均锁2.8.1。Intel独立ABI、native编译和App成品门已过；Windows官方输入与runtime也已锁2.8.1。各平台实屏不互相代验，公开发行以三平台生产CI、updater签名和资产回读为准。

@@ -25,15 +25,25 @@ const {
 
 test.after(cleanupTempDirs);
 
-test('NSIS custom language tables retain the Tauri 2.12.4 message slots', () => {
-  // Official tauri-cli-v2.12.4 English.nsh, blob 50354a1fcf4e0c0145477d5992ff509fff138499.
+test('NSIS custom language tables retain the Tauri 2.13.1 message slots', () => {
+  // Official tauri-cli-v2.13.1 English.nsh, blob 962a747000b5d644d72fb958a8bdbf97b0cca32d.
   const expected = ['addOrReinstall', 'alreadyInstalled', 'alreadyInstalledLong', 'appRunning', 'appRunningOkKill',
     'chooseMaintenanceOption', 'chooseHowToInstall', 'createDesktop', 'dontUninstall', 'dontUninstallDowngrade',
-    'failedToKillApp', 'installingWebview2', 'newerVersionInstalled', 'older', 'olderOrUnknownVersionInstalled',
+    'noPermissionToCloseApp', 'failedToKillApp', 'installingWebview2', 'newerVersionInstalled', 'older', 'olderOrUnknownVersionInstalled',
     'silentDowngrades', 'unableToUninstall', 'uninstallApp', 'uninstallBeforeInstalling', 'unknown', 'webview2AbortError',
     'webview2DownloadError', 'webview2DownloadSuccess', 'webview2Downloading', 'webview2InstallError', 'webview2InstallSuccess', 'deleteAppData'].sort();
   for (const language of ['English', 'SimpChinese', 'TradChinese', 'Japanese']) {
     const text = fs.readFileSync(path.join(__dirname, '../src-tauri/nsis-languages', `${language}.nsh`), 'utf8');
+    for (const [key, variable] of Object.entries({
+      noPermissionToCloseApp: '{{product_name}}',
+      olderOrUnknownVersionInstalled: '$ExistingVersionKind',
+      webview2DownloadError: '$Webview2DownloadResult',
+      webview2InstallError: '$Webview2InstallExitCode',
+    })) {
+      const line = text.split(/\r?\n/).find(row => row.startsWith('LangString ' + key + ' '));
+      assert.ok(line?.includes(variable), [language, key, variable].join(' '));
+      assert.doesNotMatch(line, /\$(?:R4|0|1)\b/);
+    }
     assert.deepEqual([...text.matchAll(/^LangString\s+(\w+)/gm)].map(match => match[1]).sort(), expected, language);
   }
 });
@@ -1846,14 +1856,14 @@ test('Windows CMake bootstrap rejects low, floating, and unproven toolchains', (
   const pin = pins.cmake;
 
   assert.ok(pin, 'CMake must have an explicit CI pin');
-  assert.equal(pin.version, '4.4.3');
-  assert.match(pin.url, /^https:\/\/github\.com\/Kitware\/CMake\/releases\/download\/v4\.4\.3\/cmake-4\.4\.3-windows-x86_64\.zip$/);
+  assert.equal(pin.version, '4.5.1');
+  assert.match(pin.url, /^https:\/\/github\.com\/Kitware\/CMake\/releases\/download\/v4\.5\.1\/cmake-4\.5\.1-windows-x86_64\.zip$/);
   assert.match(pin.sha256, /^[a-f0-9]{64}$/);
-  assert.equal(cmake.parseCmakeVersion('cmake version 4.4.3'), '4.4.3');
-  assert.throws(() => cmake.validateCmakeVersion('cmake version 3.31.6'), /CMake 4\.4\.3 or newer is required/);
+  assert.equal(cmake.parseCmakeVersion('cmake version 4.5.1'), '4.5.1');
+  assert.throws(() => cmake.validateCmakeVersion('cmake version 3.31.6'), /CMake 4\.5\.1 or newer is required/);
   assert.throws(
-    () => cmake.validateCmakePin({ ...pin, url: pin.url.replace('v4.4.3', 'main') }),
-    /official CMake v4\.4\.3 archive URL/
+    () => cmake.validateCmakePin({ ...pin, url: pin.url.replace('v4.5.1', 'main') }),
+    /official CMake v4\.5\.1 archive URL/
   );
   assert.throws(
     () => cmake.validateCmakePin({ ...pin, sha256: '' }),
@@ -2638,7 +2648,7 @@ test('release supply-chain pins, source completeness, and provenance schema are 
   assert.match(requirementsInput, /^aqtinstall==3\.3\.0$/m);
   assert.match(requirements, /^aqtinstall==3\.3\.0/m);
   assert.match(requirements, /--hash=sha256:[a-f0-9]{64}/);
-  assert.match(rustToolchain, /channel\s*=\s*"1\.98\.1"/);
+  assert.match(rustToolchain, /channel\s*=\s*"1\.100\.1"/);
   assert.match(readText('SECURITY.md'), /ad-hoc signed and not notarized/);
   assert.match(readText('SECURITY.md'), /Tauri Updater signature/);
   assert.match(readText('.github/CODEOWNERS'), /@singkia/);
@@ -2648,7 +2658,7 @@ test('release supply-chain pins, source completeness, and provenance schema are 
     /pip install[^\n]*--require-hashes[^\n]*--only-binary=:all:[^\n]*-r requirements-ci\.txt/
   );
   assert.doesNotMatch(workflow, /pip install\s+--upgrade\s+pip/);
-  assert.match(workflow, /python-version:\s*'3\.14\.10'/);
+  assert.match(workflow, /python-version:\s*'3\.14\.11'/);
   assert.match(workflow, /concurrency:/);
 
   const pinCheck = spawnSync(process.execPath, ['tools/verify_ci_action_pins.js'], {

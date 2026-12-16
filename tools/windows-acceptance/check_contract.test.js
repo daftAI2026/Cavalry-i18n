@@ -163,9 +163,9 @@ function makeSession({ provenanceMutator = null, updaterSignature = false } = {}
       imageVersion: '20260801.1',
       node: 'v22.14.0',
       npm: '10.9.2',
-      rustc: 'rustc 1.98.1 (fixture)',
-      cargo: 'cargo 1.98.1 (fixture)',
-      cmake: '4.4.3',
+      rustc: 'rustc 1.100.1 (fixture)',
+      cargo: 'cargo 1.100.1 (fixture)',
+      cmake: '4.5.1',
       powershell: '5.1.19041.6456',
     },
     matrix: {

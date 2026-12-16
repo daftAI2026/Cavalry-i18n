@@ -72,20 +72,20 @@
     "test:ui:sdk": "node tools/ui-parity/run.js --contract sdk-default"
   },
   "dependencies": {
-    "@tauri-apps/api": "2.12.4",
-    "@ui-sdk/core": "0.1.0-beta.5",
-    "@ui-sdk/web": "0.1.0-beta.5"
+    "@tauri-apps/api": "2.13.0",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/web": "0.1.0-beta.25"
   },
   "devDependencies": {
-    "@formatjs/icu-messageformat-parser": "3.5.22",
-    "@tauri-apps/cli": "2.12.4",
+    "@formatjs/icu-messageformat-parser": "3.5.23",
+    "@tauri-apps/cli": "2.13.1",
     "esbuild": "0.28.2",
-    "playwright": "1.60.0",
+    "playwright": "1.66.0",
     "pngjs": "7.0.0",
     "yaml": "2.9.1"
   },
   "engines": {
-    "node": ">=24.22.3 <25"
+    "node": ">=24.24.0 <25"
   },
-  "packageManager": "npm@12.2.2"
+  "packageManager": "npm@12.2.3"
 }

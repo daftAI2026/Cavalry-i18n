@@ -230,17 +230,17 @@ Windows packaging follows the same JSON source and generated translation table, 
 
 | Tool | Version / Source | Notes |
 | --- | --- | --- |
-| Node.js / npm | 24.22.3 / 12.2.2 in CI and local development | `.node-version` + `packageManager`; CI explicitly installs npm after each Node setup; no pnpm/yarn |
-| npm packages | `package-lock.json` | `@tauri-apps/cli` and `@tauri-apps/api` pinned to 2.12.4 |
-| Rust | stable, edition 2021 | Tauri backend crate `cavalry-i18n-tauri` |
-| Tauri | Rust `tauri` 2.12.4 | npm CLI/API minor aligned with Rust runtime |
-| `tauri-build` | 2.7.4 exact | Build script dependency |
-| Updater | 2.14.1 exact; minisign-verify 0.3.0 | Require signed app version; CLI 2.12.4 signs future updater assets |
+| Node.js / npm | 24.24.0 / 12.2.3 in CI and local development | `.node-version` + `packageManager`; CI explicitly installs npm after each Node setup; no pnpm/yarn |
+| npm packages | `package-lock.json` | `@tauri-apps/cli` 2.13.1 and `@tauri-apps/api` 2.13.0 |
+| Rust | 1.100.1, edition 2021 | Tauri backend crate `cavalry-i18n-tauri` |
+| Tauri | Rust `tauri` 2.13.1 | npm CLI/API minor aligned with Rust runtime |
+| `tauri-build` | 2.8.1 exact | Build script dependency |
+| Updater | 2.14.1 exact; minisign-verify 0.3.2 | Require signed app version; CLI 2.13.1 signs future updater assets |
 | Qt SDK | 6.9.2 | Current macOS arm64/x86_64 and Windows x64 Cavalry 2.8.1 runtime; Intel ABI/build/package verified; 6.6.3 is legacy only |
 | Cavalry target | 2.8.1 macOS arm64/x86_64 + Windows x64 | Release tag prefix `cavalry-2.8.1-p`; complete three-platform release closure requires CI and asset readback |
-| Python | 3.14.10 | CI/local build tooling; explicit `PYTHON` selects the pinned interpreter |
+| Python | 3.14.11 | CI/local build tooling; explicit `PYTHON` selects the pinned interpreter |
 | macOS tools | `codesign`, `hdiutil`, `xattr`, `osascript` | Required for package/sign/quarantine/runtime capture |
-| Windows build tools | Windows 10 x64+, Node.js 24+, PowerShell 5.1+, Visual Studio 2022+ x64 Build Tools with MSVC v143, pinned CMake 4.4.3, Qt 6.9.2 `msvc2022_64` | Developer build only; released NSIS users need none of Python/Rust/Qt/PowerShell |
+| Windows build tools | Windows 10 x64+, Node.js 24+, PowerShell 5.1+, Visual Studio 2022+ x64 Build Tools with MSVC v143, pinned CMake 4.5.1, Qt 6.9.2 `msvc2022_64` | Developer build only; released NSIS users need none of Python/Rust/Qt/PowerShell |
 
 ## SECURITY
 

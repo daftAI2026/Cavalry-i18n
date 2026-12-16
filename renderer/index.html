@@ -1,7 +1,7 @@
 <!--
   [INPUT]: 依赖tokens/button及原视觉层、冻结bridge和各业务适配器；SDK默认Web Components拥有交互，展示资源使用标准DOM
   [OUTPUT]: 包含独立SDK更新说明Dialog与ScrollArea； 对外提供原生标题区、按需显露安装选择入口的安装摘要、SDK Trigger/Value 保留占位语义的 Select + scope-aware Switch/Restore English 主任务流、2.8 切换器遇 Cavalry 2.7.2 时显露的固定 legacyRelease 按钮、三轨 Activity 与条件权限/Issue 表单动作、必要 AlertDialog 与局部失败 Toast 的稳定语义锚点，以及文字与固定 GitHub/X/小红书入口整组居中的无分割线单行 footer；Windows About 入口作为首枚 caption Button，About 内容由独立本地页面承载
-  [POS]: renderer 的主窗口视图骨架，被 Tauri WebView 直接加载；保留稳定 DOM id 作为测试与交互合同，macOS About 由系统应用菜单唤起共享外壳窗口，Windows 以 Info/Minus/Square/Copy/X 的统一 Phosphor Regular 语义驱动右侧控件
+  [POS]: 更新说明以原生 tabindex 接入键盘顺序。renderer 的主窗口视图骨架，被 Tauri WebView 直接加载；保留稳定 DOM id 作为测试与交互合同，macOS About 由系统应用菜单唤起共享外壳窗口，Windows 以 Info/Minus/Square/Copy/X 的统一 Phosphor Regular 语义驱动右侧控件
   [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
 <!doctype html>
@@ -175,7 +175,7 @@
       </header>
       <div class="update-dialog-meta"><strong id="updateDialogVersion"></strong><time id="updateDialogDate" hidden></time></div>
       <ui-scroll-area id="updateDialogScroll" class="update-notes-scroll" type="auto">
-        <ui-scroll-area-viewport><ui-scroll-area-content class="update-notes-content">
+        <ui-scroll-area-viewport tabindex="0"><ui-scroll-area-content class="update-notes-content">
           <div id="updateDialogNotes"></div>
         </ui-scroll-area-content></ui-scroll-area-viewport>
         <ui-scroll-area-scrollbar orientation="vertical"><ui-scroll-area-thumb></ui-scroll-area-thumb></ui-scroll-area-scrollbar>
