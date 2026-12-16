@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 固定SDK官方默认约定、真实renderer、相同本地只读bridge与浏览器输入。
- * [OUTPUT]: 组件默认焦点/搜索/队列及业务接线验收；更新说明的四语、长文滚动、关闭回焦、文本安全、缺说明及安装单次；真实SDK核Windows 2.8.2禁用期同步与成功后清空，不把旧自绘交互当SDK预期。
+ * [OUTPUT]: 组件默认焦点/搜索/队列及业务接线验收；更新说明用原始页面标记独立挂载，覆盖四语、长文滚动、关闭回焦、文本安全、缺说明及安装单次；真实SDK核Windows 2.8.2禁用期同步与成功后清空，不把旧自绘交互当SDK预期。
  * [POS]: 当前SDK默认组件合同；legacy cases.js仅供历史对照。
  * [PROTOCOL]: 变更时更新此头部，然后检查CLAUDE.md。
  */
@@ -290,9 +290,13 @@ const cases = [
     await d.key('Escape');
     await assertClosedWithoutTriggerFocus();
 
-    await d.page.evaluate(()=>{
+    // A live clone copies the SDK's transient tabindex=-1 from short notes as an author override.
+    const fixture=await d.page.request.get(d.page.url());
+    assert.ok(fixture.ok());
+    await d.page.evaluate(html=>{
       const original=document.querySelector('#updateDialog');
-      const root=original.cloneNode(true);
+      const template=new DOMParser().parseFromString(html,'text/html').querySelector('#updateDialog');
+      const root=document.importNode(template,true);
       original.remove();document.body.append(root);
       const locale=new URL(location.href).searchParams.get('locale')||'en';
       const source=UI_TEXT[locale]||UI_TEXT.en;
@@ -300,7 +304,7 @@ const cases = [
       window.__sdkUpdateInstallCalls=[];
       window.__sdkUpdateDialog=createUpdateDialog({root,text,icons:window.cavalryIcons,
         onInstall:update=>window.__sdkUpdateInstallCalls.push(update.version)});
-    });
+    },await fixture.text());
     await d.page.evaluate(()=>window.__sdkUpdateDialog.show({currentVersion:'0.7.0',version:'0.7.1',notes:'Close with Escape.',pubDate:null,available:true}));
     await d.tick(300);await watchCloseCompletion();await d.key('Escape');
     await assertClosedWithoutTriggerFocus();
