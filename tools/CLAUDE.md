@@ -30,7 +30,7 @@ native_demo_scene_dnt_identities.js: 官方100项示例菜单源身份表，只�
 native_demo_menu_approval.test.js: 合成catalog验证100菜单三语批准值、完整身份与production profile透传，拒绝越界DNT例外。
 native_demo_scene_dnt_exceptions.test.js: 验证DNT默认关闭、逐语审批和身份漂移拒绝，不运行Cavalry。
 native_demo_script_translations.test.js: 验证100示例文件的批准文字与位置，保留脚本身份和DNT符号。
-native-display-tests/: 项目显示技能的四份标准库离线维护测试；依赖技能脚本与场景，不运行App，不自动加入test:contracts。
+native-display-tests/: 项目显示技能的标准库离线维护测试，含双平台窗口归属及回执边界；依赖技能脚本与场景，不运行App，不自动加入test:contracts。
 native_schema_gap_translations.test.js: 离线源绑定合同；保留365固定行和旧364摘要，验证隐藏Background Rendering独立caption；合成producer完整与单键撤批missing分开守门；不读App或私账。
 native_remaining_ui_contract.js: 纯测试共享分区摘要、格式与三语producer守门；单键回退供历史摘要重放。不读私账/App，不进入产品运行时。 按修订表逐槽注入旧值及来源变异。
 native_remaining_ui_final_repair_cases.js: 构建期剩余UI后半分区纯静态回退数据，Global06的112文字槽/6物理键决定、Node A04/A05/A06与B04/B05/B06分别绑定77/98/82/58/52/40个冻结源身份及旧值；不依赖私账，不以数据生成代验批准。

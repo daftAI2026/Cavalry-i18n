@@ -4,7 +4,10 @@
 [POS]: 固定UI测试入口辅助；不修改认证或字体。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
-# 工作区helper
+# macOS 工作区 helper
+
+双平台免登录入口、标准用语和单窗采集见[窗口验收](workspace-window.md)。
+本页只处理已有且获准的 macOS 测试 helper。仓库提供启动器，未分发绑定特定安装的 helper 二进制。
 
 ## 选择入口
 
@@ -22,7 +25,7 @@ cua.getApp可自动普通启动；这种启动不携带外部helper或候选。
 activation是helper的公开测试标记，不是账号或密钥。
 启动器把标记写入回执；不要传入秘密值。
 子进程继承调用者环境；启动器不记录环境内容。
-目标Qt为6.9.2；绑定输入变更后重新核验，不复用旧准入。
+目标 Qt 取当前宿主实际版本。核架构、Qt 路径与制品绑定，输入变化后重新核验。
 启动核activation和上述映像；每100毫秒等目标窗，最多100次。
 它没有运行期无限轮询，不因此增加产品定时器。
 同PID的HELPER_ADMITTED、QT_PROVENANCE_OK及WORKSPACE_EXPOSED才证明辅助动作。
@@ -32,19 +35,25 @@ Popen或回执只证明进程请求；显示项按[结果记账](evidence.md#结
 
 ```sh
 python3 "$SKILL/scripts/workspace_probe.py" launch \
-  --app /path/to/owned/Cavalry.app \
-  --helper /path/to/approved/font_workspace_test_helper.dylib \
-  --activation '<value-bound-to-helper>' \
-  --out /path/to/session/workspace-launch.json \
-  --injector /path/to/owned/Cavalry.app/Contents/MacOS/libCavalryTranslatorInjector.dylib
-
-python3 "$SKILL/scripts/workspace_probe.py" cleanup \
-  --app /path/to/owned/Cavalry.app \
-  --receipt /path/to/session/workspace-launch.json \
-  --out /path/to/session/workspace-cleanup.json
+  --app "$CLONE_APP" \
+  --helper "$APPROVED_HELPER" \
+  --activation "$TEST_ACTIVATION" \
+  --out "$SESSION_DIR/workspace-launch.json" \
+  --injector "$DEPLOYED_INJECTOR"
 ```
 
-injector须已部署在该副本内；省略时只加载helper。
+从启动回执取 exactPid，核准入日志，按[窗口验收](workspace-window.md#macos)采集工作区。
+检查结束后优先正常退出。仅需受控收尾时单独运行以下命令。
+
+```sh
+python3 "$SKILL/scripts/workspace_probe.py" cleanup \
+  --app "$CLONE_APP" \
+  --receipt "$SESSION_DIR/workspace-launch.json" \
+  --out "$SESSION_DIR/workspace-cleanup.json"
+```
+
+`DEPLOYED_INJECTOR` 取本次受管副本安装回执中的实际库路径，勿按旧版目录猜测。
+injector须已部署在该副本内；省略整个 `--injector` 参数时只加载helper。
 外部候选需复用已批准的匹配启动器，不扩大本脚本边界。
 脚本从Info.plist取CFBundleExecutable；CavalryLauncher映射到同目录Cavalry。
 缺原生主程序即拒绝，不退回wrapper。

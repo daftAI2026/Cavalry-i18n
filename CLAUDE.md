@@ -25,7 +25,7 @@ Windows固定工具帮助的Alt组合仅在字体准入时对应共享Option/Alt
 更新说明弹窗由renderer/update-dialog独立block消费已检查的Updater notes/date；CHANGELOG版本段经现有发布脚本进入latest.json，不新增内容源或HTTP请求。
 
 <directory>
-.agents/ - 项目技能入口；翻译与macOS显示分别路由；显示按影响合批补验，显式隔离Switcher状态，发布前清测试副本并回交安装选择；脚本自测留tools，不参与产品构建或运行 (1 子目录: skills)
+.agents/ - 项目技能入口；翻译、双平台免登录窗验收与 macOS 显示分别路由；显示按影响合批补验，显式隔离Switcher状态，发布前清测试副本并回交安装选择；脚本自测留tools，不参与产品构建或运行 (1 子目录: skills)
 .baoyu-skills/ - 项目本地 Agent 技能扩展配置，约束翻译偏好与术语来源 (Markdown)
 .github/ - GitHub Actions与Issue模板；定时依赖巡检与独立官方版本issue监控不启动build或ci_gate；手动macos-2.8-preflight的ARM分支构建2.8.2；Intel使用独立282 profile与同bundle依赖；是否发布仍看三平台闭包；2.7 p12、2.8.0和2.8.1 tag均为历史，2.8.2公开tag仍需完整三平台闭包 (YAML)
 desktop-patcher/ - 旧桌面补丁器产物镜像，仅保留 injector 生成物与预编译 dylib (C++, dylib)
