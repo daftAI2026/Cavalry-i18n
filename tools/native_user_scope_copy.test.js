@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 依赖 renderer/user-profile-text.js 与ui-text.js组合后的四语 userProfile copy、language-scope.js投影器与固定语言清单。
- * [OUTPUT]: 锁定p12正常待机与真实恢复提示分流、统一English徽章/无障碍文案、矛盾状态Unknown隔离、legacy显示与默认语言不授予恢复能力。
+ * [OUTPUT]: 锁定Windows启动告警证据范围、p12正常待机与真实恢复提示分流、统一English徽章/无障碍文案、矛盾状态Unknown隔离、legacy显示与默认语言不授予恢复能力。
  * [POS]: tools 的本地化与状态投影合同；不冒充浏览器排版、400×504 窗口或现场可见性验证。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -142,4 +142,32 @@ test('explicit English and legacy installation projection are unchanged', () => 
   const legacyUnknown = legacy.currentLanguagePresentation('unknown', languages, 'unset');
   assert.equal(legacyUnknown.label, 'Unknown');
   assert.equal(legacyUnknown.ariaLabel, 'Current: Unknown');
+});
+
+test('only Windows installation evidence can label reconciliation as active runtime files', () => {
+  for (const locale of Object.keys(translations)) {
+    for (const languageScope of ['installation', 'userProfile']) {
+      for (const nativeResourceAvailable of [false, true]) {
+        const gate = scopeFor(locale, { languageScope, nativeResourceAvailable });
+        for (const platform of ['macos', 'windows'])
+          for (const currentLang of ['unknown', 'en', 'zh-Hans', 'ja_JP'])
+            for (const nativeLocaleState of ['unset', 'explicit', 'unrecognized'])
+              for (const patchStatus of ['unknown', 'notApplicable', 'current', 'updateAvailable'])
+                for (const reconcile of [false, true]) {
+                  const status = { platform, currentLang, nativeLocaleState, patchStatus };
+                  const key = gate.startupStatusKey(reconcile, platform === 'windows' ? status : null);
+                  const profile = languageScope === 'userProfile';
+                  const windows = platform === 'windows' && reconcile;
+                  const unknown = nativeLocaleState === 'unrecognized';
+                  const stock = currentLang === 'en' && patchStatus === 'notApplicable';
+                  assert.equal(key === 'runtimeResidueWarning',
+                    windows && (!profile || (nativeResourceAvailable && !unknown && stock)));
+                  assert.equal(key === 'nativeProfileUnconfirmed',
+                    windows && profile && nativeResourceAvailable && unknown);
+                  if (key) assert.ok(translations[locale][key]);
+                  assert.equal(gate.canSwitch(), !profile || nativeResourceAvailable);
+                }
+      }
+    }
+  }
 });
