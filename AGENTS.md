@@ -1,10 +1,10 @@
 # CAVALRY-I18N KNOWLEDGE BASE
 
-Last verified: 2026-11-17 | Current target: Cavalry 2.8.1 macOS arm64/x86_64 + Windows x64 | Intel ABI/build/package verified; live acceptance tracked separately | Qt: 6.9.2
+Last verified: 2026-12-16 | Current target: Cavalry 2.8.2 macOS arm64/x86_64 + Windows x64 | Intel ABI/build/package verified; live acceptance tracked separately | Qt: 6.9.2
 
 ## OVERVIEW
 
-Cavalry-i18n is a macOS and Windows x64 Tauri desktop language switcher. The current macOS arm64/x86_64 and Windows x64 production inputs target Cavalry 2.8.1; Intel ABI, native build and packaged-app checks are verified independently. Windows extends its accepted 2.8.0 runtime with independently verified 2.8.1 PE identities and callers; build/contracts and live UI acceptance remain separate evidence. Cavalry 2.8.0 remains available from historical releases. Production installs approved native language packs into the user profile and an architecture-matched runtime. The JSON/TS paths below describe retained legacy tooling; macOS installs a DYLD runtime translator, patches Keychain query behavior, re-signs the local `Cavalry.app`, and clears quarantine; Windows installs a hash-locked Qt QPA delegate plus the existing generic translator, retaining the exact vendor `qwindows.dll` for explicit English restoration. It relaunches Cavalry in English, Simplified Chinese, Traditional Chinese, or Japanese.
+Cavalry-i18n is a macOS and Windows x64 Tauri desktop language switcher. The current macOS arm64/x86_64 and Windows x64 production inputs target Cavalry 2.8.2; Intel ABI, native build and packaged-app checks are verified independently. Windows reuses the 2.8.1 implementation and the accepted 2.8.0 transaction with independently verified 2.8.2 PE identities and callers. Keep build and contract results separate from live UI acceptance. The 2.8.1 and 2.8.0 releases remain available. Production installs approved native language packs into the user profile and an architecture-matched runtime. The JSON/TS paths below describe retained legacy tooling; macOS installs a DYLD runtime translator, patches Keychain query behavior, re-signs the local `Cavalry.app`, and clears quarantine; Windows installs a hash-locked Qt QPA delegate plus the existing generic translator, retaining the exact vendor `qwindows.dll` for explicit English restoration. It relaunches Cavalry in English, Simplified Chinese, Traditional Chinese, or Japanese.
 
 Stack: vanilla HTML/CSS/JS renderer + Tauri 2 Rust backend + Objective-C++ Qt injector + Node/Python/Bash gate tooling. This is not a generic i18n repo; it is a local app-bundle patcher with runtime UI translation gates.
 
@@ -54,7 +54,7 @@ Cavalry-i18n/
 | Full UI gate | `tools/run_live_full_ui_matrix.js`, `tools/check_full_ui_coverage.js`, `docs/runtime-ui-live-capture-workflow.md` | Tracked producers and the public capture SOP define the executable gate; CI does not create live Cavalry evidence. |
 | macOS scoped acceptance | `tools/macos-acceptance/` | Tracked producer for the 21-run/48-point matrix; generated tools and live evidence remain session-scoped. |
 | Runtime capture | `docs/runtime-ui-live-capture-workflow.md`, `tools/capture_accessibility_inventory.js`, `tools/merge_runtime_inventory.js` | Session-scoped provenance is mandatory. |
-| Release protocol | `release-2.8.config.json`, `tools/release_metadata.js`, `tools/create_updater_manifest.js`, `tools/release_publish.js`, `.github/workflows/build.yml` | `cavalry-2.8.1-pN` is the current target profile; package SemVer drives the shared three-platform `latest.json`. The tag workflow still requires the full platform closure, so the 2.8.1 profile alone does not establish Windows readiness or a published release. |
+| Release protocol | `release-2.8.config.json`, `tools/release_metadata.js`, `tools/create_updater_manifest.js`, `tools/release_publish.js`, `.github/workflows/build.yml` | `cavalry-2.8.2-pN` is the current target profile; package SemVer drives the shared three-platform `latest.json`. The tag workflow still requires the full platform closure, so the 2.8.2 profile alone does not establish Windows readiness or a published release. |
 | Local build | `LOCAL_BUILD_SOP.md`, `src-tauri/tauri.*.conf.json`, `tools/cavalry_qt_target.json` | Tauri-only package path, per-platform Qt build, DMG/NSIS validation. |
 
 ## CONVENTIONS
@@ -71,9 +71,9 @@ Cavalry-i18n/
 ### Current 2.8 migration scope
 
 - 2.7 p12 is the final 2.7 release. Do not develop, update, or rerun acceptance for 2.7. Historical downloads remain available.
-- Current macOS arm64 packaging targets Cavalry 2.8.1 with the existing `production-2.8` mode, complete native resources, and the verified arm64 runtime. Intel 2.8.1 has its own verified ABI profile, native build and packaged-app checks; physical Intel UI acceptance remains separate. Do not use the historical Qt 6.6.3 injector build as a prerequisite.
-- Windows production inputs and its native runtime target 2.8.1 with Qt6.9.2 x64. Reuse the accepted 2.8.0 transaction, native producers and shared display policies; verify all changed Windows PE callers independently. A successful build does not replace live regression of existing surfaces and dependency-graph names.
-- Use one `latest.json` updater feed for all Switcher versions; incompatible hosts use the existing version notice and p12 download link. Keep historical p12 assets unchanged. Historical Intel/Windows 2.8.0 acceptance does not establish 2.8.1 support; the Intel 2.8.1 runtime requires its own ABI/build validation.
+- Current macOS arm64 packaging targets Cavalry 2.8.2 with the existing `production-2.8` mode, complete native resources, and the verified arm64 runtime. Intel 2.8.2 has its own verified ABI profile, native build and packaged-app checks; physical Intel UI acceptance remains separate. Do not use the historical Qt 6.6.3 injector build as a prerequisite.
+- Windows production inputs and its native runtime target 2.8.2 with Qt6.9.2 x64. Reuse the accepted 2.8.0 transaction, native producers and shared display policies; verify all changed Windows PE callers independently. A successful build does not replace live regression of existing surfaces and dependency-graph names.
+- Use one `latest.json` updater feed for all Switcher versions; incompatible hosts use the existing version notice and p12 download link. Keep historical p12 assets unchanged. Intel and Windows require separate 2.8.2 acceptance evidence. Verify the Intel ABI and build independently.
 
 - 2.8 migration targets one selected Cavalry 2.8 installation. Do not require a 2.7.2 installer, old-version coexistence, or two-installation acceptance. These are not release gates and no cross-version support is promised.
 - Keep existing target-version admission and owned-file restoration. The shared updater feed does not authorize applying a patch to an incompatible host; keep the existing version admission and p12 link.
@@ -111,7 +111,7 @@ Cavalry-i18n/
 
 ### Injector and Qt
 
-- Current macOS arm64/x86_64 and Windows x64 native production target Cavalry 2.8.1 with Qt 6.9.2; Intel ABI/build/package checks are verified; live UI acceptance remains separate. Retained 2.7.2 injector paths use Qt 6.6.3. Do not add Qt API symbols without ABI verification; Windows plugin deployment must not carry a second Qt runtime.
+- Current macOS arm64/x86_64 and Windows x64 native production target Cavalry 2.8.2 with Qt 6.9.2; Intel ABI/build/package checks are verified; live UI acceptance remains separate. Retained 2.7.2 injector paths use Qt 6.6.3. Do not add Qt API symbols without ABI verification; Windows plugin deployment must not carry a second Qt runtime.
 - `QMenu::aboutToShow`, `ActionAdded`, and `Show` are first-paint translation paths. Avoid delayed menu fixes that visibly flash English.
 - `QLineEdit` display translation must not mutate model identity. Time Editor item views and `QAbstractItemView` model roles preserve English where required.
 - `QTextEdit` MessageBar handling is append-time only. Do not scan full QTextEdit documents during Paint/Show or inventory.
@@ -126,8 +126,8 @@ Cavalry-i18n/
 - Tauri is the only active desktop shell. Do not restore old Electron/fallback packaging paths.
 - PR/main CI classifies changed paths through `tools/classify_ci_changes.js`: documentation keeps a lightweight check, contract-only changes stay on Ubuntu, dependency/platform changes select their owning gates, unknown source paths fail closed to both native gates, and stable `ci_gate` aggregates every selected/skipped result for branch protection. Never add workflow-level `paths-ignore`; release tags and manual packaging always run the full closure.
 - Internal app version is SemVer in `CHANGELOG.md`, `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json`; sync with `npm run sync:version`.
-- Current release metadata uses `cavalry-2.8.1-pN` from `release-2.8.config.json`. Historical 2.7 p12 and 2.8.0 assets stay unchanged; Switcher versions share `latest.json`.
-- Current macOS arm64/x86_64 and Windows x64 production inputs use 2.8.1 with Qt 6.9.2. Intel ABI/build/package checks are verified; live UI acceptance remains separate. Windows live acceptance, installer validation and the complete release closure each require their own evidence before a cross-platform 2.8.1 release.
+- Current release metadata uses `cavalry-2.8.2-pN` from `release-2.8.config.json`. Keep historical 2.7 p12, 2.8.0 and 2.8.1 assets unchanged. Switcher versions share `latest.json`.
+- Current macOS arm64/x86_64 and Windows x64 production inputs use 2.8.2 with Qt 6.9.2. Intel ABI/build/package checks are verified; live UI acceptance remains separate. Windows live acceptance, installer validation and the complete release closure each require their own evidence before a cross-platform 2.8.2 release.
 
 ## ANTI-PATTERNS
 
@@ -187,18 +187,18 @@ node tools/run_live_full_ui_matrix.js --app /Applications/Cavalry.app
 SESSION_DIR="$HOME/Library/Caches/Cavalry-i18n/sessions/<session-uuid>" npm run check:full-ui
 ```
 
-Manual smoke is intentionally ignored by default:
+The following manual smoke command is historical. Use the 2.8.2 production checks in `LOCAL_BUILD_SOP.md` for the current target.
 
 ```bash
 CAVALRY_I18N_MACOS_SMOKE_APP="/Volumes/Cavalry/Cavalry.app" \
 npm run test:tauri:manual-smoke
 ```
 
-Prefer a read-only mounted official Cavalry 2.7.2 DMG for that explicit path. The compatibility fallback is `/Applications/Cavalry.app`; never use a translated or ad-hoc source as English evidence.
+Use a read-only official Cavalry 2.8.2 source and an isolated copy for current native acceptance. Never use a translated or ad-hoc source as English evidence.
 
 ## BUILD PIPELINE
 
-Current macOS 2.8.1: approved `languages/native` → production language packs + architecture-matched `injector/native` runtime → Tauri production overlays. A public tag still requires the separate Intel and Windows 2.8.1 runtime/acceptance gates, three-platform assets, signed `latest.json`, and exact public readback.
+Current macOS 2.8.2 uses approved `languages/native` → production language packs + architecture-matched `injector/native` runtime → Tauri production overlays. A public tag still requires the separate Intel and Windows 2.8.2 runtime/acceptance gates, three-platform assets, signed `latest.json`, and exact public readback.
 
 The following diagram describes the retained legacy 2.7 tooling, not the current release build:
 
@@ -232,12 +232,13 @@ Windows packaging follows the same JSON source and generated translation table, 
 | --- | --- | --- |
 | Node.js / npm | 24.24.0 / 12.2.3 in CI and local development | `.node-version` + `packageManager`; CI explicitly installs npm after each Node setup; no pnpm/yarn |
 | npm packages | `package-lock.json` | `@tauri-apps/cli` 2.13.1 and `@tauri-apps/api` 2.13.0 |
+| UI SDK | 0.1.0-beta.25 | Pin core and web together. Use Playwright 1.66.0 for Chromium and WebKit regression checks. |
 | Rust | 1.100.1, edition 2021 | Tauri backend crate `cavalry-i18n-tauri` |
 | Tauri | Rust `tauri` 2.13.1 | npm CLI/API minor aligned with Rust runtime |
 | `tauri-build` | 2.8.1 exact | Build script dependency |
 | Updater | 2.14.1 exact; minisign-verify 0.3.2 | Require signed app version; CLI 2.13.1 signs future updater assets |
-| Qt SDK | 6.9.2 | Current macOS arm64/x86_64 and Windows x64 Cavalry 2.8.1 runtime; Intel ABI/build/package verified; 6.6.3 is legacy only |
-| Cavalry target | 2.8.1 macOS arm64/x86_64 + Windows x64 | Release tag prefix `cavalry-2.8.1-p`; complete three-platform release closure requires CI and asset readback |
+| Qt SDK | 6.9.2 | Current macOS arm64/x86_64 and Windows x64 Cavalry 2.8.2 runtime; Intel ABI/build/package verified; 6.6.3 is legacy only |
+| Cavalry target | 2.8.2 macOS arm64/x86_64 + Windows x64 | Release tag prefix `cavalry-2.8.2-p`; complete three-platform release closure requires CI and asset readback |
 | Python | 3.14.11 | CI/local build tooling; explicit `PYTHON` selects the pinned interpreter |
 | macOS tools | `codesign`, `hdiutil`, `xattr`, `osascript` | Required for package/sign/quarantine/runtime capture |
 | Windows build tools | Windows 10 x64+, Node.js 24+, PowerShell 5.1+, Visual Studio 2022+ x64 Build Tools with MSVC v143, pinned CMake 4.5.1, Qt 6.9.2 `msvc2022_64` | Developer build only; released NSIS users need none of Python/Rust/Qt/PowerShell |
@@ -246,7 +247,7 @@ Windows packaging follows the same JSON source and generated translation table, 
 
 - This app modifies a selected local Cavalry installation: macOS writes `Cavalry.app`; Windows writes keyed JSON assets, one generic translator, and a QPA delegate under the selected install root while retaining the exact vendor `qwindows.dll` in `cavalry-i18n-qpa/`. macOS attempts the durable transaction directly and opens App Management only after a real typed permission denial; Windows uses direct writable-root operations or the restricted Program Files UAC path below.
 - Windows direct copy may target an explicitly selected custom install root, but elevation is restricted to canonical `FOLDERID_ProgramFiles`/`FOLDERID_ProgramFilesX86` roots from `SHGetKnownFolderPath`; never derive an elevation allowlist from process environment variables, and fail closed on any destination-chain reparse point. A complete Program Files language switch must use the current Switcher EXE as one headless `ShellExecuteExW("runas")` worker and must never fall through to the legacy PowerShell copy fallback. The worker re-derives every target, commits the final marker last, and never writes app state or restarts Cavalry; the core trust boundary remains the OS-known Program Files ACL.
-- Windows QPA activation is locked to Cavalry 2.7.2, the selected `Cavalry.exe` digest, Qt 6.6.3, x64, the verified vendor `qwindows.dll` digest, and a strict install-root manifest. Publish the durable vendor backup before atomically replacing the root DLL; `prepared`/`restoring` states delegate to the vendor QPA without translation, and `active` translates only when Cavalry/proxy/vendor/generic hashes plus the final language marker agree. Normal exit and same-version update preserve translation. Interactive uninstall defaults to removing only the Switcher and keeping translation; explicit restore runs the trusted English transaction and owned runtime cleanup, while the following app-data option affects only Switcher settings. Silent/passive/update uninstall preserves translation. A saved install whose `Cavalry.exe` is already absent succeeds idempotently; missing state or failed proof/cleanup aborts uninstall. Unknown generic/QPA files and newer vendor DLLs are never deleted or overwritten.
+- Windows production QPA activation is locked to Cavalry 2.8.2, the selected `Cavalry.exe` digest, Qt 6.9.2, x64, the verified vendor `qwindows.dll` digest, and a strict install-root manifest. Publish the durable vendor backup before atomically replacing the root DLL; `prepared`/`restoring` states delegate to the vendor QPA without translation, and `active` translates only when Cavalry/proxy/vendor/generic hashes plus the final language marker agree. Normal exit and same-version update preserve translation. Interactive uninstall defaults to removing only the Switcher and keeping translation; explicit restore runs the trusted English transaction and owned runtime cleanup, while the following app-data option affects only Switcher settings. Silent/passive/update uninstall preserves translation. A saved install whose `Cavalry.exe` is already absent succeeds idempotently; missing state or failed proof/cleanup aborts uninstall. Unknown generic/QPA files and newer vendor DLLs are never deleted or overwritten.
 - Current local and tag DMGs are ad-hoc signed and are never notarized; tag updater archives have a separate Tauri Ed25519 signature that does not create Apple platform trust. A future public tag asset may be described as Developer ID signed/notarized only after real credentials and corresponding verification exist; do not apply that claim to current or historical releases.
 - `DYLD_INSERT_LIBRARIES` injection is intentional and limited to the patched Cavalry launcher wrapper.
 - Keychain behavior is patched in `libExtensionLayer.dylib`; keep tests around per-function patch reports.
