@@ -1,5 +1,5 @@
 /*
- * [INPUT]: Windows 2.8.1 log_msg布局、17官方catalog fixture与生产warning适配器。
+ * [INPUT]: Windows 2.8.2 log_msg布局、17官方catalog fixture与生产warning适配器。
  * [OUTPUT]: 三语/任意安装根的精确正例及未知producer、英语源、未知路径、坏包和异常单次转发合同。
  * [POS]: 无厂商DLL/无文件的Api启动warning合同；不把合成payload当作实机日志。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

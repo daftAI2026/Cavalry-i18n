@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 固定SDK官方默认约定、真实renderer、相同本地只读bridge与浏览器输入。
- * [OUTPUT]: 组件默认焦点/搜索/队列及业务接线验收；更新说明的四语、长文滚动、关闭回焦、文本安全、缺说明及安装单次；真实SDK核Windows 2.8.1禁用期同步与成功后清空，不把旧自绘交互当SDK预期。
+ * [OUTPUT]: 组件默认焦点/搜索/队列及业务接线验收；更新说明的四语、长文滚动、关闭回焦、文本安全、缺说明及安装单次；真实SDK核Windows 2.8.2禁用期同步与成功后清空，不把旧自绘交互当SDK预期。
  * [POS]: 当前SDK默认组件合同；legacy cases.js仅供历史对照。
  * [PROTOCOL]: 变更时更新此头部，然后检查CLAUDE.md。
  */
@@ -85,7 +85,7 @@ const cases = [
     assert.equal((await d.state()).activity.state,'error');await d.capture('failure-kept');
   }],
   ['sdk-disabled-sync', async d => {
-    await d.fresh('nativeWindows281');await d.choose('zh-Hant');
+    await d.fresh('nativeWindows282');await d.choose('zh-Hant');
     await d.page.evaluate(()=>setBusy(true));
     await d.page.evaluate(()=>languageSelectControl.setValue(''));
     assert.equal(await d.page.locator('#languageSelect').inputValue(),'');
@@ -104,9 +104,9 @@ const cases = [
     assert.deepEqual((await d.state()).calls,[]);await d.capture('disabled-data-sync');
   }],
   ['sdk-switch-value-reset', async d => {
-    await d.fresh('nativeWindows281');
+    await d.fresh('nativeWindows282');
     assert.equal(await d.page.locator('html').getAttribute('data-platform'),'windows');
-    assert.ok((await d.page.locator('#appVersion').textContent()).includes('2.8.1'));
+    assert.ok((await d.page.locator('#appVersion').textContent()).includes('2.8.2'));
     const expected=[];
     for(const language of ['zh-Hans','zh-Hant','ja_JP']) {
       await d.choose(language);await d.click('#applyButton');
@@ -125,7 +125,7 @@ const cases = [
     }
   }],
   ['sdk-busy-closes-select', async d => {
-    await d.fresh('nativeWindows281');await d.choose('zh-Hant');await d.click('#languageSelectTrigger');
+    await d.fresh('nativeWindows282');await d.choose('zh-Hant');await d.click('#languageSelectTrigger');
     assert.equal(await d.page.locator('#languageSelectRoot').evaluate(e=>e.open),true);
     await d.page.evaluate(()=>setBusy(true));await d.tick(300);
     assert.equal(await d.page.locator('#languageSelectRoot').evaluate(e=>e.open),false);

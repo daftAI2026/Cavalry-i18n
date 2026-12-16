@@ -1,5 +1,5 @@
-#if defined(CAVALRY_NATIVE_TARGET_281)
-#include "abi_2_8_1/timeline_system_fallback_contract.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include "abi_2_8_2/timeline_system_fallback_contract.h"
 #else
 /**
  * [INPUT]: 依赖已验 SkFont::setSize arm64 导出窗口与原字体槽合同。
@@ -25,4 +25,4 @@ inline constexpr std::array<std::uint8_t, 16> kSetSizeBytes = {
 };
 }  // namespace timeline_system_fallback::contract
 
-#endif  // CAVALRY_NATIVE_TARGET_281
+#endif  // CAVALRY_NATIVE_TARGET_282

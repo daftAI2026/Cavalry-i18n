@@ -1,5 +1,5 @@
 <!--
-[INPUT]: 依赖历史驱动索引、当前候选和平台验收计划。
+[INPUT]: 依赖历史驱动索引、2.8.2 候选和平台验收计划。
 [OUTPUT]: 提供驱动边界、生命周期、采集顺序与原生Graph拖放接线。
 [POS]: 验收驱动路线图；不声明所有历史脚本已自动串接。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -31,7 +31,7 @@
 | 普通首帧 | f4_normal_capture.py | 启动前采集；同PID继续菜单，不先刷新 |
 | 菜单计时 | run_menu_pair.py | 旧入口仅en/Hant且固定路径；不可假称三语通用 |
 | Guide | 已成功完整Animation/Connection/Behaviour入口 | 每语完整路径；不用before/diagnostic失败入口 |
-| 根帮助 | run-main-root-batch.py | 同编辑器384根；17 Def单独实验启动条件 |
+| 根帮助 | run-main-root-batch.py | 同编辑器386根；17 Def单独实验启动条件 |
 | 官方示例 | 成功AX菜单路径 | 不使用失败的Qt menu探针；100菜单与两示例实跑分账 |
 | 包生命周期 | run-g4-lifecycle-batch.py | 已完成阶段跳过；production owner不得借preview回执 |
 | 离线显示审查 | 项目skill/scripts/verify_visible_text.py | 已有OCR输入，不重新启动产品 |

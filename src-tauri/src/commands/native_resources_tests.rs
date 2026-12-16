@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 native_resources 的模式化manifest/payload准入与临时文件夹。
- * [OUTPUT]: 覆盖共享preview/production资源准入；夹具数量与版本绑定当前2.8.1编译目标。
+ * [OUTPUT]: 覆盖共享preview/production资源准入；夹具数量与版本绑定当前2.8.2编译目标。
  * [POS]: native_resources 的隔离合同；测试显式选择编译profile，不绕过资源摘要校验。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -115,7 +115,7 @@ fn approved_fixture_for(kind: &str, complete: bool) -> (tempfile::TempDir, Vec<u
             "targetSha256":hash(TARGET_BYTES),"inputSha256":"a".repeat(64),"approvedUIKeys":1,
             "nativeKeys":total,"supplementalKeys":375,"complete":complete,"packs":{}});
     for language in LANGUAGES {
-        let vendor = if language == "ja_JP" { 390 } else { 0 };
+        let vendor = if language == "ja_JP" { 389 } else { 0 };
         let values = (0..1 + vendor)
             .map(|i| (format!("fixture.{i}"), json!({"UI-text":"fixture"})))
             .collect::<serde_json::Map<_, _>>();
@@ -293,7 +293,7 @@ fn one_pending_caption_keeps_an_honest_partial_pack_available() {
     let total = fixture_native_keys();
     manifest["approvedUIKeys"] = serde_json::json!(total - 196);
     for language in LANGUAGES {
-        let vendor = if language == "ja_JP" { 390 } else { 0 };
+        let vendor = if language == "ja_JP" { 389 } else { 0 };
         let values = (0..total - 1)
             .map(|i| {
                 (
@@ -427,7 +427,7 @@ fn native_discovery_reads_version_without_requiring_legacy_json_assets() {
     let app = temp.path().canonicalize().unwrap().join("Cavalry.app");
     fs::create_dir_all(app.join("Contents/MacOS")).unwrap();
     fs::write(app.join("Contents/MacOS/Cavalry"), b"fixture").unwrap();
-    for version in ["2.8.0", "2.7.2"] {
+    for version in [NATIVE_VERSION, "2.8.1", "2.8.0", "2.7.2"] {
         fs::write(app.join("Contents/Info.plist"),format!(r#"<plist version="1.0"><dict><key>CFBundleIdentifier</key><string>com.scenegroup.cavalry</string><key>CFBundleShortVersionString</key><string>{version}</string><key>CFBundleExecutable</key><string>Cavalry</string></dict></plist>"#)).unwrap();
         assert_eq!(
             observe_install(&app).unwrap(),

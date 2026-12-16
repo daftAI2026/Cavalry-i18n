@@ -1,5 +1,5 @@
-#if defined(CAVALRY_NATIVE_TARGET_281)
-#include "abi_2_8_1/getpath_font_abi_contract.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include "abi_2_8_2/getpath_font_abi_contract.h"
 #else
 /**
  * [INPUT]: 依赖独审的 Cavalry 2.8 arm64 GetPath 与固定owner字节窗；x86 Graph合同见专用头。
@@ -117,4 +117,4 @@ inline constexpr std::array<std::uint8_t, 24> kGlyphBytes = {
 };
 }  // namespace native_getpath_abi::contract
 
-#endif  // CAVALRY_NATIVE_TARGET_281
+#endif  // CAVALRY_NATIVE_TARGET_282

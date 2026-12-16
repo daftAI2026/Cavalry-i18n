@@ -2,6 +2,7 @@
  * [INPUT]: 依赖catalog的冻结场景展开、当前父场景和原整轮三文件。
  * [OUTPUT]: 显式归档Null/Timeline范围修订，并验证父链与全部历史。
  * [POS]: 离线表单范围纠偏；不删除观察索引，不授产品通过。
+ * 历史场景修订不改变旧版帮助预期。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 'use strict';
@@ -101,7 +102,7 @@ function amendScenes(out) {
   if (parent.schema!==2 || parent.sceneScopeAmendment) fail('只支持未修订的schema2');
   const errors=baseErrors(out,parent,original['session.json'].bytes);
   if (errors.length) fail(errors.join('；'));
-  const current=buildCatalog(),legacy=buildCatalog({legacySceneScope:true});
+  const current=buildCatalog({legacyHelpScope:true}),legacy=buildCatalog({legacySceneScope:true});
   if (s.canonical(s.byId(s.selected(legacy.cases,parent.platform)))!==s.canonical(s.byId(parent.cases))) fail('父case不是冻结场景展开');
   for (const [file,hash] of Object.entries(legacy.sources)) if (file!=='tools/acceptance/catalog.js' && parent.sources?.[file]!==hash) fail(`父源漂移：${file}`);
   if (Object.keys(legacy.sources).length!==Object.keys(parent.sources||{}).length) fail('父源集合变化');

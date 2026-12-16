@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖同bundle生成的401行宽表、主/def说明表与PopupFixture。
+ * [INPUT]: 依赖同bundle生成的403行宽表、主/def说明表与PopupFixture。
  * [OUTPUT]: 比较三语getBoundingBox与addDynamic长行切短后的fresh几何。
  * [POS]: 隔离Qt回归片段；核参数/返回包装行与隐藏行恢复，不泵事件。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

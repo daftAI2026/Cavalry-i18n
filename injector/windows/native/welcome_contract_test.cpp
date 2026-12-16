@@ -1,6 +1,6 @@
 /*
- * [INPUT]: Windows 2.8.1 Welcome ABI影子适配与共享三语/两节日后缀策略。
- * [OUTPUT]: 验证源消息不变、opaque字段保全、未知caller不读坏指针、用户前缀保全及原异常单次传播。
+ * [INPUT]: Windows 2.8.2 Welcome ABI影子适配与共享三语/两节日后缀策略。
+ * [OUTPUT]: 验证三语祝福全文、源消息不变、opaque字段保全、未知caller不读坏指针、用户前缀保全及原异常单次传播。
  * [POS]: 隔离Windows logger合同；不启动宿主，不将合成消息计为实屏。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -23,10 +23,20 @@ void original(void *logger,const void *message,bool enabled,bool traceback){
 }
 int main(){
     using cavalry_native_font::Locale;using namespace native_windows_welcome;
-    for(auto locale:{Locale::Hans,Locale::Hant,Locale::Japanese})for(const char *suffix:{""," Happy New Year!"," Happy Holidays!"}){
+    struct Case { Locale locale; const char *welcome; const char *newYear; const char *holidays; };
+    constexpr Case cases[] = {
+        {Locale::Hans, "欢迎使用 Cavalry。", "新年快乐！", "假期快乐！"},
+        {Locale::Hant, "歡迎使用 Cavalry。", "新年快樂！", "假期快樂！"},
+        {Locale::Japanese, "Cavalry へようこそ。", "明けましておめでとうございます!", "ハッピーホリデー!"},
+    };
+    for (const auto &[locale, welcome, newYear, holidays] : cases) {
+      for (const char *suffix : {"", " Happy New Year!", " Happy Holidays!"}) {
+        const std::string expected = std::string(welcome) +
+            (*suffix == 0 ? "" : std::strcmp(suffix, " Happy New Year!") == 0 ? newYear : holidays);
         const std::string source=std::string(welcome_log_it::policy::kSource)+suffix;
         Message message{};message.prefix[0]=std::byte{0x28};message.payload=source.data();message.payloadSize=source.size();calls=0;
-        if(!forward(original,reinterpret_cast<void*>(0x28),&message,true,false,true,locale) || calls!=1 || received==&message || text==source || text.substr(text.size()-std::strlen(suffix))!=suffix || std::string(message.payload,message.payloadSize)!=source)return 1;
+        if(!forward(original,reinterpret_cast<void*>(0x28),&message,true,false,true,locale) || calls!=1 || received==&message || text!=expected || std::string(message.payload,message.payloadSize)!=source)return 1;
+      }
     }
     calls=0;if(forward(original,reinterpret_cast<void*>(0x28),reinterpret_cast<void*>(1),true,false,false,Locale::Hans) || calls!=1 || received!=reinterpret_cast<void*>(1))return 2;
     const std::string user="Welcome to Cavalry. User note";Message message{};message.prefix[0]=std::byte{0x28};message.payload=user.data();message.payloadSize=user.size();calls=0;

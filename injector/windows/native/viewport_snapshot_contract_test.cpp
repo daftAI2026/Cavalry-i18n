@@ -1,7 +1,7 @@
 /*
- * [INPUT]: Windows 2.8.1 PE取证的 Viewport blob caller 与嵌套栈返回位。
+ * [INPUT]: Windows 2.8.2 PE取证的 Viewport blob caller 与嵌套栈返回位。
  * [OUTPUT]: 验证只有有序 segmented owner 可读取父栈名称，直接 caller 走已有完整输入。
- * [POS]: 无宿主的Windows 2.8.1精确栈链合同；只承认segmented caller及其后续父帧，direct caller必须拒绝。
+ * [POS]: 无宿主的Windows 2.8.2精确栈链合同；只承认segmented caller及其后续父帧，direct caller必须拒绝。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #include "viewport_snapshot.h"
@@ -19,7 +19,7 @@ int main(){
     if(approvedProducerFrames(noParent,1,base))return 4;
     const std::uintptr_t adjacent[]={base+kViewportBlobReturn+1};
     if(approvedProducerFrames(adjacent,1,base))return 5;
-    const std::uintptr_t unrelated[]={base+0x40d784,base+0x430bfe};
+    const std::uintptr_t unrelated[]={base+0x410734,base+0x433bfe};
     if(approvedProducerFrames(unrelated,2,base))return 6;
     std::puts("Windows Viewport direct/segmented producer stack contract passed");
 }

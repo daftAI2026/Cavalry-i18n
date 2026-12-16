@@ -8,6 +8,7 @@
  * English、源不匹配、坏hint与非2.8候选保留原完整owner准入。
  * 独立restart保留独立准入。source SHA绑定嵌入字节与staging实读。不自动启动Cavalry。
  * staging dylib 使用bundle安装模式0755；0700父目录隔离暂存内容。
+ * 同路径官方升级必须通过完整新来源证明，归档旧owner后走stock路径；English不写新bundle。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 use sha2::{Digest, Sha256};
@@ -202,7 +203,21 @@ where
         }
     }
 
-    let managed = match privilege::load_owned_native_runtime_details(state, app, runner) {
+    let mut upgraded_stock = None;
+    let admission =
+        privilege::load_owned_native_runtime_details(state, app, runner).or_else(|error| {
+            // 漂移本身不授权更新。仅接纳同路径的完整官方升级，保留原错误处理。
+            if native_resources::verify_host(app).is_err() {
+                return Err(error);
+            }
+            let verified = privilege::capture_after_official_upgrade(operation, state, app, || {
+                native_mac_vendor_baseline::capture_or_reuse(app, state, runner)
+            })
+            .map_err(|_| error)?;
+            upgraded_stock = Some(verified);
+            Ok(None)
+        });
+    let managed = match admission {
         Ok(managed) => managed,
         Err(error) if language == "en" => {
             // 无可信bundle许可时，只恢复Current-owned profile，不改bundle或launch。
@@ -216,7 +231,7 @@ where
         }
         Err(error) => return runtime_error(error.into()),
     };
-    if managed.is_none() {
+    if managed.is_none() && upgraded_stock.is_none() {
         if let Err(error) = native_resources::verify_host(app) {
             if language == "en" {
                 return native_user::apply_english_with_host_probe(
@@ -294,6 +309,7 @@ where
             previous_owner_preimage = Some(owner.preimage);
             Some(owner.baseline)
         }
+        None if language != "en" && upgraded_stock.is_some() => upgraded_stock,
         None if language != "en" => {
             match native_mac_vendor_baseline::capture_or_reuse(app, state, runner) {
                 Ok(baseline) => Some(baseline),

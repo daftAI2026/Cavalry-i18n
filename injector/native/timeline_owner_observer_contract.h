@@ -1,5 +1,5 @@
-#if defined(CAVALRY_NATIVE_TARGET_281)
-#include "abi_2_8_1/timeline_owner_observer_contract.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include "abi_2_8_2/timeline_owner_observer_contract.h"
 #else
 /**
  * [INPUT]: 依赖已审 Cavalry 2.8 arm64 Timeline call windows 与 caller symbols。
@@ -53,4 +53,4 @@ inline constexpr std::array<std::uint8_t, 4> kClosureEntry = {0xf3, 0x03, 0x00, 
 inline constexpr std::array<std::uint8_t, 4> kMeasureOwnerLoad = {0x68, 0x0e, 0x40, 0xf9};
 }  // namespace timeline_owner_observer::contract
 
-#endif  // CAVALRY_NATIVE_TARGET_281
+#endif  // CAVALRY_NATIVE_TARGET_282

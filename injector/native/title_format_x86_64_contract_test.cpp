@@ -22,7 +22,7 @@ int main()
     assert(!isFallbackAt(1, {reinterpret_cast<const char *>(0x100), 4}, 2, 4));
     const BorrowedText old{reinterpret_cast<const char *>(values - 0xe0), 4};
     assert(isFallbackAt(values, old, 0xe0, 4));
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
     static_assert(sizeof(std::string) == sizeof(native_title_format_abi::LibCppStringSnapshot));
     std::string empty;
     std::string userProject = "None";

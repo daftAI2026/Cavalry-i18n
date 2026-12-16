@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""[INPUT]: Official Cavalry 2.8.1 arm64 ExtensionLayer and this slice's ABI contract.
+"""[INPUT]: Official Cavalry 2.8.2 arm64 ExtensionLayer and this slice's ABI contract.
 [OUTPUT]: Read-only vendor windows and profile checks; header indices describe the final live layout.
 [POS]: Dependency Graph NodeView header text owner proof; never launches or edits Cavalry.
 [PROTOCOL]: Update with the ABI contract, then check CLAUDE.md.
@@ -15,45 +15,44 @@ import sys
 from pathlib import Path
 
 
-EXPECTED_VERSION = "2.8.1"
-EXPECTED_UUID = "AF1367BD-2D7E-3EC0-A111-935E4881C655"
-EXPECTED_SHA256 = "497ece2fa123a339c086e7925cc3ecb51898cf1ec1a283007f06631936b15050"
-DEFAULT_APP = Path("/Applications/Cavalry.app")
+EXPECTED_VERSION = "2.8.2"
+EXPECTED_UUID = "9E648B2D-C343-3599-AE7F-C1BB6FD39ED3"
+EXPECTED_SHA256 = "518c0b9889bb2f88d798b321b1e459e7af6a01c71076d1a2d963ffbb84c069bd"
 
 SYMBOL_CONSTANTS = {
-    "kNodeViewConstructorSymbol": 0x558DA0,
-    "kTextViewConstructorSymbol": 0x553908,
-    "kTextViewPaintSymbol": 0x553A94,
-    "kTextViewElideSymbol": 0x553FB4,
-    "kDrawablePaintSymbol": 0x4778B4,
-    "kDrawableParentGetterSymbol": 0x4F894,
-    "kViewComposerConstructorSymbol": 0x55B5F0,
-    "kInOutViewConstructorSymbol": 0x55B7A0,
-    "kNodeNameUpdatedLambdaSymbol": 0x560C10,
-    "kTextViewSetTextTargetCallSymbol": 0x560D4C,
-    "kTextViewConstructorTargetInvokeSymbol": 0x553D80,
-    "kTextViewSetTextTargetInvokeSymbol": 0x560FE8,
-    "kNodeViewVtableSymbol": 0xFECFB8,
-    "kHeaderDecorationVtableSymbol": 0xFED000,
-    "kTextViewVtableSymbol": 0xFEC9D0,
-    "kTextViewConstructorTargetVtableSymbol": 0xFECA18,
-    "kTextViewSetTextTargetVtableSymbol": 0xFED4A0,
+    "kNodeViewConstructorSymbol": 0x55F178,
+    "kTextViewConstructorSymbol": 0x559CE0,
+    "kTextViewPaintSymbol": 0x559E6C,
+    "kTextViewElideSymbol": 0x55A38C,
+    "kDrawablePaintSymbol": 0x47C54C,
+    "kDrawableParentGetterSymbol": 0x50494,
+    "kViewComposerConstructorSymbol": 0x5619C8,
+    "kInOutViewConstructorSymbol": 0x561B78,
+    "kNodeNameUpdatedLambdaSymbol": 0x566FE8,
+    "kTextViewSetTextTargetCallSymbol": 0x567124,
+    "kTextViewConstructorTargetInvokeSymbol": 0x55A158,
+    "kTextViewSetTextTargetInvokeSymbol": 0x5673C0,
+    "kNodeViewVtableSymbol": 0x100DC88,
+    "kHeaderDecorationVtableSymbol": 0x100DCD0,
+    "kTextViewVtableSymbol": 0x100D6A0,
+    "kTextViewConstructorTargetVtableSymbol": 0x100D6E8,
+    "kTextViewSetTextTargetVtableSymbol": 0x100E170,
 }
 
 OFFSET_CONSTANTS = {
-    "kNodeViewConstructorOffset": 0x558DA0,
-    "kNodeViewVtableOffset": 0xFECFB8,
-    "kHeaderDecorationVtableOffset": 0xFED000,
-    "kTextViewConstructorOffset": 0x553908,
-    "kTextViewVtableOffset": 0xFEC9D0,
-    "kTextViewConstructorTargetVtableOffset": 0xFECA18,
-    "kTextViewSetTextTargetVtableOffset": 0xFED4A0,
-    "kTextViewConstructorTargetInvokeOffset": 0x553D80,
-    "kTextViewSetTextTargetInvokeOffset": 0x560FE8,
-    "kDrawableParentGetterOffset": 0x4F894,
-    "kTextViewPaintFrameSetupOffset": 0x553AA0,
-    "kTextViewElideFrameSetupOffset": 0x553FD0,
-    "kDrawablePaintFrameSetupOffset": 0x4778C8,
+    "kNodeViewConstructorOffset": 0x55F178,
+    "kNodeViewVtableOffset": 0x100DC88,
+    "kHeaderDecorationVtableOffset": 0x100DCD0,
+    "kTextViewConstructorOffset": 0x559CE0,
+    "kTextViewVtableOffset": 0x100D6A0,
+    "kTextViewConstructorTargetVtableOffset": 0x100D6E8,
+    "kTextViewSetTextTargetVtableOffset": 0x100E170,
+    "kTextViewConstructorTargetInvokeOffset": 0x55A158,
+    "kTextViewSetTextTargetInvokeOffset": 0x5673C0,
+    "kDrawableParentGetterOffset": 0x50494,
+    "kTextViewPaintFrameSetupOffset": 0x559E78,
+    "kTextViewElideFrameSetupOffset": 0x55A3A8,
+    "kDrawablePaintFrameSetupOffset": 0x47C560,
     "kNodeViewChildrenVectorOffset": 0x260,
     "kNodeViewChildrenBeginOffset": 0x260,
     "kNodeViewChildrenEndOffset": 0x268,
@@ -69,107 +68,107 @@ OFFSET_CONSTANTS = {
     "kLibcxxShortStringCapacity": 22,
     "kTextViewElideSavedThisOffset": -0x10,
     "kDrawablePaintSavedThisOffset": -0x10,
-    "kNodeViewNameHeaderTextViewCtorCallOffset": 0x559198,
-    "kNodeViewNameHeaderChildPushOffset": 0x5592B0,
-    "kNodeViewNameHeaderParentStoreOffset": 0x5592D8,
-    "kNodeViewTypeHeaderTextViewCtorCallOffset": 0x559318,
-    "kNodeViewTypeHeaderChildPushOffset": 0x559434,
-    "kNodeViewTypeHeaderParentStoreOffset": 0x55945C,
-    "kNodeViewFirstDrawableChildPushOffset": 0x559150,
-    "kNodeViewNestedTextViewCtorCallOffset": 0x559678,
-    "kNodeViewInOutViewMakeCallOffset": 0x559700,
-    "kNodeViewComposerCtorCallOffset": 0x55971C,
-    "kNodeViewComposerChildPushOffset": 0x559780,
-    "kNodeViewComposerParentStoreOffset": 0x5597A8,
-    "kViewComposerTextChildParentStoreOffset": 0x55B6C4,
-    "kTextViewElideCallOffset": 0x553B68,
-    "kTextViewToDrawablePaintCallOffset": 0x553BCC,
-    "kTextViewElideReturnToPaintOffset": 0x553B6C,
-    "kDrawablePaintReturnToTextViewPaintOffset": 0x553BD0,
+    "kNodeViewNameHeaderTextViewCtorCallOffset": 0x55F570,
+    "kNodeViewNameHeaderChildPushOffset": 0x55F688,
+    "kNodeViewNameHeaderParentStoreOffset": 0x55F6B0,
+    "kNodeViewTypeHeaderTextViewCtorCallOffset": 0x55F6F0,
+    "kNodeViewTypeHeaderChildPushOffset": 0x55F80C,
+    "kNodeViewTypeHeaderParentStoreOffset": 0x55F834,
+    "kNodeViewFirstDrawableChildPushOffset": 0x55F528,
+    "kNodeViewNestedTextViewCtorCallOffset": 0x55FA50,
+    "kNodeViewInOutViewMakeCallOffset": 0x55FAD8,
+    "kNodeViewComposerCtorCallOffset": 0x55FAF4,
+    "kNodeViewComposerChildPushOffset": 0x55FB58,
+    "kNodeViewComposerParentStoreOffset": 0x55FB80,
+    "kViewComposerTextChildParentStoreOffset": 0x561A9C,
+    "kTextViewElideCallOffset": 0x559F40,
+    "kTextViewToDrawablePaintCallOffset": 0x559FA4,
+    "kTextViewElideReturnToPaintOffset": 0x559F44,
+    "kDrawablePaintReturnToTextViewPaintOffset": 0x559FA8,
 }
 
 BYTE_WINDOWS = {
-    0x559078: "280800b4",  # Empty layout entry skips the optional leading decoration.
-    0x4F8E4: "945641f9",  # Drawable::getGlobalTransformMatrix: load parent at +0x2a8
-    0x4778C8: "fd7b1ca9",  # Drawable::paint saves fp/lr
-    0x4778CC: "fd030791",  # Drawable::paint establishes frame
-    0x4778D4: "f40300aa",  # Drawable::paint saves receiver in x20
-    0x477E14: "d7af2294",  # SimpleText fill call
-    0x477E18: "88e24739",  # fill return
-    0x477E54: "c7af2294",  # SimpleText stroke call
-    0x477E58: "a00357f8",  # stroke return
-    0x553970: "c85400b0",  # TextView vtable symbol page
-    0x553974: "08412791",  # TextView vtable + 0x9d0
-    0x55397C: "08410091",  # TextView vtable address point + 0x10
-    0x553980: "080000f9",  # store TextView vptr
-    0x5539C0: "c95400b0",  # constructor closure vtable page
-    0x5539C4: "29a12891",  # closure vtable + 0xa18
-    0x5539CC: "098500f8",  # store closure vptr
-    0x5539D8: "e003c03d",  # capture std::string at target + 8
-    0x5539DC: "0001803d",
-    0x5539E0: "e90b40f9",
-    0x5539E4: "090900f9",
-    0x553AB0: "004c42f9",  # TextView::paint loads std::function target from +0x498
-    0x553AA0: "f44f06a9",  # TextView::paint saves caller x20 at fp-0x10
-    0x553AA4: "fd7b07a9",
-    0x553AA8: "fdc30191",
-    0x553AAC: "f40300aa",  # then sets active TextView receiver in x20
-    0x553AC0: "091940f9",  # closure vtable invocation slot
-    0x553AC8: "20013fd6",  # invoke closure
-    0x553B68: "13010094",  # elideTextToWidth call
-    0x553B6C: "889ecb39",  # returned to TextView::paint
-    0x553BCC: "3a8ffc97",  # Drawable::paint call
-    0x553BD0: "fd7b47a9",  # saved return chain back to TextView::paint
-    0x553D80: "097cc039",  # constructor closure capture string tag
-    0x553D88: "0080c03c",  # constructor closure string at +8
-    0x553D8C: "0001803d",
-    0x553D90: "098041f8",
-    0x553D94: "090900f9",
-    0x553FD0: "f44f13a9",  # elideTextToWidth saves active TextView receiver x20
-    0x553FD4: "fd7b14a9",
-    0x553FD8: "fd030591",  # establishes FP; saved receiver is at fp-0x10
-    0x554054: "9b481f94",  # full string measure
-    0x55409C: "89481f94",  # elided-prefix measure
-    0x554244: "1f481f94",  # ellipsis measure
-    0x558E48: "a8540090",  # NodeView vtable page
-    0x558E4C: "08e13e91",  # NodeView vtable + 0xfb8
-    0x558E50: "08410091",  # NodeView vtable address point + 0x10
-    0x558E54: "080000f9",  # store NodeView vptr
-    0x559150: "008500f8",  # first Drawable child
-    0x559120: "69820991",  # NodeView child vector starts at +0x260
-    0x559128: "683641f9",  # NodeView vector end at +0x268
-    0x559130: "6a3a41f9",  # NodeView vector capacity at +0x270
-    0x559198: "dce9ff97",  # first direct header TextView constructor
-    0x5592B0: "198500f8",  # push name header at child index 1
-    0x5592D8: "135501f9",  # parent pointer at child + 0x2a8
-    0x559318: "7ce9ff97",  # second direct header TextView constructor
-    0x559434: "198500f8",  # push type header at child index 2
-    0x55945C: "135501f9",  # parent pointer at child + 0x2a8
-    0x559678: "a4e8ff97",  # nested InOut TextView constructor
-    0x559700: "56040094",  # wrap nested text and InOutView
-    0x55971C: "b5070094",  # ViewComposer constructor
-    0x559780: "148500f8",  # push ViewComposer, not its nested TextView
-    0x5597A8: "135501f9",  # NodeView parent on ViewComposer
-    0x55B670: "16800991",  # ViewComposer inherited child vector starts at +0x260
-    0x55B674: "083441f9",  # ViewComposer inherited vector end at +0x268
-    0x55B67C: "093841f9",  # ViewComposer inherited vector capacity at +0x270
-    0x55B6C0: "09815ff8",  # load the most recently pushed child
-    0x55B6C4: "335501f9",  # set its Drawable parent at +0x2a8
-    0x560C98: "97051f94",  # dynamic name update gets current niceName
-    0x560CC4: "80021291",  # updates TextView+0x480 std::function
-    0x560CCC: "20000094",  # std::function assignment creates setText closure
-    0x560DA8: "685400b0",  # setText target vtable page
-    0x560DAC: "08c11291",  # setText target vtable + 0x4a0
-    0x560DB0: "088400f8",  # store setText target vptr
-    0x560DBC: "e003c03d",  # setText capture std::string at target + 8
-    0x560DC0: "0000803d",
-    0x560DC4: "e80b40f9",
-    0x560DC8: "080800f9",
-    0x560FE8: "097cc039",  # updated closure capture string tag
-    0x560FF0: "0080c03c",  # updated closure string at +8
-    0x560FF4: "0001803d",
-    0x560FF8: "098041f8",
-    0x560FFC: "090900f9",
+0x55f450: "280800b4",  # Empty layout entry skips the optional leading decoration.
+0x504e4: "945641f9",  # Drawable::getGlobalTransformMatrix: load parent at +0x2a8
+0x47c560: "fd7b1ca9",  # Drawable::paint saves fp/lr
+0x47c564: "fd030791",  # Drawable::paint establishes frame
+0x47c56c: "f40300aa",  # Drawable::paint saves receiver in x20
+0x47caac: "38092394",  # SimpleText fill call
+0x47cab0: "88e24739",  # fill return
+0x47caec: "28092394",  # SimpleText stroke call
+0x47caf0: "a00357f8",  # stroke return
+0x559d48: "a8550090",  # TextView vtable symbol page
+0x559d4c: "08811a91",  # TextView vtable + 0x9d0
+0x559d54: "08410091",  # TextView vtable address point + 0x10
+0x559d58: "080000f9",  # store TextView vptr
+0x559d98: "a9550090",  # constructor closure vtable page
+0x559d9c: "29e11b91",  # closure vtable + 0xa18
+0x559da4: "098500f8",  # store closure vptr
+0x559db0: "e003c03d",  # capture std::string at target + 8
+0x559db4: "0001803d",
+0x559db8: "e90b40f9",
+0x559dbc: "090900f9",
+0x559e88: "004c42f9",  # TextView::paint loads std::function target from +0x498
+0x559e78: "f44f06a9",  # TextView::paint saves caller x20 at fp-0x10
+0x559e7c: "fd7b07a9",
+0x559e80: "fdc30191",
+0x559e84: "f40300aa",  # then sets active TextView receiver in x20
+0x559e98: "091940f9",  # closure vtable invocation slot
+0x559ea0: "20013fd6",  # invoke closure
+0x559f40: "13010094",  # elideTextToWidth call
+0x559f44: "889ecb39",  # returned to TextView::paint
+0x559fa4: "6a89fc97",  # Drawable::paint call
+0x559fa8: "fd7b47a9",  # saved return chain back to TextView::paint
+0x55a158: "097cc039",  # constructor closure capture string tag
+0x55a160: "0080c03c",  # constructor closure string at +8
+0x55a164: "0001803d",
+0x55a168: "098041f8",
+0x55a16c: "090900f9",
+0x55a3a8: "f44f13a9",  # elideTextToWidth saves active TextView receiver x20
+0x55a3ac: "fd7b14a9",
+0x55a3b0: "fd030591",  # establishes FP; saved receiver is at fp-0x10
+0x55a42c: "389c1f94",  # full string measure
+0x55a474: "269c1f94",  # elided-prefix measure
+0x55a61c: "bc9b1f94",  # ellipsis measure
+0x55f220: "685500d0",  # NodeView vtable page
+0x55f224: "08213291",  # NodeView vtable + 0xfb8
+0x55f228: "08410091",  # NodeView vtable address point + 0x10
+0x55f22c: "080000f9",  # store NodeView vptr
+0x55f528: "008500f8",  # first Drawable child
+0x55f4f8: "69820991",  # NodeView child vector starts at +0x260
+0x55f500: "683641f9",  # NodeView vector end at +0x268
+0x55f508: "6a3a41f9",  # NodeView vector capacity at +0x270
+0x55f570: "dce9ff97",  # first direct header TextView constructor
+0x55f688: "198500f8",  # push name header at child index 1
+0x55f6b0: "135501f9",  # parent pointer at child + 0x2a8
+0x55f6f0: "7ce9ff97",  # second direct header TextView constructor
+0x55f80c: "198500f8",  # push type header at child index 2
+0x55f834: "135501f9",  # parent pointer at child + 0x2a8
+0x55fa50: "a4e8ff97",  # nested InOut TextView constructor
+0x55fad8: "56040094",  # wrap nested text and InOutView
+0x55faf4: "b5070094",  # ViewComposer constructor
+0x55fb58: "148500f8",  # push ViewComposer, not its nested TextView
+0x55fb80: "135501f9",  # NodeView parent on ViewComposer
+0x561a48: "16800991",  # ViewComposer inherited child vector starts at +0x260
+0x561a4c: "083441f9",  # ViewComposer inherited vector end at +0x268
+0x561a54: "093841f9",  # ViewComposer inherited vector capacity at +0x270
+0x561a98: "09815ff8",  # load the most recently pushed child
+0x561a9c: "335501f9",  # set its Drawable parent at +0x2a8
+0x567070: "37591f94",  # dynamic name update gets current niceName
+0x56709c: "80021291",  # updates TextView+0x480 std::function
+0x5670a4: "20000094",  # std::function assignment creates setText closure
+0x567180: "285500f0",  # setText target vtable page
+0x567184: "08010691",  # setText target vtable + 0x4a0
+0x567188: "088400f8",  # store setText target vptr
+0x567194: "e003c03d",  # setText capture std::string at target + 8
+0x567198: "0000803d",
+0x56719c: "e80b40f9",
+0x5671a0: "080800f9",
+0x5673c0: "097cc039",  # updated closure capture string tag
+0x5673c8: "0080c03c",  # updated closure string at +8
+0x5673cc: "0001803d",
+0x5673d0: "098041f8",
+0x5673d4: "090900f9",
 }
 
 
@@ -226,7 +225,7 @@ def check_bundle(app: Path, extension: Path) -> None:
     if not extension.is_file():
         raise CheckError(f"ExtensionLayer not found: {extension}")
 
-    header_path = Path(__file__).parent / "abi_2_8_1/dependency_node_font_abi_contract.h"
+    header_path = Path(__file__).parent / "abi_2_8_2/dependency_node_font_abi_contract.h"
     header = header_path.read_text(encoding="utf-8")
     if EXPECTED_UUID not in header or EXPECTED_SHA256 not in header:
         raise CheckError("the ABI contract's pinned vendor UUID or SHA-256 changed")
@@ -287,8 +286,8 @@ def check_bundle(app: Path, extension: Path) -> None:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--app", type=Path, default=DEFAULT_APP,
-                        help="official Cavalry 2.8.1 app bundle (default: /Applications/Cavalry.app)")
+    parser.add_argument("--app", type=Path, required=True,
+                        help="official Cavalry 2.8.2 app bundle")
     parser.add_argument("--extension", type=Path,
                         help="override the bundle's Contents/Frameworks/libExtensionLayer.dylib")
     args = parser.parse_args()

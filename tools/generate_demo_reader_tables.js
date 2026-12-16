@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖root批准的official_demo_scripts.js及100源/489位置；Windows显式CRLF源须逐字节还原批准LF身份。
+ * [INPUT]: 依赖2.8.2批准的official_demo_scripts.js及100源/489位置；Windows显式CRLF源须逐字节还原批准LF身份。
  * [OUTPUT]: 生成有限文本表与实际源SHA/位置表；CRLF仅映射偏移，不修改文件或扩大译文范围。
  * [POS]: Demo读取候选的构建期投影器；不接运行时文件IO。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -157,7 +157,7 @@ function main() {
   const provenance = catalog && catalog.provenance;
   if (!provenance || provenance.schemaVersion !== 1 ||
       provenance.approvalState !== 'root-approved-text-only' ||
-      provenance.target !== 'Cavalry 2.8.0 official macOS Presets' ||
+      provenance.target !== 'Cavalry 2.8.2 official macOS Presets' ||
       provenance.sourceFiles !== 100 || provenance.displaySlots !== 489 ||
       provenance.uniqueSources !== 297 || provenance.translationSlots !== 891) {
     fail('Demo目录合同与批准的100源/489位置/297文本输入不符');

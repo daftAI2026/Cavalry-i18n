@@ -2,6 +2,7 @@
  * [INPUT]: 依赖schema 1/2 manifest、版本化固定槽与当前编译source政策。
  * [OUTPUT]: 验证baseline字段、路径、slot/inventory对应关系和原厂Absent槽。
  * [POS]: native_mac_vendor_baseline的合同与slot观察层；安全复核受管文件，不判断source身份。
+ * 目标摘要由调用方固定，历史记录只供归档校验。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 use std::{
@@ -12,7 +13,7 @@ use std::{
 
 use crate::native_mac_bundle_inventory::BundleObject;
 use crate::{
-    commands::{native_baseline_target_sha256, NATIVE_BASELINE_SOURCE_POLICY_ID},
+    commands::NATIVE_BASELINE_SOURCE_POLICY_ID,
     install::{self, LANG_MARKER_NAME},
     mac_runtime::{INJECTOR_DYLIB_NAME, WRAPPER_EXECUTABLE_NAME},
     privilege,
@@ -27,6 +28,7 @@ pub(super) fn validate_manifest(
     manifest: &BaselineManifest,
     root: &Path,
     expected_baseline_id: &str,
+    expected_target: &str,
 ) -> Result<(), String> {
     if !matches!(manifest.schema_version, 1 | SCHEMA_VERSION) {
         return Err("Unsupported native baseline schema version.".to_string());
@@ -39,7 +41,7 @@ pub(super) fn validate_manifest(
     }
     validate_hex_digest(&manifest.target_sha256, "target digest")?;
     validate_policy_id(&manifest.policy_id)?;
-    if manifest.target_sha256 != native_baseline_target_sha256()
+    if manifest.target_sha256 != expected_target
         || manifest.policy_id != NATIVE_BASELINE_SOURCE_POLICY_ID
     {
         return Err(

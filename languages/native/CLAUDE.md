@@ -2,6 +2,8 @@
 > L2 | 父级: ../CLAUDE.md
 
 成员清单
+release_2_8_2_delta.js: 对照 2.8.1 迁移字幕键、新手引导和错误提示，三语增补 25 键，移除 8 个旧键，新增 Canva AI 按官方 DNT 保留。17 组目录 10485 键，另有 375 个补充键，三语各 10860 键，日文按官方来源计 389 条。
+metadata_2_8_2_delta.js: 新增两个 API 并修订 getOutFrame，514 条说明中有 403 条根说明，111 条嵌套说明。
 schema_attribute_gap_a.js: 构建期缺源A183 caption/549槽，固定Core标签与schema身份；全域独审及14槽有限修订经root批准，只补显示字典、不证明原厂实际消费。
 schema_attribute_gap_b.js: 构建期当前B183 caption/549槽；保留原182键与World Scale摘要，另加隐藏Background Rendering caption；不增加UI或行为声明。
 forge_attribute_supplement.js: 构建期八个Forge schema回退标签的24槽源绑定审批；五项同owner旧译/三项独立语境核对，源在producer与nodeDefinitions/Core锁闭合，非官方catalog、不改模型、不代验实际消费。
@@ -61,7 +63,8 @@ nodes_count_sub_meshes.js: 构建期源绑定审批，Count Sub Meshes完整10�
 nodes_material_behaviour_hsv.js: 构建期源绑定审批，HSV Material Behaviour完整5叶；保持HSV分量与行为用途，仅提供三语显示输入。 Grok基稿额度中止后由Luna Max修订/独立全域复核、主代理审定；AGY追加审稿不充当已通过门。
 nodes_stroke_material.js: 构建期源绑定审批，Stroke Material完整54叶；通用宽度渐变可变窄/变宽，双端渐细单独限定，Travel为沿路径移动，Alpha保留。 Grok基稿额度中止后由Luna Max修订/独立全域复核、主代理审定；AGY追加审稿不充当已通过门。
 nodes_sub_mesh.js: 构建期源绑定审批，Sub Mesh完整68叶；Stagger引用同已审节点，仅未设置填充/描边时替换保持材质限定，不改变子网格操作。 Grok基稿额度中止后由Luna Max修订/独立全域复核、主代理审定；AGY追加审稿不充当已通过门。
-approved_modules.js: 显式按版本选择UI审批；默认值保留历史2.8.0的82模块/10753键；当前production resource builder明确传入`2.8.1`，移除12旧键并以33条source-bound增补替换/扩展，合计10748审批键（官方10373+375补充）。
+approved_modules.js: 显式按版本选择UI审批；默认值保留历史2.8.0的82模块/10753键；生产显式传入 `2.8.2`，按顺序应用两次增量，现有 10771 个审批键（官方 10396 + 补充 375）。
+display_2_8_2.js: 已有显示文案的逐键补译，13 个官方 DNT 项绑定完整来源和三语，另补界面、粒子簇分类、升级信息条和 AI 功能说明，统一繁中字体和默认值术语。共 25 处。
 release_2_8_1_delta.js: 单目标2.8.1迁移delta，含22源文变化、4同源notes变化、7新增三语译文及12旧审批移除记录；95未审批DNT保持原文。译文来自AGY CLI，placeholder/ICU/HTML格式检查通过；无独立语义审校或live验收声明。
 plugin_caption_supplement.js: 构建期独立插件caption审批；锁directionalBlurFilter.amount的Amount source，复用已批准Blur Amount三语词，不提供单位/帮助/行为结论，不代验实机消费。
 nodes_align_distortion_glow.js: 构建期源绑定数据，Align6/Distortion47/Glow47完整100叶由AGY完整稿、Grok全300值与Luna独立语境核对后主代理修订；保持正负对齐方向、HSV明度/边距、Alpha命名与日语Porter-Duff操作、半径/强度和预览透明度区别，不写模型或算法。
@@ -94,8 +97,8 @@ official_demo_menus.js: 构建期源绑定审批，100个官方demo叶/300译槽
 依赖边界:
 本轮质量状态: 原4319键/63模块、12957槽全域非作者复审与62键88槽修订冻结；13厂商日语核证纠错/377原样。完整剩余分区已准入18/18（含冻结前4分区），冻结后新增5959键/14分区；基础77模块/10278官方可译键闭合，另有本次独立demo DNT审批100键；全部六全局2596键正式。主/尾58、native/Skill380、源14实际全过/0fail/0skip；纯投影默认态三语各10473键（10278译键+195原样DNT），missing0、complete:true。全部18剩余分区准入，另显式全量15合同实际全过；DestinationOver有1个厂商源行为冲突仍待隔离实机验证，不等于译值缺口。历史回执不重写，该键冻结验收不含部署/live；维护者随后授权本机真实UI测试，需另记现场证据。
 冻结基线（2026-10-15）：2.8.0 target保持官方10473与schema补充373。资源producer在target外计隐藏Background Rendering caption1和Directional Blur caption1，合计10848键/375补充。审批共82模块/10753键：官方10378含demo叶100、Forge8、缺源固定365+隐藏caption1、插件caption1。DNT源分母195；100个demo叶仅由asset-root入口显式选择，其他DNT继续原样保留。target与baseline原字节不变。Background Rendering仅有caption审批，属性隐藏，无UI或行为消费声明。其余插件显示与实机边界见当前验收记录。
-当前生产迁移状态（2026-11-14）：Cavalry 2.8.1官方target锁定10468个catalog键/17个catalog，target摘要为`8b2090aa6d0d3fc84d901f781be3b7c8184d784ec65cbb37f51c14b9958e87b0`。2.8.0的10344个同键同源译文沿用；33条delta覆盖22源文变化、4同源notes变化和7新增非DNT键；95个未审批DNT仍原样，12个已批准旧键在2.8.1移除。`approvedEntries('2.8.1')`由当前production resource builder显式选择；默认函数值只保留历史2.8.0审批路径。当前资源producer要求完整production pack并以source digest锁官方target；Mac arm64已完成本轮运行验收，Intel ABI/build和Windows 2.8.1迁移仍未完成。本条不把资源构建通过等同于所有译文的语义审校或全平台实屏验收。
-此目录与父级四语 2.7.2 overlay 资产分开：数据供生成层消费，不直接复制到用户 Plugins，不将审稿元数据写入 registry。UI译文经`tools/native_language_pack.js`源绑定和厂商日语优先选择后投影至单语言`strings.json`；当前production resource builder显式选择2.8.1审批，预览和production由manifest kind区分。脚本说明经`tools/native_metadata_help.js`只修改当前source description，不能写进UI registry或套ICU门。纯投影API默认保留全部`dontTranslate`。生产asset-root入口只选择`official_demo_menus.js`中100个root批准的官方demo叶，并核对完整catalog/键/source/notes/vendor/DNT身份及三语精确译值。JavaScript类别、Audio Solver和其他DNT保持原文；该例外不改preset路径、模型名或触发动作。通常由AGY沿项目级宝玉Skill出稿、独立审校并由主代理裁定；构建和测试不需要这些CLI、Skill或私有过程文件。
+历史迁移状态（2026-11-14）：Cavalry 2.8.1官方target锁定10468个catalog键/17个catalog，target摘要为`8b2090aa6d0d3fc84d901f781be3b7c8184d784ec65cbb37f51c14b9958e87b0`。2.8.0的10344个同键同源译文沿用；33条delta覆盖22源文变化、4同源notes变化和7新增非DNT键；95个未审批DNT仍原样，12个已批准旧键在2.8.1移除。`approvedEntries('2.8.1')`由当前production resource builder显式选择；默认函数值只保留历史2.8.0审批路径。当前资源producer要求完整production pack并以source digest锁官方target；Mac arm64已完成本轮运行验收，Intel ABI/build和Windows 2.8.1迁移仍未完成。本条不把资源构建通过等同于所有译文的语义审校或全平台实屏验收。
+此目录与父级四语 2.7.2 overlay 资产分开：数据供生成层消费，不直接复制到用户 Plugins，不将审稿元数据写入 registry。UI译文经`tools/native_language_pack.js`源绑定和厂商日语优先选择后投影至单语言`strings.json`；当前production resource builder显式选择2.8.2审批，预览和production由manifest kind区分。脚本说明经`tools/native_metadata_help.js`只修改当前source description，不能写进UI registry或套ICU门。纯投影API默认保留全部`dontTranslate`。生产asset-root入口只选择`official_demo_menus.js`中100个root批准的官方demo叶，并核对完整catalog/键/source/notes/vendor/DNT身份及三语精确译值。JavaScript类别、Audio Solver和其他DNT保持原文；该例外不改preset路径、模型名或触发动作。通常由AGY沿项目级宝玉Skill出稿、独立审校并由主代理裁定；构建和测试不需要这些CLI、Skill或私有过程文件。
 
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 

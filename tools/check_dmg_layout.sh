@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # [INPUT]: 依赖 Tauri 产出的架构后缀 DMG、dmg_volume_identity.js、hdiutil、diskutil、codesign 和 Finder 布局资源
-# [OUTPUT]: 校验版本/架构卷标、背景图、.DS_Store 的 400px 左锚与非正 bottom-origin、卷宗图标、Applications 链接、app bundle、安装态 app 与 bundle seal
+# [OUTPUT]: 校验版本/架构卷标、底图引用及源图、128/16 图标文字、图标坐标、.DS_Store 的 400px 左锚与非正 bottom-origin、卷宗图标、Applications 链接、app bundle、安装态 app 与 bundle seal
 # [POS]: tools/ 下的 DMG 身份、布局与签名守门器，阻止本地或 CI 发布身份模糊、未美化、丢失参考安装盘贴底行为或被 Gatekeeper 判定 damaged 的安装镜像
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
@@ -59,6 +59,7 @@ for dmg in "$DIST_DIR"/*.dmg; do
     exit 1
   fi
   test -f "$current_mount/.background/background.png"
+  "${PYTHON:-python3}" "$SCRIPT_DIR/dmg_finder_layout.py" "$current_mount"
   test -f "$current_mount/.VolumeIcon.icns"
   test -L "$current_mount/Applications"
   test -d "$current_mount/$APP_NAME"

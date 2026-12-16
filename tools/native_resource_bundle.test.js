@@ -24,7 +24,7 @@ test('optimized ARM candidate command retains preview configuration and no updat
   assert.notEqual(preview.bundle.createUpdaterArtifacts, true);
   assert.doesNotMatch(scripts['tauri:build'], /NATIVE_RELEASE_CANDIDATE|native-preview/);
 });
-test('2.8.1 production overlay binds native resources and shares the latest.json endpoint', () => {
+test('2.8.2 production overlay binds native resources and shares the latest.json endpoint', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const root = path.join(__dirname, '..');
@@ -39,7 +39,7 @@ test('2.8.1 production overlay binds native resources and shares the latest.json
   assert.deepEqual(endpoint.plugins.updater.endpoints, ['https://github.com/daftAI2026/Cavalry-i18n/releases/latest/download/latest.json']);
   assert.deepEqual(legacy.plugins.updater.endpoints, ['https://github.com/daftAI2026/Cavalry-i18n/releases/latest/download/latest.json']);
   const release = require('../release-2.8.config.json');
-  assert.equal(release.targetCavalryVersion, '2.8.1');
+  assert.equal(release.targetCavalryVersion, '2.8.2');
 });
 function fixture() {
   const pairs = [{ id: 'Definitions/Translation/appStrings',
@@ -66,7 +66,7 @@ test('native build emits one-language display-only previews with honest fallback
   const { manifest, packs } = buildNativeResourceBundle(pairs, approved);
   assert.equal(manifest.schemaVersion, 1);
   assert.equal(manifest.kind, 'development-preview');
-  assert.equal(manifest.cavalryVersion, '2.8.1');
+  assert.equal(manifest.cavalryVersion, '2.8.2');
   assert.equal(manifest.approvedUIKeys, 1);
   assert.equal(manifest.nativeKeys, 4);
   assert.equal(manifest.supplementalKeys, 0);
@@ -85,7 +85,7 @@ test('native build emits one-language display-only previews with honest fallback
   assert.deepEqual(JSON.parse(packs.ja_JP)[0].value.vendor, { 'UI-text': '完了' });
 });
 
-test('the default preview profile uses the current 2.8.1 target and existing pack shape', () => {
+test('the default preview profile uses the current 2.8.2 target and existing pack shape', () => {
   const { pairs } = fixture();
   const { collectNativeCatalog } = require('./native_language_pack');
   const rows = collectNativeCatalog(pairs[0].id, pairs[0].source, pairs[0].japanese).entries;
@@ -94,7 +94,7 @@ test('the default preview profile uses the current 2.8.1 target and existing pac
       [language, { decision: 'preserve', text: row.source }])),
   }));
   const built = buildNativeResourceBundle(pairs, approved);
-  assert.equal(built.manifest.cavalryVersion, '2.8.1');
+  assert.equal(built.manifest.cavalryVersion, '2.8.2');
   assert.equal(built.manifest.kind, 'development-preview');
   assert.equal(built.manifest.complete, true);
   assert.equal(JSON.parse(built.packs['zh-Hans'])[0].language, 'zh-Hans');

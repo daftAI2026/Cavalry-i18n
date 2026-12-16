@@ -1,5 +1,5 @@
 /*
- * [INPUT]: 官方2.8.1 MSVC NodeView/TextView虚表、直属header关系与Skia完整串首测，复用共享UTF8省略策略。
+ * [INPUT]: 官方2.8.2 MSVC NodeView/TextView虚表、直属header关系与Skia完整串首测，复用共享UTF8省略策略。
  * [OUTPUT]: 为一次已证header paint提供有界源快照、单次字体选择与测量/绘制共用的安全省略span。
  * [POS]: Windows节点图薄适配；借用原厂完整串消费者，不调用getter、不改名称、不扫描场景或解析std::function。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -15,25 +15,25 @@
 
 namespace native_windows_dependency {
 namespace abi {
-inline constexpr char kExtensionSha256[] = "c2f0fcf5323f90fbd3b1d9d0375bc603e18dc070eae8ff3df72090d8ac858954";
-inline constexpr std::uintptr_t kTextViewVtable = 0x18ba148;
-inline constexpr std::uintptr_t kNodeViewVtable = 0x18b9f58;
+inline constexpr char kExtensionSha256[] = "3da07b4fda46198548be641cf525ff9d8bb0d2d4253bf49a80d1f1e2309a5840";
+inline constexpr std::uintptr_t kTextViewVtable = 0x18edf48;
+inline constexpr std::uintptr_t kNodeViewVtable = 0x18edd58;
 inline constexpr std::size_t kPaintSlot = 3;
-inline constexpr std::uintptr_t kPaintThunk = 0x1f93d;
-inline constexpr std::uintptr_t kPaintFunction = 0x9bb640;
-inline constexpr std::uintptr_t kNameMemberStore = 0x9b6162;
-inline constexpr std::uintptr_t kHeaderParentStore = 0x9b61c8;
-inline constexpr std::uintptr_t kChildrenBeginAddress = 0x9b618d;
-inline constexpr std::uintptr_t kChildrenEndLoad = 0x9b6170;
-inline constexpr std::uintptr_t kChildrenCapacityCompare = 0x9b6177;
+inline constexpr std::uintptr_t kPaintThunk = 0x1fb22;
+inline constexpr std::uintptr_t kPaintFunction = 0x9c31f0;
+inline constexpr std::uintptr_t kNameMemberStore = 0x9bdd12;
+inline constexpr std::uintptr_t kHeaderParentStore = 0x9bdd78;
+inline constexpr std::uintptr_t kChildrenBeginAddress = 0x9bdd3d;
+inline constexpr std::uintptr_t kChildrenEndLoad = 0x9bdd20;
+inline constexpr std::uintptr_t kChildrenCapacityCompare = 0x9bdd27;
 inline constexpr std::uintptr_t kParentOffset = 0x318;
 inline constexpr std::uintptr_t kChildrenOffset = 0x2c0;
 inline constexpr std::uintptr_t kNameHeaderOffset = 0x6a0;
-inline constexpr std::uintptr_t kFullMeasureReturn = 0x9bbf0b;
-inline constexpr std::uintptr_t kDotsMeasureReturn = 0x9bbf76;
-inline constexpr std::uintptr_t kPrefixMeasureReturn = 0x9bc2b8;
-inline constexpr std::uintptr_t kFillDrawReturn = 0x84020e;
-inline constexpr std::uintptr_t kStrokeDrawReturn = 0x840265;
+inline constexpr std::uintptr_t kFullMeasureReturn = 0x9c3abb;
+inline constexpr std::uintptr_t kDotsMeasureReturn = 0x9c3b26;
+inline constexpr std::uintptr_t kPrefixMeasureReturn = 0x9c3e68;
+inline constexpr std::uintptr_t kFillDrawReturn = 0x845bae;
+inline constexpr std::uintptr_t kStrokeDrawReturn = 0x845c05;
 inline constexpr std::size_t kHeaderPrefixChildren = 3;
 inline constexpr std::size_t kMaxSourceBytes = cavalry_i18n::mac_timeline::kMaxTextBytes;
 }

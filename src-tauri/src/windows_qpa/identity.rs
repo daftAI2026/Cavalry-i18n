@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 InstallLayout、QPA Policy 与 storage 的普通文件、PE、版本资源检查。
- * [OUTPUT]: 按编译profile提供Cavalry/Qt/x64身份与固定文件预检；native绑定Cavalry 2.8.1官方EXE精确SHA与无版本资源回退、Qt6.9.2及无重解析路径。
+ * [OUTPUT]: 按编译profile提供Cavalry/Qt/x64身份与固定文件预检；native绑定Cavalry 2.8.2官方EXE精确SHA与无版本资源回退、Qt6.9.2及无重解析路径。
  * [POS]: windows_qpa 的只读身份域；计划构建与执行共用同一套目标证明，绝不写入安装根。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -16,9 +16,9 @@ use super::{
     Policy, QT_CORE_FILE_NAME, QWINDOWS_FILE_NAME,
 };
 
-const NATIVE_CAVALRY_VERSION: &str = "2.8.1";
+const NATIVE_CAVALRY_VERSION: &str = "2.8.2";
 const NATIVE_CAVALRY_EXECUTABLE_SHA256: &str =
-    "87689d8e7a37b2e2341cbf5c6327fd960afc65b8385ac35b170d71671961d9ad";
+    "9d1d9f699f93069fd3a310ab00a1d4eb48b02021ab492fe6f78614eb20bfe148";
 
 pub(super) fn verify_target_files_with_generic(
     layout: &InstallLayout,
@@ -127,7 +127,7 @@ mod identity_tests {
     use super::*;
 
     #[test]
-    fn official_281_executable_uses_exact_hash_when_version_resource_is_absent() {
+    fn official_282_executable_uses_exact_hash_when_version_resource_is_absent() {
         let target: serde_json::Value = serde_json::from_slice(include_bytes!(
             "../../../tools/cavalry_native_windows_target.json"
         ))
@@ -139,7 +139,7 @@ mod identity_tests {
         // The official EXE has no version resource; the exact approved SHA supplies its version.
         assert_eq!(
             native_version_fallback(Some(target_sha256), true),
-            Some("2.8.1")
+            Some("2.8.2")
         );
         assert!(verify_native_executable_sha256(Some(target_sha256), true).is_ok());
     }
@@ -148,7 +148,7 @@ mod identity_tests {
     #[test]
     fn drifted_existing_executable_is_rejected_before_qt_version_read() {
         let temp = tempfile::tempdir().unwrap();
-        let root = temp.path().join("Cavalry 2.8.1 drift fixture");
+        let root = temp.path().join("Cavalry 2.8.2 drift fixture");
         std::fs::create_dir_all(&root).unwrap();
         std::fs::write(root.join("Cavalry.exe"), fake_x64_pe(b"drifted-cavalry")).unwrap();
         std::fs::write(root.join("Qt6Core.dll"), fake_x64_pe(b"fixture-qt-core")).unwrap();
@@ -157,7 +157,7 @@ mod identity_tests {
         let error = verify_runtime_identity(&layout, &Policy::production()).unwrap_err();
 
         assert!(
-            error.contains("differs from the approved 2.8.1 binary"),
+            error.contains("differs from the approved 2.8.2 binary"),
             "the valid on-disk PE must reach the SHA identity gate first: {error}"
         );
     }

@@ -10,7 +10,7 @@ DRIVERS.md: 成功入口、原厂Graph MIME/选择接线及平台生命周期路
 README.md: 整轮单表、平台回交入口及存放规则；明确工具与实屏验收边界。
 masters.js: 固定44主项ID与平台归属；G-2保留历史下载，G-3核统一更新入口，不复制动态完成状态。
 scenarios.js: 可观察行为与场景顺序；Cavalry三语事务与Switcher四语分开，同语共享动作，故障及实验启动单列。
-catalog.js: 分离源库存、场景观察索引与实屏case；保留冻结v1及旧schema2视图。
+catalog.js: 分离源库存、场景观察索引与实屏case；新表复用生产帮助增量，保留冻结v1及旧schema2视图。
 checklist.js: 按路径段区分仓内副本与Windows跨卷仓外输出；生成schema2副本、记账并核验三段scope身份链，不启动产品。
 migration.js: 验证冻结v1与ToolHelp父链；归档原件与逐项crosswalk。
 scene-scope.js: 显式修订195个未填展开项；保留观察索引，以15个父场景核Timeline。
@@ -79,7 +79,7 @@ ToolHelp失败历史未修复时，迁移拒绝且保留原表。
 
 ## 父场景范围修订
 
-当前全平台schema2为2643个case，macOS为2630。
+2.8.2全平台schema2为2649个case，macOS为2636。新增两个API各三语；历史场景修订保留旧帮助预期。
 195个原ID保留在sceneInventory，不带结果。
 新轮直接生成15个Timeline父场景。
 旧轮先完成原迁移，再显式执行：

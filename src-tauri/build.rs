@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 tauri_build、cc、sha2、macOS AppKit handoff 源、四语言 JSON 源与 Windows generic/QPA 发布 DLL；显式macOS native模式另读固定target工件manifest、官方域摘要及目标架构dylib，并将BuildMode写入OUT_DIR。
- * [OUTPUT]: 按BuildMode固化当前2.8.1原生资源；Windows x64 production复用资源manifest；Mac继续验证目标架构runtime；Windows MSVC仅给集成测试补Common Controls v6清单。
+ * [OUTPUT]: 按BuildMode固化当前2.8.2原生资源；Windows x64 production复用资源manifest；Mac继续验证目标架构runtime；Windows MSVC仅给集成测试补Common Controls v6清单。
  * [POS]: src-tauri 的构建钩子；在用户可写安装资源之外固定 Windows source provenance，不参与运行时路径发现。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */

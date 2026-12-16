@@ -1,5 +1,5 @@
-#if defined(CAVALRY_NATIVE_TARGET_281)
-#include "abi_2_8_1/demo_reader_abi_contract.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include "abi_2_8_2/demo_reader_abi_contract.h"
 #else
 /**
  * [INPUT]: 依赖官方2.8 Core/Extension架构切片与Preset回调反汇编。
@@ -151,4 +151,4 @@ static_assert(static_cast<std::int64_t>(kPresetTextFromFileCallOffset) +
 #endif
 }  // namespace native_demo_reader::contract
 
-#endif  // CAVALRY_NATIVE_TARGET_281
+#endif  // CAVALRY_NATIVE_TARGET_282

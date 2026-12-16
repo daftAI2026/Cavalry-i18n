@@ -2,6 +2,7 @@
  * [INPUT]: 依赖schema2目录、两类source inventory与临时目录。
  * [OUTPUT]: 验证实屏边界、scope链、失败闭环与归档完整性。
  * [POS]: 验收工具自测；不启动Cavalry，不改真实整轮表。
+ * 当前表覆盖新增API和修订出点语义；迁移夹具仍核历史范围。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 'use strict';
@@ -19,10 +20,12 @@ test('Python双平台编排离线自测',()=>{
   const result=spawnSync(python,['-m','unittest','discover','-s',__dirname,'-p','test_run_flow.py'],{encoding:'utf8'});
   assert.equal(result.status,0,result.error?.message || result.stderr);
 });
-test('44主项有映射；帮助分离384主域和17def域',()=>{
+test('44主项有映射；帮助分离386主域和17def域',()=>{
   const c=buildCatalog(); assert.equal(c.masters.length,44);
   assert.deepEqual(c.cases.filter(x=>x.id.startsWith('target-apply:')).map(x=>x.locale), ['zh-Hans','zh-Hant','ja_JP']);
   assert.equal(c.cases.filter(x=>x.id.startsWith('target-english:')).length,1);
+  assert.equal(c.cases.find(x=>x.key==='onboarding.demo.audio.label' && x.locale==='zh-Hans').expected,'音频');
+  assert.equal(c.cases.find(x=>x.key==='onboarding.firstLaunch.step0.title' && x.locale==='zh-Hans').expected,'一起熟悉一下界面');
   const axis=c.pluginInventory.find(x=>x.key==='nodeAttrEnum:sceneGroup::rippleFilter.displacementAxis.0');
   assert.equal(axis.approvedRule,null);
   assert.deepEqual(axis.caseIds,[]);
@@ -31,7 +34,13 @@ test('44主项有映射；帮助分离384主域和17def域',()=>{
   assert.equal(c.cases.filter(x=>x.batch==='05-group').length,18);
   assert.equal(c.cases.filter(x=>x.batch==='03-app-menu' || x.batch==='03-app-tooltip').length,6);
   assert.equal(c.cases.filter(x=>x.batch==='09-def-help').length,51);
-  assert.equal(c.cases.filter(x=>x.batch==='08-main-help').length,1152);
+  assert.equal(c.cases.filter(x=>x.batch==='08-main-help').length,1158);
+  for (const name of ['getKeyframeVelocity','getPaletteFromFile','getOutFrame']) {
+    const rows=c.cases.filter(x=>x.key===`api_function_metadata.json#/${name}/description`);
+    assert.equal(rows.length,3);
+    assert.ok(rows.every(x=>x.source==='languages/native/metadata_2_8_2_delta.js'));
+    if (name==='getOutFrame') assert.match(rows.find(x=>x.locale==='zh-Hans').expected,/最后一个可见帧的下一帧/);
+  }
   assert.ok(c.cases.filter(x=>x.id.startsWith('help-')).every(x=>!x.expected.startsWith('批准译文SHA256=')));
   assert.ok(c.cases.find(x=>x.key==='api_function_metadata.json#/replaceAsset/description' && x.locale==='zh-Hans').expected);
 });
@@ -118,7 +127,7 @@ test('插件源键inventory完整，实屏case仅由批准清单产生',()=>{
       ['zh-Hans','zh-Hant','ja_JP'].map(locale=>`key-${item.id.slice(7)}:${locale}`):[]);
     assert.ok(item.caseIds.every(id=>current.cases.some(c=>c.id===id)));
   }
-  assert.equal(current.cases.length,2643);
+  assert.equal(current.cases.length,2649);
   assert.equal(legacy.legacyCases.length,3786);
   assert.equal(oldSchema2.cases.length,2823);
   assert.equal(oldSchema2.cases.filter(c=>c.platform==='macos'||c.platform==='shared').length,2810);
@@ -127,9 +136,9 @@ test('插件源键inventory完整，实屏case仅由批准清单产生',()=>{
   assert.equal(legacy.legacyCases.filter(c=>c.platform==='windows').length,7);
   assert.equal(legacy.legacyCases.filter(c=>c.platform==='release').length,6);
   assert.equal(legacy.legacyCases.length-legacy.legacyCases.filter(c=>c.platform==='macos'||c.platform==='shared').length,13);
-  assert.equal(current.cases.filter(c=>c.platform==='macos'||c.platform==='shared').length,2630);
+  assert.equal(current.cases.filter(c=>c.platform==='macos'||c.platform==='shared').length,2636);
   assert.equal(legacy.legacyCases.filter(c=>c.platform==='macos'||c.platform==='shared').length-
-    current.cases.filter(c=>c.platform==='macos'||c.platform==='shared').length,1143);
+    current.cases.filter(c=>c.platform==='macos'||c.platform==='shared').length,1143 - 6); // 两个新增API各三语
   for(const batch of ['05-plugin-panel','05-group','05-group-and-null','05-inherited-opacity']) {
     assert.equal(current.cases.filter(c=>c.batch===batch).length,legacy.legacyCases.filter(c=>c.batch===batch).length,batch);
   }
@@ -138,14 +147,15 @@ test('插件源键inventory完整，实屏case仅由批准清单产生',()=>{
   assert.equal(legacy.legacyCases.filter(c=>c.batch==='03-toolhelp').length,198);
   assert.equal(current.cases.filter(c=>c.batch==='03-toolhelp').length,0);
   for(const batch of ['08-main-help','09-def-help']) {
-    assert.equal(current.cases.filter(c=>c.batch===batch).length,legacy.legacyCases.filter(c=>c.batch===batch).length,batch);
+    const added = batch === '08-main-help' ? 6 : 0;
+    assert.equal(current.cases.filter(c=>c.batch===batch).length,legacy.legacyCases.filter(c=>c.batch===batch).length + added,batch);
   }
   assert.equal(current.cases.filter(c=>c.batch==='04-six-names').length,15);
   assert.equal(current.cases.filter(c=>c.batch==='04-six-names-parent').length,15);
   assert.equal(legacy.legacyCases.filter(c=>c.batch==='04-six-names').length,195);
   for(const prefix of ['07-guide','08','09','10-demo-menu','13-switcher','14-transactions','15-package']) {
     const count=items=>items.filter(c=>c.batch===prefix||c.batch.startsWith(`${prefix}-`)).length;
-    assert.equal(count(current.cases),count(legacy.legacyCases),prefix);
+    assert.equal(count(current.cases),count(legacy.legacyCases) + (prefix === '08' ? 6 : 0),prefix);
   }
 });
 test('整轮单表、禁止覆盖、平台分离、初始不可完成',t=>{

@@ -1,4 +1,4 @@
-# [INPUT]: 依赖受控workflow_dispatch选择器、2.8 ARM/Intel生产输入、依赖审计重试与完整报告、统一latest.json的tag-only updater、Windows2.8官方输入/native生产包装器与GitHub环境；Node 24.22.3后显式安装并核验npm 12.2.2；injector检查固定macos-15并记录同一label
+# [INPUT]: 依赖受控workflow_dispatch选择器、2.8.2 ARM/Intel生产输入、依赖审计重试与完整报告、统一latest.json的tag-only updater、Windows2.8官方输入/native生产包装器与GitHub环境；Node 24.22.3后显式安装并核验npm 12.2.2；injector检查固定macos-15并记录同一label
 # [OUTPUT]: PR只保留最新、main逐提交执行；预编译审计器与Rust依赖缓存保留完整门禁；对外提供风险分流、同SHA源码门后的2.8 macOS双架构预验、隔离资源的Rust测试、定时依赖巡检、PR/main聚合门、Windows闭环与已授权2.8三平台Release闭环
 # [POS]: 唯一CI/CD编排器；定时巡检跳过build与ci_gate；手动2.8预验仅跳过漏洞审计，等待同SHA源码门后打包；公开tag复用三平台production构建与签名回读闭包
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -139,7 +139,8 @@ jobs:
             case "$RELEASE_TAG" in
               cavalry-2.7.2-p[0-9]*) echo "The 2.7.2 p12 feed is historical only; repackaging is forbidden: $RELEASE_TAG" >&2; exit 1 ;;
               cavalry-2.8.0-p[0-9]*) echo "The 2.8.0 feed is historical only; repackaging is forbidden: $RELEASE_TAG" >&2; exit 1 ;;
-              cavalry-2.8.1-p[0-9]*) profile='release-2.8.config.json' ;;
+              cavalry-2.8.1-p[0-9]*) echo "The 2.8.1 feed is historical only; repackaging is forbidden: $RELEASE_TAG" >&2; exit 1 ;;
+              cavalry-2.8.2-p[0-9]*) profile='release-2.8.config.json' ;;
               *) echo "Unsupported Cavalry release tag: $RELEASE_TAG" >&2; exit 1 ;;
             esac
             node tools/release_metadata.js --profile "$profile" --check --tag "$RELEASE_TAG"

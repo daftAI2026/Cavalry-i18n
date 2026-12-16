@@ -105,13 +105,13 @@ using dependency_node_font::policy::SourceTarget;
 
 constexpr std::uintptr_t kSyntheticImageBase = 0x100000;
 
-static_assert(isMeasureReturnOffset(0x554058));
-static_assert(isMeasureReturnOffset(0x5540a0));
-static_assert(isMeasureReturnOffset(0x554248));
-static_assert(!isMeasureReturnOffset(0x55405c));
-static_assert(isDrawReturnOffset(0x477e18));
-static_assert(isDrawReturnOffset(0x477e58));
-static_assert(!isDrawReturnOffset(0x477e1c));
+static_assert(isMeasureReturnOffset(0x55a430));
+static_assert(isMeasureReturnOffset(0x55a478));
+static_assert(isMeasureReturnOffset(0x55a620));
+static_assert(!isMeasureReturnOffset(0x55a434));
+static_assert(isDrawReturnOffset(0x47cab0));
+static_assert(isDrawReturnOffset(0x47caf0));
+static_assert(!isDrawReturnOffset(0x47cab4));
 
 static_assert(dependency_node_font::policy::headerSlotForIndex(0) == HeaderSlot::NiceName);
 static_assert(dependency_node_font::policy::headerSlotForIndex(1) == HeaderSlot::NodeType);
@@ -182,14 +182,14 @@ bool measureReadsElideFrameReceiver() noexcept
     resetFakeMemory();
     if (!addFakeWord(kDispatcherFrame, kElideFrame) ||
         !addFakeWord(kElideFrame, kTextViewPaintFrame) ||
-        !addFakeWord(kElideFrame + 8, kSyntheticImageBase + 0x553b6c) ||
+        !addFakeWord(kElideFrame + 8, kSyntheticImageBase + 0x559f44) ||
         !addFakeWord(kElideFrame - 0x10, kTextViewAddress) ||
         !addFakeWord(kTextViewPaintFrame - 0x10, 0xbad0)) return false;
 
     dependency_node_font::policy::OwnerProof proof{};
     const void *textView = nullptr;
     const bool accepted = dependency_node_font_adapter::textViewForExactSkiaCaller(
-        Caller::Measure, kSyntheticImageBase + 0x554058, kDispatcherFrame,
+        Caller::Measure, kSyntheticImageBase + 0x55a430, kDispatcherFrame,
         kSyntheticImageBase, &textView, &proof);
     return accepted && proof.frameChainReadable && proof.exactLinaCallChain &&
         textView == reinterpret_cast<const void *>(kTextViewAddress) &&
@@ -203,7 +203,7 @@ bool drawReadsDrawableFrameReceiver(std::uintptr_t drawReturnOffset) noexcept
     constexpr std::uintptr_t kTextViewAddress = 0x5440;
     resetFakeMemory();
     if (!addFakeWord(kDispatcherFrame, kDrawableFrame) ||
-        !addFakeWord(kDrawableFrame + 8, kSyntheticImageBase + 0x553bd0) ||
+        !addFakeWord(kDrawableFrame + 8, kSyntheticImageBase + 0x559fa8) ||
         !addFakeWord(kDrawableFrame - 0x10, kTextViewAddress)) return false;
 
     dependency_node_font::policy::OwnerProof proof{};
@@ -256,8 +256,8 @@ int main()
     if (dependency_node_font_adapter::snapshotTextViewSource(
             nullptr, kSyntheticImageBase, &snapshot, &proof)) return 2;
     if (!measureReadsElideFrameReceiver()) return 1;
-    if (!drawReadsDrawableFrameReceiver(0x477e18)) return 3;
-    if (!drawReadsDrawableFrameReceiver(0x477e58)) return 4;
+    if (!drawReadsDrawableFrameReceiver(0x47cab0)) return 3;
+    if (!drawReadsDrawableFrameReceiver(0x47caf0)) return 4;
     if (!finalNodeViewChildrenUseBothHeaderSlots(false)) return 5;
     if (!finalNodeViewChildrenUseBothHeaderSlots(true)) return 6;
     if (!elisionPreservesCompleteCharactersAndUnrelatedSpans()) return 7;

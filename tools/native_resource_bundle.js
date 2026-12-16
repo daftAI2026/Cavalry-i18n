@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * [INPUT]: 依赖当前2.8.1官方assets/target、Forge8、缺源365、隐藏caption1、插件caption1与source-bound审批。
- * [OUTPUT]: 默认预览与production-2.8均构建2.8.1语言包；production拒绝缺源包并绑定三语payload摘要。
- * [POS]: macOS用户语言事务的构建输入owner；预览与生产复用当前2.8.1批准源。
+ * [INPUT]: 依赖当前2.8.2官方assets/target、Forge8、缺源365、隐藏caption1、插件caption1与source-bound审批。
+ * [OUTPUT]: 默认预览与production-2.8均构建2.8.2语言包；production拒绝缺源包并绑定三语payload摘要。
+ * [POS]: macOS用户语言事务的构建输入owner；预览与生产复用当前2.8.2批准源。
+ * 将已核对的旧版显示补译纳入资源摘要与逐键三语准入。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 'use strict';
@@ -20,11 +21,12 @@ const { sourceEntries: pluginCaptionSourceEntries, validatePluginCaptionEntries,
   SOURCE_PATH: PLUGIN_CAPTION_SOURCE_PATH } = require('./native_plugin_caption_supplement');
 const { assertOfficialTarget } = require('./native_official_target');
 const { APPROVED_VENDOR_CORRECTIONS } = require('../languages/native/approved_vendor_corrections');
+const { displayExceptions } = require('../languages/native/display_2_8_2');
 const { DEMO_MENU_DNT_KEYS } = require('../languages/native/official_demo_menus');
 const LANGUAGES = Object.freeze(['zh-Hans', 'zh-Hant', 'ja_JP']);
 const RESOURCE_PROFILES = Object.freeze({
-  'development-preview': { kind: 'development-preview', requiresComplete: false, cavalryVersion: '2.8.1' },
-  'production-2.8': { kind: 'production-2.8', requiresComplete: true, cavalryVersion: '2.8.1' },
+  'development-preview': { kind: 'development-preview', requiresComplete: false, cavalryVersion: '2.8.2' },
+  'production-2.8': { kind: 'production-2.8', requiresComplete: true, cavalryVersion: '2.8.2' },
 });
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -154,7 +156,7 @@ function buildFromAssetRoot(assetRoot, profile = 'development-preview') {
   const nodeDefinitions = safeRegularFile(root, sourceLock.path);
   if (sha256(nodeDefinitions) !== sourceLock.sha256) throw new Error('native schema supplement source digest differs');
   const officialEntries = collectOfficialEntries(pairs);
-  // The current target is 2.8.1. Its node-definition source is already digest-locked
+  // The current target is 2.8.2. Its node-definition source is already digest-locked
   // above; retain the existing schema validators and approved supplemental labels.
   const definitions = JSON.parse(nodeDefinitions);
   const forge = sourceEntriesFromDefinitions(definitions, officialEntries);
@@ -164,7 +166,8 @@ function buildFromAssetRoot(assetRoot, profile = 'development-preview') {
   const supplements = [...forge, ...gaps,
     ...pluginCaptionSourceEntries(safeRegularFile(root, PLUGIN_CAPTION_SOURCE_PATH), officialEntries)];
   const { approvedEntries } = require('../languages/native/approved_modules');
-  const result = buildNativeResourceBundle(pairs, approvedEntries(target.cavalryVersion), undefined, supplements, DEMO_MENU_DNT_KEYS, profile);
+  const result = buildNativeResourceBundle(pairs, approvedEntries(target.cavalryVersion), undefined, supplements,
+    [...DEMO_MENU_DNT_KEYS, ...displayExceptions.keys()], profile);
   if (result.manifest.nativeKeys !== target.nativeKeys + target.supplementalKeys
       + PLUGIN_CAPTION_KEY_COUNT + BACKGROUND_RENDERING_GAP_COUNT
       || result.manifest.supplementalKeys !== target.supplementalKeys
@@ -178,7 +181,7 @@ function buildFromAssetRoot(assetRoot, profile = 'development-preview') {
 }
 
 // -- 陈旧构建不能靠旧manifest重新获批；显式编译前核对tracked输入 ----
-function inputDigest(cavalryVersion = '2.8.1') {
+function inputDigest(cavalryVersion = '2.8.2') {
   const { APPROVED_MODULES } = require('../languages/native/approved_modules');
   const repo = path.resolve(__dirname, '..');
   const targetBytes = safeRegularFile(repo, 'tools/cavalry_native_target.json');
@@ -193,8 +196,9 @@ function inputDigest(cavalryVersion = '2.8.1') {
     'tools/native_schema_gap_sources.js', 'tools/native_plugin_caption_supplement.js',
     'tools/native_official_target.js', 'package-lock.json',
   ].sort();
-  if (cavalryVersion !== '2.8.1') throw new Error(`unsupported native resource target: ${cavalryVersion}`);
-  files.push('languages/native/release_2_8_1_delta.js', 'tools/cavalry_native_target.json');
+  if (cavalryVersion !== '2.8.2') throw new Error(`unsupported native resource target: ${cavalryVersion}`);
+  files.push('languages/native/release_2_8_1_delta.js', 'languages/native/release_2_8_2_delta.js',
+    'languages/native/display_2_8_2.js', 'tools/cavalry_native_target.json');
   return sha256(JSON.stringify(files.map(file => [file, sha256(safeRegularFile(repo, file))])));
 }
 function validateBuildFreshness(manifest, expectedInputs, expectedTarget) {
@@ -239,7 +243,7 @@ function checkBuildOutput(profile = 'development-preview') {
 }
 
 function publishBuildOutput(result) {
-  if (result.manifest.cavalryVersion !== '2.8.1') throw new Error('native resource target differs from current production');
+  if (result.manifest.cavalryVersion !== '2.8.2') throw new Error('native resource target differs from current production');
   const output = path.resolve(__dirname, '../src-tauri/target/native-language-packs');
   // 派生目录是固定构建位置；不允许symlink把写入引向App或profile。
   let cursor = path.parse(output).root;
@@ -272,7 +276,7 @@ if (require.main === module) {
     if (profileAt >= 0 && (!profile || args.indexOf('--profile', profileAt + 1) >= 0)) throw new Error('invalid --profile argument');
     const positional = profileAt >= 0 ? args.filter((_, index) => index !== profileAt && index !== profileAt + 1) : args;
     if (positional.length === 1 && positional[0] === '--check') { checkBuildOutput(profile); process.exit(0); }
-    if (positional.length !== 2 || positional[0] !== '--assets-root') throw new Error('usage: native_resource_bundle.js --assets-root <official 2.8.1 Contents/assets> [--profile development-preview|production-2.8]');
+    if (positional.length !== 2 || positional[0] !== '--assets-root') throw new Error('usage: native_resource_bundle.js --assets-root <official 2.8.2 Contents/assets> [--profile development-preview|production-2.8]');
     const result = buildFromAssetRoot(positional[1], profile);
     const output = publishBuildOutput(result);
     console.log(JSON.stringify({

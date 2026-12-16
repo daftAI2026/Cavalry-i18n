@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖DG/TransformTool源声明、281 native审批与现有Qt TS源。
+ * [INPUT]: 依赖DG/TransformTool源声明、282 native审批与现有Qt TS源。
  * [OUTPUT]: 验证五项来源绑定、AGY lock复核、生成行和漂移拒绝。
  * [POS]: 纯Node构建合同；不注册官方键，不启动App或证明实屏消费。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

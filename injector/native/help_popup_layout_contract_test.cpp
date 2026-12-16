@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖Qt6.9.2、401根布局表、跨平台384/17说明查询与布局策略，不依赖文档对象ABI。
+ * [INPUT]: 依赖Qt6.9.2、403根布局表、跨平台386/17说明查询与布局策略，不依赖文档对象ABI。
  * [OUTPUT]: 验证三语自然上限、长短切换、正文行界与未知结构透传。
  * [POS]: 仓外构建时运行的隐藏Qt fixture；不启动Cavalry或改产品控件。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -554,7 +554,7 @@ void testPaletteEnumRendering(const LocaleLabels &labels)
 {
     const ApiCase palette = findApi("generateHarmoniousPalette");
     expect(palette.layout && palette.help,
-           "palette regression resolves from the approved 401-row sources");
+           "palette regression resolves from the approved 403-row sources");
     if (!palette.layout || !palette.help) return;
 
     PopupFixture fixture(labels);
@@ -571,9 +571,9 @@ void testPaletteEnumRendering(const LocaleLabels &labels)
         - rootMargins.left() - rootMargins.right();
     OneLocaleEnvelope fixtureEnvelope;
     expect(fixtureEnvelope.measureOnce(fixture.top),
-           "same Qt fixture measures the complete 401-row catalog");
+           "same Qt fixture measures the complete 403-row catalog");
     expect(observedEnvelope == 651,
-           "popup geometry maps to the live 401-item envelope");
+           "popup geometry maps to the live 403-item envelope");
     expect(native_help_popup_layout::applyUniformEnvelope(
                fixture.top, fixture.description, observedEnvelope),
            "palette fixture applies the live catalog envelope");
@@ -587,7 +587,7 @@ void testPaletteEnumRendering(const LocaleLabels &labels)
     std::cout << "TOKEN-FIXTURE locale=" << labels.name << " api="
               << palette.layout->runtimeName
               << " envelope=" << observedEnvelope
-              << " fixture401Envelope=" << fixtureEnvelope.width
+              << " fixture403Envelope=" << fixtureEnvelope.width
               << " observedBodyWidth=" << observedDescriptionWidth
               << " fixtureBody=" << fixture.description->width() << 'x'
               << fixture.description->height()
@@ -677,9 +677,9 @@ void testPaletteEnumRendering(const LocaleLabels &labels)
               << " rootOverflows=" << overflows.size()
               << " defOverflows=" << defOverflows.size() << '\n';
     expect(!targetOverflow,
-           "corrected source no longer splits rectangular at the 401-row cap");
+           "corrected source no longer splits rectangular at the 403-row cap");
     expect(overflows.empty() && defOverflows.empty(),
-           "401 root and 17 def rows have no other long-token overflow for this locale");
+           "403 root and 17 def rows have no other long-token overflow for this locale");
 }
 
 bool testUnknownLayoutRemainsUntouched()
@@ -726,7 +726,7 @@ void runLocale(const LocaleLabels &labels)
            "Qt fixture starts without an explicit popup minimum width");
     OneLocaleEnvelope cache;
     expect(cache.measureOnce(fixture.top) && !cache.widestKey.empty(),
-           "401-row envelope measures once for current locale");
+           "403-row envelope measures once for current locale");
     std::cout << "CATALOG locale=" << labels.name
               << " roots=" << native_help_popup_metadata::kRowCount
               << " width=" << cache.width
@@ -774,8 +774,8 @@ void testExactCallerGate()
 int main(int argc, char **argv)
 {
     QApplication application(argc, argv);
-    expect(native_help_popup_metadata::kRowCount == 401,
-           "generated table contains exactly 401 root APIs");
+    expect(native_help_popup_metadata::kRowCount == 403,
+           "generated table contains exactly 403 root APIs");
     testExactCallerGate();
     (void)testUnknownLayoutRemainsUntouched();
 

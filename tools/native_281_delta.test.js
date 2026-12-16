@@ -1,6 +1,6 @@
 /**
- * [INPUT]: 2.8.0历史审批、当前2.8.1官方target与AGY生成后经主代理复核的三语delta。
- * [OUTPUT]: 验证33条更新/新增、12条移除、source绑定与默认2.8.0复用边界。
+ * [INPUT]: 2.8.0历史审批、历史2.8.1目标快照与2.8.2生产目标的三语增量。
+ * [OUTPUT]: 验证两次增量的源绑定、删除、升级消息和未变译文复用边界。
  * [POS]: 原生版本增补行为合同，不授实屏或字体PASS。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -22,8 +22,8 @@ const currentByKey = new Map(current.map(row => [row.key, row]));
 const deltaByKey = new Map(delta.entries.map(row => [row.key, row]));
 const removedByKey = new Map(delta.removedEntries.map(row => [row.key, row]));
 
-test('2.8.1 delta is source-bound to the default target and has full three-locale format coverage', () => {
-  const targetPath = path.resolve(__dirname, 'cavalry_native_target.json');
+test('2.8.1 delta is source-bound to its release snapshot and has full three-locale format coverage', () => {
+  const targetPath = path.resolve(__dirname, 'fixtures/cavalry_native_target_2_8_1.json');
   const targetBytes = fs.readFileSync(targetPath);
   const target = JSON.parse(targetBytes);
   const targetSha256 = crypto.createHash('sha256').update(targetBytes).digest('hex');
@@ -107,5 +107,57 @@ test('2.8.0 remains the default and other target versions fail closed', () => {
   assert.deepEqual(approvedEntries(), approvedEntries('2.8.0'));
   assert.equal(approvedEntries().length, 10753);
   assert.throws(() => approvedEntries('2.7.2'), /unsupported native approval target/);
-  assert.throws(() => approvedEntries('2.8.2'), /unsupported native approval target/);
+  assert.throws(() => approvedEntries('2.8.3'), /unsupported native approval target/);
+});
+
+test('2.8.2 keeps untouched approvals, replaces onboarding and migrates all eight subtitle keys', () => {
+  const update = require('../languages/native/release_2_8_2_delta');
+  const bytes = fs.readFileSync(path.resolve(__dirname, 'cavalry_native_target.json'));
+  assert.equal(update.provenance.targetSha256, crypto.createHash('sha256').update(bytes).digest('hex'));
+  const next = approvedEntries('2.8.2');
+  const byKey = new Map(next.map(row => [row.key, row]));
+  const display = require('../languages/native/display_2_8_2');
+  const replaced = new Set(display.entries.map(row => row.key));
+  assert.equal(next.length, 10771);
+  assert.equal(byKey.size, next.length);
+  assert.equal(update.entries.length, 25);
+  assert.equal(update.removedEntries.length, 8);
+  assert.equal(byKey.has('upgrade.aiAccess.blockedTitle'), false);
+  const removed = new Set(update.removedEntries.map(row => row.key));
+  for (const row of update.removedEntries) {
+    assert.equal(currentByKey.get(row.key).source, row.source);
+    assert.deepEqual(currentByKey.get(row.key).notes, row.notes);
+    assert.ok(!byKey.has(row.key));
+    assert.ok(byKey.has(row.key.replace(':subtitleExtractor', ':subtitle')));
+  }
+  for (const row of current) {
+    if (!removed.has(row.key) && !replaced.has(row.key) && row.key !== 'onboarding.firstLaunch.step0.title') {
+      assert.equal(byKey.get(row.key), row);
+    }
+  }
+  assert.equal(byKey.get('onboarding.firstLaunch.step0.title').source, 'Let’s look around');
+  for (const row of [...update.entries, ...display.entries]) {
+    assert.equal(byKey.get(row.key), row);
+    for (const locale of ['zh-Hans', 'zh-Hant', 'ja_JP']) {
+      const { decision, text } = row.translations[locale];
+      assert.equal(decision, 'translate');
+      assert.notEqual(text, row.source);
+      assertNativeTranslationFormat(row.source, text);
+    }
+  }
+});
+
+test('2.8.2 update notices and AI upgrade copy use the local feature names', () => {
+  const rows = new Map(approvedEntries('2.8.2').map(row => [row.key, row]));
+  for (const locale of ['zh-Hans', 'zh-Hant', 'ja_JP']) {
+    const text = key => rows.get(key).translations[locale].text;
+    assert.ok(text('upgrade.aiAccess.bullet.vectorGeneration').includes(text('aiStudio.mode.imageToLayers')));
+    for (const key of ['messageBar.updateAvailable', 'messageBar.betaAvailable']) {
+      assert.match(text(key), /🥳$/u);
+      assert.doesNotMatch(text(key), /Update|Available|Beta/i);
+    }
+    for (const key of ['file.dialog.newerVersionMessage', 'sceneFile.dialog.cannotSaveMessage', 'licence.dialog.proRequiredMessage']) {
+      assert.equal(text(key).split('{0}').length, 2);
+    }
+  }
 });

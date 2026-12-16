@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖同bundle Extension/UI映像、唯一gLocale及384/17分表。
+ * [INPUT]: 依赖同bundle Extension/UI映像、唯一gLocale及386/17分表。
  * [OUTPUT]: 发布main/def已验caller并提供窄description dispatcher。
  * [POS]: native候选同TU接线；两caller复用原API与+0x00 shadow。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

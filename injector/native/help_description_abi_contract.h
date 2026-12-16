@@ -1,5 +1,5 @@
-#if defined(CAVALRY_NATIVE_TARGET_281)
-#include "abi_2_8_1/help_description_abi_contract.h"
+#if defined(CAVALRY_NATIVE_TARGET_282)
+#include "abi_2_8_2/help_description_abi_contract.h"
 #else
 /**
  * [INPUT]: 依赖 Cavalry 2.8 arm64 Extension/UI 导入与 callee 的静态二进制证据。
@@ -91,4 +91,4 @@ static_assert(__builtin_offsetof(ScriptDocumentationAbiMirror, opaqueStrings60) 
 
 }  // namespace native_help_description::contract
 
-#endif  // CAVALRY_NATIVE_TARGET_281
+#endif  // CAVALRY_NATIVE_TARGET_282

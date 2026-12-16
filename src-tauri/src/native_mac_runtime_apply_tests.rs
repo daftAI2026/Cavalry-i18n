@@ -5,6 +5,7 @@
  * Fixture只验槽或模拟codesign，不证明厂商；ignored smoke不启动App。
  * coordinator烟测先核编译期候选，再复制原厂副本。
  * writer耗时子测试分离baseline、stock写入、严格验签与vendor恢复，不调用整树审计。
+ * 同路径官方升级用隔离fixture验证归档、未完成事务、验源失败和旧记录隔离。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 use super::*;
@@ -585,6 +586,87 @@ fn installed_fixture() -> (
     )
     .unwrap();
     (f, baseline, signer)
+}
+
+#[test]
+fn official_upgrade_retires_only_a_verified_previous_owner_without_replaying_old_slots() {
+    let _serial = crate::operation_lock::lock_bundle_operation_tests();
+    let (f, baseline, mut signer) = installed_fixture();
+    let operation = crate::operation_lock::try_begin_bundle_operation(&f.state).unwrap();
+    let file = f.state.join("native-runtime-owner.json");
+    let mut owner: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
+    // 模拟官方安装器整体替换App后，仍有旧owner；当前版本漂移不能触发归档。
+    restore_native_runtime_vendor_with(
+        &baseline,
+        &f.app,
+        &f.state.join("restore"),
+        &mut signer,
+        verify_fixture,
+    )
+    .unwrap();
+    let write_owner = |owner: &serde_json::Value| {
+        fs::write(&file, serde_json::to_vec(owner).unwrap()).unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(0o600)).unwrap();
+    };
+    write_owner(&owner);
+    let reject = || {
+        privilege::capture_after_official_upgrade(&operation, &f.state, &f.app, || {
+            panic!("invalid proof must not reach capture")
+        })
+    };
+    assert!(reject().is_err());
+    let prior_id = baseline_tests::as_previous_target(&f, baseline.baseline_id());
+    assert!(load_baseline(&f.app, &f.state, &prior_id).is_err());
+    owner["baselineId"] = prior_id.clone().into();
+    let mut other = owner.clone();
+    other["installRoot"] = "/another/Cavalry.app".into();
+    write_owner(&other);
+    assert!(reject().is_err());
+    write_owner(&owner);
+    let bytes = fs::read(&file).unwrap();
+    let journal = f.state.join("macos-apply-transaction");
+    fs::create_dir(&journal).unwrap();
+    assert!(reject().is_err());
+    fs::remove_dir(journal).unwrap();
+    let blobs = baseline_tests::generation_path(&f, &prior_id).join("blobs");
+    let blob = fs::read_dir(blobs).unwrap().next().unwrap().unwrap().path();
+    let data = fs::read(&blob).unwrap();
+    fs::write(&blob, b"corrupt").unwrap();
+    assert!(reject().is_err());
+    fs::write(blob, data).unwrap();
+    assert!(
+        privilege::capture_after_official_upgrade(&operation, &f.state, &f.app, || Err(
+            "vendor signature rejected".into()
+        ))
+        .is_err()
+    );
+    assert_eq!(fs::read(&file).unwrap(), bytes);
+    let archive = f
+        .state
+        .join(format!("native-runtime-owner-{prior_id}.json"));
+    let before = inventory_bundle(&f.app).unwrap();
+    let upgrade = || {
+        privilege::capture_after_official_upgrade(&operation, &f.state, &f.app, || {
+            let id = baseline_tests::capture_fixture_baseline(&f.app, &f.state);
+            load_baseline(&f.app, &f.state, &id)
+        })
+    };
+    fs::write(&archive, b"existing archive").unwrap();
+    assert!(upgrade().is_err());
+    assert_eq!(fs::read(&archive).unwrap(), b"existing archive");
+    assert_eq!(fs::read(&file).unwrap(), bytes);
+    fs::remove_file(&archive).unwrap();
+    let current = upgrade().unwrap();
+    assert_ne!(current.baseline_id(), prior_id);
+    assert!(!file.exists());
+    assert_eq!(fs::read(archive).unwrap(), bytes);
+    assert_eq!(inventory_bundle(&f.app).unwrap(), before);
+    assert!(baseline_tests::generation_path(&f, &prior_id).is_dir());
+    assert!(
+        privilege::load_owned_native_runtime(&f.state, &f.app, &mut signer)
+            .unwrap()
+            .is_none()
+    );
 }
 
 fn install_managed_fixture_update(

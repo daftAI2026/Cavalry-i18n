@@ -1,10 +1,12 @@
 /*
- * [INPUT]: 官方2.8.1同根PE/导出/精确返回位、原厂locale、共享字体/文本策略与Windows QPA/CAS。
- * [OUTPUT]: 保留固定状态/Timeline/Viewport与既有UI投影，补节点header同次测量/绘制及Save/Open；Api仅对实际批准包的预期探测warning降噪。
+ * [INPUT]: 官方2.8.2同根PE/导出/精确返回位、原厂locale、共享字体/文本策略与Windows QPA/CAS。
+ * [OUTPUT]: 保留固定状态/Timeline/Viewport与既有UI投影，补节点header同次测量/绘制及Save/Open 和升级链接；Api仅对实际批准包的预期探测warning降噪。
  * [POS]: Windows窄ABI接线；仅替换已证IAT和TextView paint单槽，三个系统face进程期持有；显示热路径无IO，不改模型/认证/profile。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #include "runtime.h"
+#include "../../native/upgrade_link_policy.h"
+#include <QtWidgets/QMessageBox>
 #include <windows.h>
 #include <intrin.h>
 #include <shlobj.h>
@@ -72,6 +74,7 @@ static_assert(sizeof(QRegularExpression::PatternOptions)==4 && int(QRegularExpre
 struct State {
     NativeGetPathFunction original=nullptr;Glyph glyph=nullptr;ActiveLocale localeOriginal=nullptr;
     TitleFormat titleOriginal=nullptr;
+    void (*informativeOriginal)(QMessageBox *, const QString &)=nullptr;
     SaveDialogFunction saveOriginal=nullptr;
     OpenDialogFunction openOriginal=nullptr;
     native_windows_help::Original helpOriginal=nullptr;
@@ -116,14 +119,14 @@ PathOwner ownerChain(){
     void *frames[12]{};const auto count=CaptureStackBackTrace(0,12,frames,nullptr);
     bool core=false,cache=false;
     for(unsigned i=0;i<count;++i){const auto pc=reinterpret_cast<std::uintptr_t>(frames[i]);
-        if(pc==g->core+0xd3b63)core=true;
-        else if(core && pc==g->extension+0x410020)cache=true;
-        else if(cache && (pc==g->extension+0x3fc1f3 || pc==g->extension+0x3fc206))return PathOwner::ToolHelp;
-        else if(cache && pc==g->extension+0x402c76)return PathOwner::ViewportStatus;
-        else if(cache && pc==g->extension+0x40339f)return PathOwner::RestrictedMode;
-        else if(cache && pc==g->extension+0x4025ac)return PathOwner::ActiveCamera;
-        else if(core && !cache && (pc==g->extension+0x402306 || pc==g->extension+0x402f1c))return PathOwner::ViewportFps;
-        else if(core && !cache && pc==g->extension+0xa02f9c)return PathOwner::GraphEmpty;
+        if(pc==g->core+0xd4933)core=true;
+        else if(core && pc==g->extension+0x412ff0)cache=true;
+        else if(cache && (pc==g->extension+0x3ff143 || pc==g->extension+0x3ff156))return PathOwner::ToolHelp;
+        else if(cache && pc==g->extension+0x405bf6)return PathOwner::ViewportStatus;
+        else if(cache && pc==g->extension+0x40631f)return PathOwner::RestrictedMode;
+        else if(cache && pc==g->extension+0x40552c)return PathOwner::ActiveCamera;
+        else if(core && !cache && (pc==g->extension+0x405286 || pc==g->extension+0x405e9c))return PathOwner::ViewportFps;
+        else if(core && !cache && pc==g->extension+0xa0bf3c)return PathOwner::GraphEmpty;
     }return PathOwner::Unknown;
 }
 bool approvedPathText(const void *text,std::size_t length,int encoding,PathOwner owner){
@@ -150,7 +153,7 @@ bool approvedPathText(const void *text,std::size_t length,int encoding,PathOwner
 __declspec(noinline) std::string *__fastcall localeHook(std::string *output,void *api){
     auto *result=g->localeOriginal(output,api);
     // registerNodesSetup同构入口；不借偏好UI另一个activeLocale caller授予语言。
-    if(_ReturnAddress()==reinterpret_cast<void*>(g->extension+0x162aded) && result==output && output->size()<=16){
+    if(_ReturnAddress()==reinterpret_cast<void*>(g->extension+0x165c80d) && result==output && output->size()<=16){
         g->locale.publish(std::string_view(output->data(),output->size()));bump(5);
     }
     return result;
@@ -187,7 +190,7 @@ const void *nodeDisplayFont(const void *font,std::array<std::byte,24> &copy){
 }
 __declspec(noinline) void __fastcall pathHook(const void *text,std::size_t length,int encoding,float x,float y,const void *font,void *path){
     bump(0);const void *selected=font;std::array<std::byte,24> copy{};
-    if(_ReturnAddress()==reinterpret_cast<void*>(g->core+0xd3b63)){
+    if(_ReturnAddress()==reinterpret_cast<void*>(g->core+0xd4933)){
         PathOwner expected=PathOwner::Unknown;
         // 先筛已批准的固定文本，未知用户文本不抓栈、不解析字体。
         for(auto owner:{PathOwner::ToolHelp,PathOwner::ViewportStatus,PathOwner::ViewportFps,PathOwner::RestrictedMode,PathOwner::ActiveCamera,PathOwner::GraphEmpty})
@@ -206,6 +209,10 @@ __declspec(noinline) std::string *__fastcall titleHook(std::string *output,const
     auto *result=g->titleOriginal(output,format,arguments);
     if(caller && result==output){bump(6);if(native_windows_title::project(*output,g->locale.value(),inputs))bump(7);}
     return result;
+}
+__declspec(noinline) void informativeHook(QMessageBox *box, const QString &source){
+    native_upgrade_link::forward(g->extension,reinterpret_cast<std::uintptr_t>(_ReturnAddress()),
+        source,g->locale.value(),[box](const QString &text){ g->informativeOriginal(box,text); });
 }
 __declspec(noinline) QString saveDialogHook(QWidget *parent,const QString &caption,const QString &directory,const QString &filter,QString *selectedFilter,QFileDialog::Options options){
     // 同一官方scene-save函数的两个caption；预设和Snippet导出caller保持原样。
@@ -232,7 +239,7 @@ __declspec(noinline) bool layoutHook(QLayout *layout){
     if(_ReturnAddress()==reinterpret_cast<void*>(g->ui+0xd7f17)){
         bump(16);
         if(auto *body=native_help_popup_layout::descriptionLabel(layout)){
-            // 与Mac同一四行策略；每进程仅首次批准popup测401根，保留一个整数。
+            // 与Mac同一四行策略；每进程仅首次批准popup测403根，保留一个整数。
             static const int width=native_help_popup_layout::measureCatalogEnvelope(layout,native_help_popup_metadata::kRows,native_help_popup_metadata::kRowCount);
             if(width>0 && native_help_popup_layout::applyUniformEnvelope(layout,body,width))bump(17);
         }
@@ -240,17 +247,17 @@ __declspec(noinline) bool layoutHook(QLayout *layout){
     return g->layoutOriginal(layout);
 }
 __declspec(noinline) void guideHook(QTextEdit *editor,const QString &body){
-    if(_ReturnAddress()==reinterpret_cast<void*>(g->extension+0x8897ac) && body==QStringLiteral("Keep going...")){
+    if(_ReturnAddress()==reinterpret_cast<void*>(g->extension+0x890aac) && body==QStringLiteral("Keep going...")){
         bump(18);
-        const auto text=native_guide_body::approvedBody(g->extension+0x8897ac,g->extension+0x8897ac,native_guide_body::kSourceText,g->locale.value());
+        const auto text=native_guide_body::approvedBody(g->extension+0x890aac,g->extension+0x890aac,native_guide_body::kSourceText,g->locale.value());
         if(!text.empty()){bump(19);const auto projected=QString::fromUtf8(text.data(),qsizetype(text.size()));g->guideOriginal(editor,projected);return;}
     }
     g->guideOriginal(editor,body);
 }
 __declspec(noinline) QRegularExpression *fastHook(QRegularExpression *self,const QString &pattern,QRegularExpression::PatternOptions options){
     const auto caller=reinterpret_cast<std::uintptr_t>(_ReturnAddress());
-    if(caller==g->extension+0xd0210b)bump(20);
-    const bool eligible=native_fast_search::policy::eligible(true,caller,g->extension+0xd0210b,options.toInt(),[&]{return pattern==QLatin1StringView(native_fast_search::abi::kPattern);});
+    if(caller==g->extension+0xd1282b)bump(20);
+    const bool eligible=native_fast_search::policy::eligible(true,caller,g->extension+0xd1282b,options.toInt(),[&]{return pattern==QLatin1StringView(native_fast_search::abi::kPattern);});
     if(eligible)bump(21);
     // MSVC C1返回this；包括未知caller在内都保留原返回值，排序caller不改。
     return g->fastOriginal(self,pattern,eligible?QRegularExpression::PatternOptions(QRegularExpression::UseUnicodePropertiesOption):options);
@@ -268,9 +275,9 @@ __declspec(noinline) void addActionHook(QWidget *menu,QAction *action){
             [&](std::string_view projected){action->setText(QString::fromUtf8(projected.data(),qsizetype(projected.size())));bump(37);},native_dg_context_menu::kRows);
         return;
     }
-    if(caller==g->extension+0xc0604c)bump(22);
+    if(caller==g->extension+0xc1702c)bump(22);
     QByteArray source;
-    native_easing_menu::forwardProjectedAction([&]{g->actionOriginal(menu,action);},true,caller,g->extension+0xc0604c,
+    native_easing_menu::forwardProjectedAction([&]{g->actionOriginal(menu,action);},true,caller,g->extension+0xc1702c,
         []{return g->locale.value();},[&]()->std::string_view{if(!action)return {};source=action->text().toUtf8();return {source.constData(),std::size_t(source.size())};},
         [&](std::string_view projected){action->setText(QString::fromUtf8(projected.data(),qsizetype(projected.size())));bump(23);},native_easing_display::kRows);
 }
@@ -285,7 +292,7 @@ __declspec(noinline) float __fastcall measureHook(const void *font,const void *t
         selected=nodeDisplayFont(font,copy);
         return g->measureOriginal(selected,span.text,span.size,encoding,bounds,paint);
     }
-    if(caller==g->extension+0xa88044 || caller==g->extension+0xa89a5f){bump(8);selected=displayFont(text,length,encoding,font,copy);if(selected!=font)bump(9);}
+    if(caller==g->extension+0xa90e84 || caller==g->extension+0xa9289f){bump(8);selected=displayFont(text,length,encoding,font,copy);if(selected!=font)bump(9);}
     return g->measureOriginal(selected,text,length,encoding,bounds,paint);
 }
 __declspec(noinline) void __fastcall drawHook(void *canvas,const void *text,std::size_t length,int encoding,float x,float y,const void *font,const void *paint){
@@ -297,14 +304,14 @@ __declspec(noinline) void __fastcall drawHook(void *canvas,const void *text,std:
         selected=nodeDisplayFont(font,copy);
         g->drawOriginal(canvas,span.text,span.size,encoding,x,y,selected,paint);return;
     }
-    if(caller==g->extension+0xa88220 || caller==g->extension+0xa89f2d){bump(10);selected=displayFont(text,length,encoding,font,copy);if(selected!=font)bump(11);}
+    if(caller==g->extension+0xa91060 || caller==g->extension+0xa92d6d){bump(10);selected=displayFont(text,length,encoding,font,copy);if(selected!=font)bump(11);}
     g->drawOriginal(canvas,text,length,encoding,x,y,selected,paint);
 }
 __declspec(noinline) void *__fastcall blobHook(void **output,const void *text,std::size_t length,const void *font,int encoding){
     const auto caller=reinterpret_cast<std::uintptr_t>(_ReturnAddress());
     const void *selected=font;std::array<std::byte,24> copy{};
-    if(caller==g->extension+0x40d7bc){bump(12);selected=displayFont(text,length,encoding,font,copy);}
-    else if(caller==g->extension+0x430bff && encoding==0 && lane()){
+    if(caller==g->extension+native_windows_viewport::kViewportBlobReturn){bump(12);selected=displayFont(text,length,encoding,font,copy);}
+    else if(caller==g->extension+native_windows_viewport::kSegmentedBlobReturn && encoding==0 && lane()){
         native_windows_viewport::Snapshot name;
         if(native_windows_viewport::snapshot(font,g->extension,&name)){bump(12);selected=displayFont(name.bytes.data(),name.size,encoding,font,copy);}
     }
@@ -314,9 +321,9 @@ __declspec(noinline) void *__fastcall blobHook(void **output,const void *text,st
 __declspec(noinline) void welcomeHook(void *logger,const void *message,bool enabled,bool traceback){
     bool owned=false;
     // === 通用logger模板先核直接返回点，再查唯一启动producer，未知消息不读取 ===
-    if(reinterpret_cast<std::uintptr_t>(_ReturnAddress())==g->extension+0x1e4c55){
+    if(reinterpret_cast<std::uintptr_t>(_ReturnAddress())==g->extension+0x1e7975){
         void *frames[8]{};const auto count=CaptureStackBackTrace(0,8,frames,nullptr);
-        for(unsigned i=0;i<count;++i)if(reinterpret_cast<std::uintptr_t>(frames[i])==g->extension+0xbfe3a3){owned=true;break;}
+        for(unsigned i=0;i<count;++i)if(reinterpret_cast<std::uintptr_t>(frames[i])==g->extension+0xc0f7f3){owned=true;break;}
     }
     if(owned)bump(27);
     if(native_windows_welcome::forward(g->welcomeOriginal,logger,message,enabled,traceback,owned,g->locale.value()))bump(28);
@@ -382,36 +389,40 @@ bool installNativeWindowsRuntime(const QString &language,QString *error){
     wchar_t executable[32768];if(!GetModuleFileNameW(nullptr,executable,32768))return fail(error,"Host path unavailable");
     const auto file=QFileInfo(QString::fromWCharArray(executable));const auto root=file.canonicalPath();
     if(hashFile(file.canonicalFilePath())!="87689d8e7a37b2e2341cbf5c6327fd960afc65b8385ac35b170d71671961d9ad")return fail(error,"Native host identity differs");
-    auto core=verified(L"Core.dll","d19ab6b936bf9217ec0fc1abbd348b7dc2aa179a521355ae648afffcd49fcba4",root);
-    auto skia=verified(L"skia.dll","f516e283af947db642364a434e57ff28f570f7f1afce6844f1a163a58f78a8d0",root);
+    auto core=verified(L"Core.dll","7df55cd5289b631b78c590670368ddbb926bdb8288c2eacca9560a992614f882",root);
+    auto skia=verified(L"skia.dll","cb6b8046916f2f81fe6c0f1cc0bae4d2bc994bc2533a1ddace9bd530c9cde83f",root);
     auto extension=verified(L"ExtensionLayer.dll",native_windows_dependency::abi::kExtensionSha256,root);
-    auto api=verified(L"Api.dll","938c61d28bdea82f4d30cc68d1076f8e3f4306b54d2a7d5d04d223d4f8216c61",root);
-    auto fmt=verified(L"fmt.dll","754708a450b413688dd2a9a2110bb4febe1f9caeaed5508027e7f5500ebffa9e",root);
-    auto widgets=verified(L"Qt6Widgets.dll","77c43155cfb237223f7171f9b73c47acf44076e95616dd72d676227c81ab5469",root);
-    auto ui=verified(L"CavalryUI.dll","d36edc515abac5224ea2e775d69988866e2f2c18d8c64db45bc9b2a54e7db626",root);
-    auto qtCore=verified(L"Qt6Core.dll","63e487c3bb4fb0afae2a1b418e6ec1a45cf1420393bcd1b36039a18c10d2deeb",root);
-    auto qtGui=verified(L"Qt6Gui.dll","e8d99d059e26be76d2f1fdaf77b0307c6acf2b28a7178640b841ae773a14b66c",root);
-    auto spdlog=verified(L"spdlog.dll","11094c408597105f89d9228e5029e125b1e1deed8ecdefbd59949ec81b630119",root);
+    auto api=verified(L"Api.dll","f2d5a3157cffed422612f0bff692f4ac4b0a2bd37d1e4eb5098af8407844e08f",root);
+    auto fmt=verified(L"fmt.dll","3048863e7f600353dcad6ce99351a1318340b153fa01ca454cfc1dcacac89c8c",root);
+    auto widgets=verified(L"Qt6Widgets.dll","eb13918b537e9d2e0cc22944fa7197d9affb462d302b455fea84e7fdc0f1a360",root);
+    auto ui=verified(L"CavalryUI.dll","eb4843a9b6402a12c7636d3529e634a394ce2359ae8677c773cb0242873a167c",root);
+    auto qtCore=verified(L"Qt6Core.dll","11ed63ee3a9941a31f15ce752a369f4948affd42bcdff51269cacd0cc0bf388a",root);
+    auto qtGui=verified(L"Qt6Gui.dll","5d3a2d4cd6b0cddc45da61cb7e30a40f6f05d593852db5ed5e5fc3fca03ef5f9",root);
+    auto spdlog=verified(L"spdlog.dll","31dce3b6d11305fb236c072f644d1e71601fedd914b96a0300bca52d8fb11eba",root);
     if(!core || !skia || !extension || !api || !fmt || !widgets || !ui || !qtCore || !qtGui || !spdlog)return fail(error,"Native dependency identity differs");
     const auto getPath=GetProcAddress(skia,"?GetPath@SkTextUtils@@SAXPEBX_KW4SkTextEncoding@@MMAEBVSkFont@@PEAVSkPath@@@Z");
     const auto getManager=GetProcAddress(core,"?defaultFontMgr@cavalry@@YA?AV?$sk_sp@VSkFontMgr@@@@XZ");
     const auto match=GetProcAddress(skia,"?matchFamilyStyle@SkFontMgr@@QEBA?AV?$sk_sp@VSkTypeface@@@@QEBDAEBVSkFontStyle@@@Z");
     const auto glyph=GetProcAddress(skia,"?unicharToGlyph@SkTypeface@@QEBAGH@Z");
     const auto locale=GetProcAddress(api,"?activeLocale@cavalry@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@PEAVApi@@@Z");
-    if(reinterpret_cast<void*>(getPath)!=address(skia,0x1a660) || reinterpret_cast<void*>(getManager)!=address(core,0x1df1b) || reinterpret_cast<void*>(match)!=address(skia,0x137ad0) || reinterpret_cast<void*>(glyph)!=address(skia,0x20d360) || reinterpret_cast<void*>(locale)!=address(api,0x2eaa))return fail(error,"Native export ABI differs");
-    auto pathSlot=reinterpret_cast<void**>(address(core,0x1bde5d0));auto localeSlot=reinterpret_cast<void**>(address(extension,0x1fbf5e8));
-    auto titleSlot=reinterpret_cast<void**>(address(extension,0x1fcace8));
+    if(reinterpret_cast<void*>(getPath)!=address(skia,0x1a660) || reinterpret_cast<void*>(getManager)!=address(core,0x1df98) || reinterpret_cast<void*>(match)!=address(skia,0x137ad0) || reinterpret_cast<void*>(glyph)!=address(skia,0x20d360) || reinterpret_cast<void*>(locale)!=address(api,0x2ed7))return fail(error,"Native export ABI differs");
+    auto pathSlot=reinterpret_cast<void**>(address(core,0x1bed460));auto localeSlot=reinterpret_cast<void**>(address(extension,0x20005e8));
+    auto titleSlot=reinterpret_cast<void**>(address(extension,0x200bd78));
     auto title=GetProcAddress(fmt,"?vformat@v11@fmt@@YA?AV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@V?$basic_string_view@D@12@V?$basic_format_args@Vcontext@v11@fmt@@@12@@Z");
     if(*pathSlot!=reinterpret_cast<void*>(getPath) || *localeSlot!=reinterpret_cast<void*>(locale) || reinterpret_cast<void*>(title)!=address(fmt,0x10bb0) || *titleSlot!=reinterpret_cast<void*>(title))return fail(error,"Native import binding differs");
     auto measure=GetProcAddress(skia,"?measureText@SkFont@@QEBAMPEBX_KW4SkTextEncoding@@PEAUSkRect@@PEBVSkPaint@@@Z");
     auto draw=GetProcAddress(skia,"?drawSimpleText@SkCanvas@@QEAAXPEBX_KW4SkTextEncoding@@MMAEBVSkFont@@AEBVSkPaint@@@Z");
     auto blob=GetProcAddress(skia,"?MakeFromText@SkTextBlob@@SA?AV?$sk_sp@VSkTextBlob@@@@PEBX_KAEBVSkFont@@W4SkTextEncoding@@@Z");
-    auto measureSlot=reinterpret_cast<void**>(address(extension,0x1fcba00));auto drawSlot=reinterpret_cast<void**>(address(extension,0x1fcb9e8));auto blobSlot=reinterpret_cast<void**>(address(extension,0x1fcb9d8));
+    auto measureSlot=reinterpret_cast<void**>(address(extension,0x200cad0));auto drawSlot=reinterpret_cast<void**>(address(extension,0x200cab8));auto blobSlot=reinterpret_cast<void**>(address(extension,0x200caa8));
     if(reinterpret_cast<void*>(measure)!=address(skia,0x13ec90) || reinterpret_cast<void*>(draw)!=address(skia,0x11c070) || reinterpret_cast<void*>(blob)!=address(skia,0x20ae90) || *measureSlot!=reinterpret_cast<void*>(measure) || *drawSlot!=reinterpret_cast<void*>(draw) || *blobSlot!=reinterpret_cast<void*>(blob))return fail(error,"Native name font import ABI differs");
     auto nodePaintSlot=reinterpret_cast<void**>(address(extension,native_windows_dependency::abi::kTextViewVtable+native_windows_dependency::abi::kPaintSlot*sizeof(void*)));
     auto nodePaint=address(extension,native_windows_dependency::abi::kPaintThunk);
     if(*nodePaintSlot!=nodePaint)return fail(error,"Native dependency node paint ABI differs");
     // 全部函数先经官方同根映像/导出核验。固定3 face沿当前语言优先，进程期持有。
+    auto informative=GetProcAddress(widgets,native_upgrade_link::kSymbol);
+    auto informativeSlot=reinterpret_cast<void**>(address(extension,native_upgrade_link::kIat));
+    if(reinterpret_cast<void*>(informative)!=address(widgets,native_upgrade_link::kExport) ||
+       *informativeSlot!=reinterpret_cast<void*>(informative))return fail(error,"Native message box import ABI differs");
     auto save=GetProcAddress(widgets,"?getSaveFileName@QFileDialog@@SA?AVQString@@PEAVQWidget@@AEBV2@11PEAV2@V?$QFlags@W4Option@QFileDialog@@@@@Z");
     auto saveSlot=reinterpret_cast<void**>(address(extension,native_windows_scene_dialog::contract::kGetSaveFileNameIatRva));
     if(reinterpret_cast<void*>(save)!=address(widgets,0x253bb0) || *saveSlot!=reinterpret_cast<void*>(save))return fail(error,"Native save dialog import ABI differs");
@@ -419,28 +430,28 @@ bool installNativeWindowsRuntime(const QString &language,QString *error){
     auto openSlot=reinterpret_cast<void**>(address(extension,native_windows_scene_dialog::contract::kGetOpenFileNameIatRva));
     if(reinterpret_cast<void*>(open)!=address(widgets,0x2530f0) || *openSlot!=reinterpret_cast<void*>(open))return fail(error,"Native open dialog import ABI differs");
     auto help=GetProcAddress(ui,"?addScriptDocumentationEntry@TextEdit@@QEAAXAEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@AEBUScriptDocumentation@cavalry@@@Z");
-    auto helpSlot=reinterpret_cast<void**>(address(extension,0x1fc0b88));
+    auto helpSlot=reinterpret_cast<void**>(address(extension,0x2001b88));
     if(reinterpret_cast<void*>(help)!=address(ui,0x3567) || *helpSlot!=reinterpret_cast<void*>(help))return fail(error,"Native help documentation import ABI differs");
     auto activate=GetProcAddress(widgets,"?activate@QLayout@@QEAA_NXZ");
     auto layoutSlot=reinterpret_cast<void**>(address(ui,0x29bf40));
     if(reinterpret_cast<void*>(activate)!=address(widgets,0x3d8a0) || *layoutSlot!=reinterpret_cast<void*>(activate))return fail(error,"Native help layout import ABI differs");
     auto guide=GetProcAddress(widgets,"?setText@QTextEdit@@QEAAXAEBVQString@@@Z");
-    auto guideSlot=reinterpret_cast<void**>(address(extension,0x1fc8230));
+    auto guideSlot=reinterpret_cast<void**>(address(extension,0x20092b8));
     if(reinterpret_cast<void*>(guide)!=address(widgets,0x20ca70) || *guideSlot!=reinterpret_cast<void*>(guide))return fail(error,"Native guide body import ABI differs");
     auto fast=GetProcAddress(qtCore,"??0QRegularExpression@@QEAA@AEBVQString@@V?$QFlags@W4PatternOption@QRegularExpression@@@@@Z");
-    auto fastSlot=reinterpret_cast<void**>(address(extension,0x1fc5c40));
+    auto fastSlot=reinterpret_cast<void**>(address(extension,0x2006cb8));
     auto easing=GetProcAddress(widgets,"?addAction@QWidget@@QEAAXPEAVQAction@@@Z");
-    auto easingSlot=reinterpret_cast<void**>(address(extension,0x1fc9328));
+    auto easingSlot=reinterpret_cast<void**>(address(extension,0x200a3b0));
     if(reinterpret_cast<void*>(fast)!=address(qtCore,0x268a10) || *fastSlot!=reinterpret_cast<void*>(fast) || reinterpret_cast<void*>(easing)!=address(widgets,0x50660) || *easingSlot!=reinterpret_cast<void*>(easing))return fail(error,"Native Fast/easing import ABI differs");
     if(reinterpret_cast<void*>(GetProcAddress(extension,native_dg_context_menu::contract::kToolMenuAddMenuItemSymbol))!=address(extension,native_dg_context_menu::contract::kToolMenuAddMenuItemThunkOffset))return fail(error,"Native ToolMenu export ABI differs");
     auto demo=GetProcAddress(core,"?textFromFile@cavalry@@YA?AV?$optional@V?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@std@@@std@@AEBV?$basic_string@DU?$char_traits@D@std@@V?$allocator@D@2@@3@@Z");
-    auto demoSlot=reinterpret_cast<void**>(address(extension,0x1fc1a10));
+    auto demoSlot=reinterpret_cast<void**>(address(extension,0x2002a10));
     const auto presetRoot=QFileInfo(root+QStringLiteral("/assets/Presets")).canonicalFilePath();
-    if(reinterpret_cast<void*>(demo)!=address(core,0x10cb2) || *demoSlot!=reinterpret_cast<void*>(demo) || presetRoot.isEmpty())return fail(error,"Native Demo reader import or selected Presets root differs");
+    if(reinterpret_cast<void*>(demo)!=address(core,0x10d11) || *demoSlot!=reinterpret_cast<void*>(demo) || presetRoot.isEmpty())return fail(error,"Native Demo reader import or selected Presets root differs");
     auto welcome=GetProcAddress(spdlog,"?log_it_@logger@spdlog@@IEAAXAEBUlog_msg@details@2@_N1@Z");
-    auto welcomeSlot=reinterpret_cast<void**>(address(extension,0x1fcc108));
+    auto welcomeSlot=reinterpret_cast<void**>(address(extension,0x200d198));
     if(reinterpret_cast<void*>(welcome)!=address(spdlog,0x14180) || *welcomeSlot!=reinterpret_cast<void*>(welcome))return fail(error,"Native Welcome logger import ABI differs");
-    auto catalogWarningSlot=reinterpret_cast<void**>(address(api,0x378df0));
+    auto catalogWarningSlot=reinterpret_cast<void**>(address(api,0x393df8));
     if(*catalogWarningSlot!=reinterpret_cast<void*>(welcome))return fail(error,"Native catalog logger import ABI differs");
     if(!pin(core) || !pin(skia) || !pin(extension) || !pin(api) || !pin(fmt) || !pin(widgets) || !pin(ui) || !pin(qtCore) || !pin(qtGui) || !pin(spdlog) || !pin(reinterpret_cast<const void*>(pathHook)))return fail(error,"Native callback module PIN failed");
     auto *state=new State;state->original=reinterpret_cast<NativeGetPathFunction>(getPath);state->glyph=reinterpret_cast<Glyph>(glyph);state->localeOriginal=reinterpret_cast<ActiveLocale>(locale);state->core=reinterpret_cast<std::uintptr_t>(core);state->extension=reinterpret_cast<std::uintptr_t>(extension);
@@ -476,6 +487,8 @@ bool installNativeWindowsRuntime(const QString &language,QString *error){
     if(!replaceCavalryIatPointer(layoutSlot,reinterpret_cast<void*>(activate),reinterpret_cast<void*>(layoutHook),error))return false;
     state->helpOriginal=reinterpret_cast<native_windows_help::Original>(help);
     if(!replaceCavalryIatPointer(helpSlot,reinterpret_cast<void*>(help),reinterpret_cast<void*>(helpHook),error))return false;
+    state->informativeOriginal=reinterpret_cast<decltype(state->informativeOriginal)>(informative);
+    if(!replaceCavalryIatPointer(informativeSlot,reinterpret_cast<void*>(informative),reinterpret_cast<void*>(informativeHook),error))return false;
     state->saveOriginal=reinterpret_cast<SaveDialogFunction>(save);
     if(!replaceCavalryIatPointer(saveSlot,reinterpret_cast<void*>(save),reinterpret_cast<void*>(saveDialogHook),error))return false;
     state->openOriginal=reinterpret_cast<OpenDialogFunction>(open);

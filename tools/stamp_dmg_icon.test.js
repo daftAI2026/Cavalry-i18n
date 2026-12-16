@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * [INPUT]: 依赖真实stamp_dmg_icon.sh与Node临时目录；fake系统命令只模拟已实证的EBUSY。
- * [OUTPUT]: 验证临时卷仅对16有界重试、保留诊断及卸载失败不删backing镜像。
+ * [INPUT]: 依赖真实stamp_dmg_icon.sh与Node临时目录；模拟挂载卷、Finder 视图和卸载状态。
+ * [OUTPUT]: 验证先恢复视图再盖章和临时卷仅对16有界重试、保留诊断及卸载失败不删backing镜像。
  * [POS]: tools打包生命周期回归；不挂载真实卷，不代替真实DMG布局门。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -22,6 +22,14 @@ function fixture(mode) {
   script = script.split('\n').map(line => line.startsWith('  mount_point=$(printf') ? '  mount_point="$FIXTURE_ROOT/volume"' : line).join('\n');
   fs.writeFileSync(path.join(dir, 'tools/stamp_dmg_icon.sh'), script);
   fs.copyFileSync(path.join(__dirname, 'dmg_volume_identity.js'), path.join(dir, 'tools/dmg_volume_identity.js'));
+  fs.writeFileSync(path.join(dir, 'tools/dmg_finder_layout.py'), `
+import sys
+from pathlib import Path
+root = Path(sys.argv[1])
+assert root.name == 'volume' and sys.argv[2:] == ['--save-view']
+assert not (root / '.VolumeIcon.icns').exists(), 'Finder must run before stamping the volume icon'
+(root / 'view-checked').touch()
+`);
   fs.writeFileSync(path.join(dir, 'package.json'), '{"version":"1.1.1"}');
   fs.writeFileSync(path.join(dir, 'src-tauri/icons/icon.icns'), 'fixture icon');
   fs.writeFileSync(path.join(dir, 'dist/fixture_x64.dmg'), 'original image');
@@ -54,6 +62,8 @@ bashTest('DMG stamp waits only for EBUSY and completes after the holder releases
   const f = fixture('release');
   try {
     assert.equal(f.result.status, 0, f.result.stderr);
+    assert.ok(fs.existsSync(path.join(f.dir, 'volume/view-checked')));
+    assert.equal(fs.readFileSync(path.join(f.dir, 'volume/.VolumeIcon.icns'), 'utf8'), 'fixture icon');
     assert.equal(f.calls.split('\n').filter(s=>s.startsWith('detach ')).length, 3);
     assert.match(f.calls, /sleep 2\nsleep 4|sleep 2[\s\S]*sleep 4/);
     assert.match(f.result.stderr, /Resource busy/);
@@ -88,4 +98,30 @@ bashTest('rename inspection failure still detaches the recorded mount before rem
     assert.equal(f.calls.split('\n').filter(s=>s.startsWith('detach ')).length, 1);
     assert.equal(f.image, 'original image');
   } finally { fs.rmSync(f.dir,{recursive:true,force:true}); }
+});
+
+bashTest('Finder metadata requires the published image, icon and caption sizes and positions', () => {
+  const probe = spawnSync(process.env.PYTHON || 'python3', ['-c', String.raw`
+import plistlib, struct
+from tools.dmg_finder_layout import check
+
+def blob(name, key, data):
+    return struct.pack('>I',len(name)) + name.encode('utf-16-be') + key + b'blob' + struct.pack('>I',len(data)) + data
+
+def sample(size=128, text=16, kind=2, alias=b'.background/background.png', x=212):
+    view = dict(iconSize=size, textSize=text, backgroundType=kind, backgroundImageAlias=alias)
+    return (blob('.', b'bwsp', plistlib.dumps(dict(WindowBounds='{{400, -51}, {800, 476}}'))) +
+            blob('.', b'icvp', plistlib.dumps(view, fmt=plistlib.FMT_BINARY)) +
+            blob('Cavalry Language Switcher.app', b'Iloc', struct.pack('>II',x,170)) +
+            blob('Applications', b'Iloc', struct.pack('>II',592,170)))
+
+check(sample())
+for changes in [dict(size=48),dict(text=12),dict(kind=0),dict(alias=b''),dict(x=213)]:
+    try:
+        check(sample(**changes))
+    except ValueError:
+        continue
+    raise AssertionError(changes)
+`], {cwd: path.resolve(__dirname, '..'), encoding: 'utf8'});
+  assert.equal(probe.status, 0, probe.stderr);
 });

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖构建目标、Cargo profile、preview/candidate开关及2.8生产profile。
- * [OUTPUT]: 裁决默认构建、开发预览或显式2.8生产模式；production消费当前2.8.1目标。
+ * [OUTPUT]: 裁决默认构建、开发预览或显式2.8生产模式；production消费当前2.8.2目标。
  * [POS]: build.rs纯构建门；production接受Mac双架构及Windows x64 release，preview仍限原Mac范围。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */

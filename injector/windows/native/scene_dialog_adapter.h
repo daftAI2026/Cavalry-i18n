@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖Windows 2.8.1 QFileDialog调用窗、共享Save/Load caption策略与locale快照。
+ * [INPUT]: 依赖Windows 2.8.2 QFileDialog调用窗、共享Save/Load caption策略与locale快照。
  * [OUTPUT]: 提供save wrapper和scene-only open wrapper的严格单次转发入口。
  * [POS]: runtime IAT hook与共享纯策略之间的薄边界；未知caller、source和locale均透传。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md

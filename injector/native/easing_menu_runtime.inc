@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 Qt 6.9.2 QAction/QWidget、唯一 gLocale、冻结显示行与 ABI 合同。
- * [OUTPUT]: 为精确 Easing/281菜单 caller 投影文字并单次转发；Intel菜单独立核Qt身份与导出。
+ * [OUTPUT]: 为精确 Easing/282菜单及 Finder 工具提示 caller 投影文字并单次转发；Intel菜单独立核Qt身份与导出。
  * [POS]: 同 TU 窄 interpose；未知caller不读取文本或locale，不改动作身份。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -30,12 +30,16 @@
 
 #include "easing_menu_abi_contract.h"
 #include "easing_menu_policy.h"
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
 #ifndef NATIVE_DG_CONTEXT_MENU_TABLE
-#error "281目标必须由source-bound builder提供DG/TransformTool显示表。"
+#error "282目标必须由source-bound builder提供DG/TransformTool显示表。"
 #endif
 #include "dg_context_menu_abi_contract.h"
 #include "dg_context_menu_policy.h"
+#include "finder_display_policy.h"
+extern "C" void finderTipTarget(QWidget *, const QString &)
+    __asm__("__ZN7QWidget10setToolTipERK7QString");
+extern "C" void nativeFinderTipInterpose(QWidget *, const QString &);
 #include NATIVE_DG_CONTEXT_MENU_TABLE
 static_assert(std::tuple_size<decltype(native_dg_context_menu::kRows)>::value == 5);
 #endif
@@ -58,7 +62,9 @@ std::atomic<std::uintptr_t> gEasingMenuExpectedReturnPc{0};
 LoadedImage gEasingMenuExtensionImage{};
 LoadedImage gEasingMenuQtWidgetsImage{};
 LoadedImage gEasingMenuQtGuiImage{};
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
+std::atomic<std::uintptr_t> gFinderMenuBase{0};
+std::atomic<std::uintptr_t> gFinderTipBase{0};
 std::atomic<bool> gDgContextMenuContractReady{false};
 std::atomic<std::uintptr_t> gDgContextMenuExpectedReturnPc{0};
 #endif
@@ -70,7 +76,7 @@ EasingMenuAddAction requireEasingMenuOriginal() noexcept
     return original != nullptr ? original : &easingMenuAddActionTarget;
 }
 
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
 bool verifyDgContextMenuContract() noexcept
 {
     using namespace native_dg_context_menu::contract;
@@ -78,7 +84,7 @@ bool verifyDgContextMenuContract() noexcept
     gDgContextMenuExpectedReturnPc.store(0, std::memory_order_release);
 
 #if defined(__x86_64__)
-    // Intel DG has its own Qt identity; the ARM-only easing gate stays separate.
+    // Intel DG has its own Qt identity; the easing gate stays separate.
     const char *runtimeVersion = qVersion();
     if (runtimeVersion == nullptr || std::strcmp(runtimeVersion, kQtVersion) != 0 ||
         !imageUuidEquals(gEasingMenuQtWidgetsImage, kQtWidgetsUuid) ||
@@ -178,7 +184,7 @@ bool verifyEasingMenuContract() noexcept
         !findLoadedImageExactPath(canonicalQtGuiPath.data(), &gEasingMenuQtGuiImage))
         return false;
 
-    // -- 281 DG/TransformTool uses the same one QWidget interpose, but its own
+    // -- 282 DG/TransformTool uses the same one QWidget interpose, but its own
     // -- ABI gate. Easing readiness and its legacy behavior stay independent.
     (void)verifyDgContextMenuContract();
 
@@ -208,6 +214,18 @@ bool verifyEasingMenuContract() noexcept
         matchesCode(gEasingMenuExtensionImage,
                     easing_contract::kAddActionCallWindowOffset,
                     easing_contract::kAddActionCallWindowBytes);
+#if defined(CAVALRY_NATIVE_TARGET_282)
+    const auto base = reinterpret_cast<std::uintptr_t>(imageAddress(gEasingMenuExtensionImage, 0));
+    bool menus = ready;
+    for (const auto &site : native_finder_display::kMenus)
+        menus = menus && matchesCode(gEasingMenuExtensionImage, site.offset, site.bytes);
+    gFinderMenuBase.store(menus ? base : 0, std::memory_order_release);
+    bool tips = ready && findMachOSymbol(gEasingMenuQtWidgetsImage, native_finder_display::kToolTip) ==
+        imageAddress(gEasingMenuQtWidgetsImage, native_finder_display::kToolTipExport);
+    for (const auto &site : native_finder_display::kTips)
+        tips = tips && matchesCode(gEasingMenuExtensionImage, site.offset, site.bytes);
+    gFinderTipBase.store(tips ? base : 0, std::memory_order_release);
+#endif
     gEasingMenuExpectedReturnPc.store(ready ? reinterpret_cast<std::uintptr_t>(
         imageAddress(gEasingMenuExtensionImage,
                      easing_contract::kAddActionReturnOffset)) : 0,
@@ -256,7 +274,13 @@ extern "C" __attribute__((noinline)) void nativeEasingMenuAddActionInterpose(
         return;
     }
 
-#if defined(CAVALRY_NATIVE_TARGET_281)
+#if defined(CAVALRY_NATIVE_TARGET_282)
+    if (action && native_finder_display::matches(native_finder_display::kMenus,
+            gFinderMenuBase.load(std::memory_order_acquire), callerReturnPc)) {
+        const auto label = native_finder_display::label(action->text(), gLocale.value());
+        if (!label.isEmpty()) action->setText(label);
+        return original(widget, action);
+    }
     std::uintptr_t helperReturnOffset = 0;
     const bool dgContractReady =
         gDgContextMenuContractReady.load(std::memory_order_acquire);
@@ -306,3 +330,24 @@ extern "C" __attribute__((noinline)) void nativeEasingMenuAddActionInterpose(
 
     original(widget, action);
 }
+
+#if defined(CAVALRY_NATIVE_TARGET_282)
+__attribute__((used)) static struct {
+    const void *replacement;
+    const void *replacee;
+} finderTipInterpose __attribute__((section("__DATA,__interpose"))) = {
+    reinterpret_cast<const void *>(nativeFinderTipInterpose),
+    reinterpret_cast<const void *>(finderTipTarget),
+};
+
+extern "C" __attribute__((noinline)) void nativeFinderTipInterpose(
+    QWidget *widget, const QString &source)
+{
+    const auto pc = reinterpret_cast<std::uintptr_t>(__builtin_return_address(0));
+    if (!native_finder_display::matches(native_finder_display::kTips,
+            gFinderTipBase.load(std::memory_order_acquire), pc))
+        return finderTipTarget(widget, source);
+    const auto label = native_finder_display::label(source, gLocale.value());
+    finderTipTarget(widget, label.isEmpty() ? source : label);
+}
+#endif

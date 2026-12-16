@@ -1,6 +1,6 @@
 # [INPUT]: Qt6.9.2 x64 SDK、官方MetaData/appStrings/Presets、共享说明/缓动/五项菜单/Demo producer及Windows QPA/CAS。
 # [OUTPUT]: native generic/QPA、显示策略合同及官方PE身份/节点绘制调用点证明；不复制Qt。
-# [POS]: Windows2.8.1专用窄运行时构建；共享producer生成翻译，独立Windows ABI合同约束接线。
+# [POS]: Windows2.8.2专用窄运行时构建；共享producer生成翻译，独立Windows ABI合同约束接线。
 # [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 cmake_minimum_required(VERSION 4.2)
 project(cavalry_native_windows LANGUAGES CXX)
@@ -30,7 +30,7 @@ file(TO_CMAKE_PATH "$ENV{TEMP}" nativeTempRoot)
 set(nativeGenerated "${nativeTempRoot}/cavalry-native-windows-${nativeBuildKey}")
 file(MAKE_DIRECTORY "${nativeGenerated}")
 execute_process(COMMAND "${NATIVE_NODE_EXECUTABLE}" "${NATIVE_REPO_ROOT}/tools/build_native_help_description_table.js"
-  --metadata-dir "${CAVALRY_NATIVE_METADATA_DIR}" --out "${nativeGenerated}/help-descriptions.inc" --cavalry-version 2.8.1
+  --metadata-dir "${CAVALRY_NATIVE_METADATA_DIR}" --out "${nativeGenerated}/help-descriptions.inc" --cavalry-version 2.8.2
   RESULT_VARIABLE helpResult OUTPUT_VARIABLE helpOutput ERROR_VARIABLE helpError)
 if(NOT helpResult EQUAL 0)
   message(FATAL_ERROR "Official help projection failed: ${helpError}")
