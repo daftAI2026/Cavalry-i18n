@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖 privilege 无控制台命令入口、Windows PowerShell 5.1 进程查询、MSI advertised shortcut API 与标准环境目录
+ * [INPUT]: 依赖 privilege 的 ToolHelp 快照与无控制台 CIM 查询、MSI advertised shortcut API 与标准环境目录
  * [OUTPUT]: 对外提供运行中进程、MSI 快捷方式、常见安装目录候选，以及 MSI ProductVersion/唯一 NUL 分隔 2.7.2 token 的版本证明
  * [POS]: src-tauri/src 的 Windows 只读发现边界，为 detect 提供任意安装位置与非 MSI 克隆线索，禁止全盘扫描或弹出辅助控制台
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -55,6 +55,21 @@ mod implementation {
     }
 
     pub fn running_process_candidates() -> Vec<PathBuf> {
+        discover_running(crate::privilege::has_cavalry_process(), query_running_paths)
+    }
+
+    fn discover_running(
+        snapshot: Result<bool, String>,
+        query: impl FnOnce() -> Vec<PathBuf>,
+    ) -> Vec<PathBuf> {
+        // 只有本次快照证实没有 Cavalry 时才跳过 CIM。发现失败不能改变写者准入。
+        match snapshot {
+            Ok(false) => Vec::new(),
+            Ok(true) | Err(_) => query(),
+        }
+    }
+
+    fn query_running_paths() -> Vec<PathBuf> {
         let script = concat!(
             "Get-CimInstance Win32_Process -Filter \"Name='Cavalry.exe'\" ",
             "-ErrorAction SilentlyContinue | ForEach-Object { $_.ExecutablePath }"
@@ -294,8 +309,28 @@ mod implementation {
 
     #[cfg(test)]
     mod tests {
-        use super::embedded_supported_product_version;
+        use super::{discover_running, embedded_supported_product_version, PathBuf};
         use std::fs;
+
+        #[test]
+        fn only_a_confirmed_empty_snapshot_skips_discovery_and_never_caches_it() {
+            for paths in [
+                vec![],
+                vec![PathBuf::from(r"D:\测试\Cavalry.exe")],
+                vec!["b".into(), "a".into(), "b".into()],
+            ] {
+                for snapshot in [Ok(false), Ok(true), Err("snapshot".into()), Ok(false)] {
+                    let absent = snapshot == Ok(false);
+                    let mut queried = false;
+                    let actual = discover_running(snapshot, || {
+                        queried = true;
+                        paths.clone()
+                    });
+                    assert_eq!(queried, !absent);
+                    assert_eq!(actual, if absent { vec![] } else { paths.clone() });
+                }
+            }
+        }
 
         #[test]
         fn copied_executable_uses_the_embedded_supported_release_when_msi_is_absent() {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖catalog的冻结场景展开、当前父场景和原整轮三文件。
- * [OUTPUT]: 显式归档Null/Timeline范围修订，并验证父链与全部历史。
+ * [OUTPUT]: 按ID复用父表索引，显式归档Null/Timeline范围修订，并验证父链与全部历史。
  * [POS]: 离线表单范围纠偏；不删除观察索引，不授产品通过。
  * 历史场景修订不改变旧版帮助预期。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -76,7 +76,7 @@ function verifySceneScope(out,manifest) {
     const parentAttempts=s.parseAttempts(originals['attempts.jsonl'].toString('utf8'));
     const parentState=s.parseChecklist(originals['CHECKLIST.md'].toString('utf8'),parent.cases,parentAttempts.map(a=>a.record));
     const expected=crosswalk(parent,manifest,parentState);
-    const added=manifest.cases.filter(c=>!parent.cases.some(p=>p.id===c.id));
+    const added=manifest.cases.filter(c=>!parentState.rows.has(c.id));
     if (added.length!==15 || added.some(c=>c.batch!=='04-six-names-parent')) fail('新增父场景集不符');
     if (s.canonical(mappings)!==s.canonical({schema:1,rows:expected,parentCases:added.map(c=>c.id)})) fail('crosswalk映射不符');
     if (!originals['attempts.jsonl'].equals(initial['attempts.jsonl'])) fail('既有attempts被改写');
@@ -116,7 +116,8 @@ function amendScenes(out) {
   const binding={schema:1,kind:KIND,originals:Object.fromEntries(s.RUN_FILES.map(name=>[name,{path:`${DIR}/original/${name}`,sha256:s.sha(original[name].bytes)}])),
     crosswalk:{path:`${DIR}/crosswalk.json`,sha256:s.sha(mapping)},receipt:{path:`${DIR}/receipt.json`}};
   next.sceneScopeAmendment=binding;
-  const lines=original['CHECKLIST.md'].bytes.toString('utf8').split(/\r?\n/).filter(line=>!/^\| \[[ xX]\]/.test(line) || next.cases.some(c=>c.id===line.split('|')[2]?.trim())).map(line=>{
+  const retainedIds=new Set(next.cases.map(c=>c.id));
+  const lines=original['CHECKLIST.md'].bytes.toString('utf8').split(/\r?\n/).filter(line=>!/^\| \[[ xX]\]/.test(line) || retainedIds.has(line.split('|')[2]?.trim())).map(line=>{
     const master=next.masters.find(m=>line.startsWith(`| ${m.id} `));
     if (!master) return line;
     const count=next.cases.filter(c=>c.masters.includes(master.id)).length;

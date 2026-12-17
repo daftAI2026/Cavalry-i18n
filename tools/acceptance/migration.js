@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖冻结schema1/2整轮副本、scope源指纹与人工状态记录。
- * [OUTPUT]: 归档原字节，写入scope crosswalk与可核验身份链。
+ * [OUTPUT]: 共享表单解析、按ID索引复验历史；归档原字节并核验scope身份链。
  * [POS]: 离线迁移边界；inventory移出验收表前拒绝未解决FAIL。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -16,8 +16,6 @@ const MIGRATION_DIR = 'scope-migration-v2';
 const AMENDMENT_DIR = 'scope-amendment-toolhelp-v1';
 const TOOLHELP_SOURCE = 'injector/native/getpath_font_texts.inc';
 const RUN_FILES = ['session.json','CHECKLIST.md','attempts.jsonl'];
-const RESULTS = new Set(['PENDING','FAIL','PASS','REUSE','N/A']);
-const ATTEMPT_RESULTS = new Set(['FAIL','PASS','REUSE','N/A']);
 const sha = value => require('node:crypto').createHash('sha256').update(value).digest('hex');
 const canonical = value => JSON.stringify(normalize(value));
 function normalize(value) {
@@ -48,40 +46,74 @@ function checkSourceLineage(oldSources,currentSources) {
     if (oldSources[key]!==currentSources[key]) fail(`源指纹变化：${key}`);
   }
 }
-function parseChecklist(text,cases,attempts) {
-  const expected=new Map(cases.map(item=>[item.id,item]));
-  const rows=new Map();
-  for (const line of text.split(/\r?\n/)) {
-    if (!/^\| \[[ xX]\]/.test(line)) continue;
-    const fields=line.split('|').slice(1,-1).map(value=>value.trim());
-    if (fields.length!==6) fail('CHECKLIST行列损坏');
-    const [mark,id,title,result,evidence,note]=fields;
-    const item=expected.get(id);
-    if (!item || rows.has(id)) fail(`CHECKLIST包含未知或重复ID：${id}`);
-    if (title!==escapeCell(item.title) || !RESULTS.has(result)) fail(`CHECKLIST目标或结果损坏：${id}`);
-    const closed=['PASS','REUSE','N/A'].includes(result);
-    if ((mark.toLowerCase()==='[x]')!==closed) fail(`CHECKLIST勾选与结果不符：${id}`);
-    if (result!=='PENDING' && !evidence) fail(`结果缺证据：${id}`);
-    if (['REUSE','N/A'].includes(result) && !note) fail(`复用或N/A缺说明：${id}`);
-    rows.set(id,{mark,id,title,result,evidence,note,line});
+const filled = value => typeof value === 'string' && value.trim().length > 0;
+const closed = result => result === 'PASS' || result === 'REUSE' || result === 'N/A';
+const attemptResult = result => result === 'FAIL' || closed(result);
+const tableResult = result => result === 'PENDING' || attemptResult(result);
+
+// An earlier failure is sticky. Only an explicit, documented retest can close it.
+function nextFailure(state, attempt) {
+  if (attempt.result === 'FAIL') return 'failed';
+  if (state === 'clean') return 'clean';
+  return attempt.result === 'PASS' && filled(attempt.fix) && filled(attempt.impact)
+    ? 'repaired' : 'failed';
+}
+function canRetire(result, state) {
+  return state === 'clean' || (state === 'repaired' && result === 'PASS');
+}
+function indexAttempts(cases, attempts, report) {
+  const byId = new Map(), failures = new Map();
+  for (const {id} of cases) {
+    if (byId.has(id)) report('重复检查项 ' + id);
+    byId.set(id, []);
+    failures.set(id, 'clean');
   }
-  for (const id of expected.keys()) if (!rows.has(id)) fail(`CHECKLIST漏项：${id}`);
-  const byId=new Map();
-  attempts.forEach((attempt,index)=>{
-    if (!expected.has(attempt.id) || !ATTEMPT_RESULTS.has(attempt.result) ||
-        !attempt.at || !attempt.candidate || !attempt.evidence) fail(`attempts记录损坏或未知：${attempt.id}`);
-    const history=byId.get(attempt.id)||[];
-    history.push({attempt,index}); byId.set(attempt.id,history);
-  });
-  for (const [id,row] of rows) {
-    const history=byId.get(id)||[];
-    if (row.result==='FAIL' && !history.some(entry=>entry.attempt.result==='FAIL')) fail(`FAIL没有历史记录：${id}`);
-    if (['PASS','REUSE','N/A'].includes(row.result) && history.some(entry=>entry.attempt.result==='FAIL')) {
-      const last=history.at(-1)?.attempt;
-      if (row.result!=='PASS' || last?.result!=='PASS' || !last.fix || !last.impact) fail(`失败后状态被降级：${id}`);
+  attempts.forEach((attempt, index) => {
+    if (!byId.has(attempt?.id) || !attemptResult(attempt.result) ||
+        ![attempt.at, attempt.candidate, attempt.evidence].every(filled)) {
+      report('无效复验记录 ' + (index + 1));
+      return;
     }
+    byId.get(attempt.id).push({attempt, index});
+    failures.set(attempt.id, nextFailure(failures.get(attempt.id), attempt));
+  });
+  return {byId, failures};
+}
+function parseRows(lines, cases, report) {
+  const expected = new Map(cases.map(item => [item.id, item]));
+  const rows = new Map();
+  for (const [index, line] of lines.entries()) {
+    if (!/^\| \[[ xX]\]/.test(line)) continue;
+    const fields = line.trimEnd().split('|');
+    if (fields.length !== 8 || fields.at(-1) !== '') {
+      report('CHECKLIST行列损坏');
+      continue;
+    }
+    const [,mark,id,title,result,evidence,note] = fields.map(value => value.trim());
+    const item = expected.get(id);
+    if (!item || rows.has(id)) {
+      report('未知或重复项 ' + id);
+      continue;
+    }
+    if (title !== escapeCell(item.title).trim()) report('检查项目标损坏 ' + id);
+    if (!tableResult(result)) report('无效结果 ' + id);
+    if (mark.toLowerCase() !== (closed(result) ? '[x]' : '[ ]')) report('勾选与结果不符 ' + id);
+    rows.set(id, {mark,id,title,result,evidence,note,index});
   }
-  return {rows,byId};
+  for (const id of expected.keys()) if (!rows.has(id)) report('漏项 ' + id);
+  return rows;
+}
+function parseChecklist(text, cases, attempts, report = fail) {
+  const rows = parseRows(text.split(/\r?\n/), cases, report);
+  const {byId, failures} = indexAttempts(cases, attempts, report);
+  for (const {id, result, evidence, note} of rows.values()) {
+    if (result !== 'PENDING' && !evidence) report('缺证据 ' + id);
+    if (['REUSE','N/A'].includes(result) && !note) report('缺适用性说明 ' + id);
+    const state = failures.get(id);
+    if (result === 'FAIL' && state === 'clean') report('失败未留档 ' + id);
+    if (closed(result) && !canRetire(result, state)) report('缺修复、影响范围或通过复验 ' + id);
+  }
+  return {rows, byId, failures};
 }
 function parseAttempts(text) {
   const rawLines=text.split(/\r?\n/).filter(line=>line.trim());
@@ -186,7 +218,7 @@ function verifyMigrationProvenance(out,manifest,{sessionBytes=null}={}) {
           oldManifest.cases,oldAttempts.map(item=>item.record));
         let inventoryRows=0,caseRows=0;
         for (const row of rows||[]) {
-          if (!row.legacyId || ids.has(row.legacyId) || !RESULTS.has(row.prior?.result) || !Array.isArray(row.attemptIndexes)) { error('crosswalk行损坏'); break; }
+          if (!row.legacyId || ids.has(row.legacyId) || !tableResult(row.prior?.result) || !Array.isArray(row.attemptIndexes)) { error('crosswalk行损坏'); break; }
           ids.add(row.legacyId);
           const oldItem=oldCases.get(row.legacyId);
           const priorRow=originalState.rows.get(row.legacyId);
@@ -204,10 +236,8 @@ function verifyMigrationProvenance(out,manifest,{sessionBytes=null}={}) {
             const item=inventory.get(row.target.id);
             if (!item || item.source!==row.source || item.key!==row.key ||
                 (item.locale && item.locale!==(row.locale||null))) error(`inventory映射不符：${row.legacyId}`);
-            if (priorAttempts.some(entry=>entry.attempt.result==='FAIL')) {
-              const last=priorAttempts.at(-1)?.attempt;
-              if (row.prior.result!=='PASS' || last?.result!=='PASS' || !last.fix || !last.impact) error(`inventory映射含未解决FAIL：${row.legacyId}`);
-            }
+            if (!canRetire(row.prior.result, originalState.failures.get(row.legacyId)))
+              error(`inventory映射含未解决FAIL：${row.legacyId}`);
           } else error(`未知crosswalk目标：${row.legacyId}`);
         }
         if (ids.size!==oldCases.size || [...oldCases.keys()].some(id=>!ids.has(id))) error('crosswalk未覆盖全部原case');
@@ -219,7 +249,8 @@ function verifyMigrationProvenance(out,manifest,{sessionBytes=null}={}) {
         const actualRetained=initialManifest.cases.map(item=>item.id).sort();
         if (canonical(expectedRetained)!==canonical(actualRetained)) error('schema2迁移输出case集与crosswalk不符');
         const initialAttempts=parseAttempts(initialOutputBytes['attempts.jsonl'].toString('utf8'));
-        const expectedAttemptLines=oldAttempts.filter(item=>expectedRetained.includes(item.record.id)).map(item=>item.line);
+        const retainedIds = new Set(expectedRetained);
+        const expectedAttemptLines=oldAttempts.filter(item=>retainedIds.has(item.record.id)).map(item=>item.line);
         if (oldAttempts.length!==receipt.counts?.attemptsBefore || initialAttempts.length!==receipt.counts?.attemptsRetained) error('迁移attempt数量与receipt不符');
         if (canonical(initialAttempts.map(item=>item.line))!==canonical(expectedAttemptLines)) error('schema2迁移输出未保留全部活动历史');
         const initialState=parseChecklist(initialOutputBytes['CHECKLIST.md'].toString('utf8'),
@@ -312,7 +343,7 @@ function verifyScopeAmendment(out,manifest,{sessionBytes=null}={}) {
         if (parentById.size!==parentCases.length) error('父case ID重复');
         let retained=0,inventoryOnly=0;
         for (const row of rows||[]) {
-          if (!row.legacyId || ids.has(row.legacyId) || !RESULTS.has(row.prior?.result) || !Array.isArray(row.attemptIndexes)) { error('crosswalk行损坏'); break; }
+          if (!row.legacyId || ids.has(row.legacyId) || !tableResult(row.prior?.result) || !Array.isArray(row.attemptIndexes)) { error('crosswalk行损坏'); break; }
           ids.add(row.legacyId);
           const before=parentById.get(row.legacyId),prior=parentState.rows.get(row.legacyId),history=parentState.byId.get(row.legacyId)||[];
           if (!before || row.source!==before.source || row.key!==before.key || (row.locale||null)!==(before.locale||null)) error(`父case映射不符：${row.legacyId}`);
@@ -327,10 +358,8 @@ function verifyScopeAmendment(out,manifest,{sessionBytes=null}={}) {
             const target=inventory.get(row.target.id);
             if (before.source!==TOOLHELP_SOURCE || !target || target.id!==row.legacyId || target.source!==row.source ||
                 target.key!==row.key || target.locale!==(row.locale||null)) error(`ToolHelp inventory映射不符：${row.legacyId}`);
-            if (history.some(item=>item.attempt.result==='FAIL')) {
-              const last=history.at(-1)?.attempt;
-              if (row.prior.result!=='PASS' || last?.result!=='PASS' || !last.fix || !last.impact) error(`转出case含未解决FAIL：${row.legacyId}`);
-            }
+            if (!canRetire(row.prior.result, parentState.failures.get(row.legacyId)))
+              error(`转出case含未解决FAIL：${row.legacyId}`);
           } else error(`未知crosswalk目标：${row.legacyId}`);
         }
         if (ids.size!==parentById.size || [...parentById.keys()].some(id=>!ids.has(id))) error('crosswalk未覆盖父case');
@@ -387,10 +416,8 @@ function amendV2ToolHelpRun(out) {
     const row=parsed.rows.get(item.id),history=parsed.byId.get(item.id)||[];
     if (!nextIds.has(item.id)) {
       if (item.source!==TOOLHELP_SOURCE || !toolInventory.has(item.id)) fail(`非ToolHelp case不得移出scope：${item.id}`);
-      if (history.some(entry=>entry.attempt.result==='FAIL')) {
-        const last=history.at(-1)?.attempt;
-        if (row.result!=='PASS' || last?.result!=='PASS' || !last.fix || !last.impact) fail(`转入ToolHelp inventory的FAIL尚未实际修复并PASS：${item.id}`);
-      }
+      if (!canRetire(row.result, parsed.failures.get(item.id)))
+        fail(`转入ToolHelp inventory的FAIL尚未实际修复并PASS：${item.id}`);
     }
     const target=nextIds.has(item.id)?{type:'case',id:item.id}:{type:'inventory',id:toolInventory.get(item.id)?.id};
     return {source:item.source,key:item.key,locale:item.locale||null,legacyId:item.id,target,
@@ -487,13 +514,8 @@ function migrateV1Run(out) {
   const toolInventoryById=new Map(catalog.toolHelpInventory.map(item=>[item.id,item]));
   for (const item of oldCases) {
     if (nextIds.has(item.id)) continue;
-    const row=parsed.rows.get(item.id),history=parsed.byId.get(item.id)||[];
-    if (history.some(entry=>entry.attempt.result==='FAIL')) {
-      const last=history.at(-1)?.attempt;
-      if (row.result!=='PASS' || last?.result!=='PASS' || !last.fix || !last.impact) {
-        fail(`转入inventory的FAIL尚未实际修复并PASS：${item.id}`);
-      }
-    }
+    if (!canRetire(parsed.rows.get(item.id).result, parsed.failures.get(item.id)))
+      fail(`转入inventory的FAIL尚未实际修复并PASS：${item.id}`);
   }
   const crosswalk=byId(oldCases).map(item=>{
     const row=parsed.rows.get(item.id);
@@ -566,4 +588,4 @@ function migrateV1Run(out) {
     receipt:path.join(migrationDir,'receipt.json'),crosswalk:path.join(migrationDir,'crosswalk.json'),replaced};
 }
 module.exports={migrateV1Run,amendV2ToolHelpRun,verifyMigrationProvenance,verifyScopeAmendment,V1_CATALOG_SHA256,
-  scopeInternals:{RUN_FILES,sha,canonical,byId,selected,parseAttempts,parseChecklist,readRegularFile,escapeCell}};
+  scopeInternals:{filled,attemptResult,tableResult,nextFailure,canRetire,indexAttempts,parseRows,RUN_FILES,sha,canonical,byId,selected,parseAttempts,parseChecklist,readRegularFile,escapeCell}};

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """[INPUT]: 依赖官方2.8 Frameworks与x86字体、Viewport ABI合同头。
-[OUTPUT]: 校验UUID、符号、Timeline/Viewport/FPS窗和拒绝负例。
+[OUTPUT]: 校验UUID、符号、Timeline/Viewport/FPS窗和拒绝负例。282使用原始字节窗，历史输入保留反汇编边界。
 [POS]: 只读二进制核对器；不装载App、不运行候选。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -12,6 +12,8 @@ import pathlib
 import re
 import subprocess
 import sys
+
+from x86_macho_contract import read_text_bytes
 
 
 def run(*command: str) -> str:
@@ -119,8 +121,9 @@ def file_sha(path: pathlib.Path) -> str:
 
 
 def main() -> int:
-    if len(sys.argv) != 3:
-        raise SystemExit("usage: check_font_abi_x86_64.py <Frameworks> <receipt.json>")
+    raw_windows = sys.argv[3:] == ["--target-282"]
+    if len(sys.argv) != 3 and not raw_windows:
+        raise SystemExit("usage: check_font_abi_x86_64.py <Frameworks> <receipt.json> [--target-282]")
     frameworks = pathlib.Path(sys.argv[1]).resolve()
     receipt_path = pathlib.Path(sys.argv[2]).resolve()
     if not frameworks.is_dir() or not str(frameworks).endswith("/Contents/Frameworks"):
@@ -234,10 +237,12 @@ def main() -> int:
     }
     verified_windows: list[dict[str, object]] = []
     for image_name, ranges in windows.items():
-        instructions = instruction_bytes(image_data[image_name][0],
-                                         {start: len(data) for start, data in ranges.items()})
+        path = image_data[image_name][0]
+        if not raw_windows:
+            instructions = instruction_bytes(path, {start: len(data) for start, data in ranges.items()})
         for start, expected in ranges.items():
-            actual = window_at(instructions, start, len(expected))
+            actual = (read_text_bytes(path, start, len(expected), "x86_64") if raw_windows
+                      else window_at(instructions, start, len(expected)))
             require(actual == expected,
                     f"机器码偏离: {image_name}+0x{start:x} "
                     f"expected={expected.hex()} actual={actual.hex()}")

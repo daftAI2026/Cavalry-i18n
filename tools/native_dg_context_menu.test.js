@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖DG/TransformTool源声明、282 native审批与现有Qt TS源。
- * [OUTPUT]: 验证五项来源绑定、AGY lock复核、生成行和漂移拒绝。
+ * [OUTPUT]: 逐项逐语言验证五项来源绑定、AGY lock复核与含歧义/缺失的生成输入。
  * [POS]: 纯Node构建合同；不注册官方键，不启动App或证明实屏消费。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -24,7 +24,6 @@ const TS_ENTRIES = Object.fromEntries([
 ]));
 
 function cloneData() { return JSON.parse(JSON.stringify(DATA)); }
-function cloneTs() { return JSON.parse(JSON.stringify(TS_ENTRIES)); }
 
 function projected() {
   return generator.projectRows(DATA, {
@@ -40,34 +39,16 @@ test('projects exactly five helper/source-bound rows from existing native and TS
   assert.equal(new Set(rows.map(row => row.source)).size, 5);
   assert.deepEqual(rows.map(row => row.identity), DATA.rows.map(row => row.identity));
 
-  const group = rows.find(row => row.identity === 'transformTool.groupSelected');
-  assert.equal(group.source, 'Group Selected');
-  assert.deepEqual(
-    [group.zhHans, group.zhHant, group.japanese],
-    ['将所选项编组', '將所選項目群組', '選択項目をグループ化'],
-  );
-
-  const duplicatedTsSource = rows.find(row => row.identity === 'transformTool.addDuplicator');
-  assert.deepEqual(
-    [duplicatedTsSource.zhHans, duplicatedTsSource.zhHant, duplicatedTsSource.japanese],
-    ['添加到复制器', '新增至複製器', 'デュプリケーターに追加'],
-  );
-  const lock = rows.find(row => row.identity === 'transformTool.lockSelected');
-  assert.deepEqual(
-    [lock.zhHans, lock.zhHant, lock.japanese],
-    ['锁定所选图层', '鎖定所選圖層', '選択項目をロック'],
-  );
-
-  const attr = rows.find(row => row.identity === 'transformTool.showInAttributeEditor');
-  assert.deepEqual(
-    [attr.zhHans, attr.zhHant, attr.japanese],
-    ['在属性编辑器中显示', '在屬性編輯器中顯示', '属性エディターで表示'],
-  );
-  const scene = rows.find(row => row.identity === 'transformTool.showInSceneWindow');
-  assert.deepEqual(
-    [scene.zhHans, scene.zhHant, scene.japanese],
-    ['在场景窗口中显示', '在場景視窗中顯示', 'シーンウィンドウで表示'],
-  );
+  const expected = new Map([
+    ['transformTool.groupSelected', ['Group Selected', '将所选项编组', '將所選項目群組', '選択項目をグループ化']],
+    ['transformTool.addDuplicator', ['Add to Duplicator', '添加到复制器', '新增至複製器', 'デュプリケーターに追加']],
+    ['transformTool.lockSelected', ['Lock Selected', '锁定所选图层', '鎖定所選圖層', '選択項目をロック']],
+    ['transformTool.showInAttributeEditor', ['Show in Attribute Editor', '在属性编辑器中显示', '在屬性編輯器中顯示', '属性エディターで表示']],
+    ['transformTool.showInSceneWindow', ['Show in Scene Window', '在场景窗口中显示', '在場景視窗中顯示', 'シーンウィンドウで表示']],
+  ]);
+  for (const row of rows) {
+    assert.deepEqual([row.source, row.zhHans, row.zhHant, row.japanese], expected.get(row.identity), row.identity);
+  }
 });
 
 test('rejects stale native source, wrong catalog identity, and missing approved key', () => {
@@ -90,22 +71,28 @@ test('rejects stale native source, wrong catalog identity, and missing approved 
 });
 
 test('reuses exact unaccelerated TS context/source and rejects ambiguous source translations', () => {
-  const changedContext = cloneTs();
-  changedContext['zh-Hans'] = changedContext['zh-Hans'].map(row =>
-    row.context === 'MenuBarManager' && row.source === 'Show in Scene Window'
-      ? { ...row, context: 'OtherMenu' } : row);
-  assert.throws(() => generator.projectRows(DATA, {
-    nativeEntries: APPROVED_NATIVE.entries, tsEntriesByLocale: changedContext,
-  }), /approved Qt TS source is missing/);
-
-  const ambiguous = cloneTs();
-  ambiguous['zh-Hans'].push({
-    context: 'MenuBarManager', source: 'Add to Duplicator', translation: '其他译文',
-  });
-  assert.throws(() => generator.projectRows(DATA, {
-    nativeEntries: APPROVED_NATIVE.entries, tsEntriesByLocale: ambiguous,
-  }), /ambiguous Qt TS translations/);
-
+  for (const {source, sourceApproval: {context, key}} of DATA.rows) {
+    for (const [locale, entries] of Object.entries(TS_ENTRIES)) {
+      if (key) {
+        const nativeEntries = APPROVED_NATIVE.entries.map(row => row.key === key
+          ? {...row, translations: {...row.translations, [locale]: undefined}} : row);
+        assert.throws(() => generator.projectRows(DATA, {nativeEntries, tsEntriesByLocale: TS_ENTRIES}),
+          /native approval missing/);
+        continue;
+      }
+      const project = rows => generator.projectRows(DATA, {
+        nativeEntries: APPROVED_NATIVE.entries, tsEntriesByLocale: {...TS_ENTRIES, [locale]: rows},
+      });
+      const matches = row => row.context === context && row.source === source;
+      const original = entries.find(matches);
+      assert.ok(original, locale + ' ' + source);
+      assert.deepEqual(project([...entries, original]), projected());
+      assert.throws(() => project(entries.map(row => matches(row) ? {...row, context: 'OtherMenu'} : row)),
+        /approved Qt TS source is missing/);
+      assert.throws(() => project([...entries, {...original, translation: '其他译文'}]),
+        /ambiguous Qt TS translations/);
+    }
+  }
   const rows = projected();
   const showAttr = DATA.rows.find(row => row.callsite === 'showInAttributeEditor');
   assert.equal(showAttr.source, 'Show in Attribute Editor');

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖native_mac_bundle_inventory与临时Unix文件系统fixture。
- * [OUTPUT]: 证明对象类型、hash/mode、symlink、安全打开和精确资源边界合同。
+ * [OUTPUT]: 证明对象类型、hash、组与其他用户权限位、symlink、安全打开和精确资源边界合同。
  * [POS]: 文件清单模块的隔离合同；不访问Cavalry.app、用户profile或签名工具。
  * regular→FIFO替换必须非阻塞失败，不能生成对象记录。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -71,14 +71,26 @@ fn regular_content_change_changes_inventory() {
     assert_ne!(before, inventory(temp.path()));
 }
 
+fn assert_permission_bits(root: &Path, path: &Path, owner: u32) {
+    // File creation inherits umask. Set each mode explicitly without changing process-wide state.
+    for bits in 0..=0o77 {
+        let expected = owner | bits;
+        fs::set_permissions(path, fs::Permissions::from_mode(expected)).unwrap();
+        let result = inventory(root);
+        let actual = match &result.entries[path.strip_prefix(root).unwrap()] {
+            BundleObject::RegularFile { mode, .. } | BundleObject::Directory { mode } => *mode,
+            other => panic!("unexpected inventory entry: {other:?}"),
+        };
+        assert_eq!(actual, expected);
+    }
+}
+
 #[test]
 fn regular_mode_change_changes_inventory() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("payload.bin");
     fs::write(&path, b"same bytes").unwrap();
-    let before = inventory(temp.path());
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
-    assert_ne!(before, inventory(temp.path()));
+    assert_permission_bits(temp.path(), &path, 0o600);
 }
 
 #[test]
@@ -86,9 +98,7 @@ fn directory_mode_change_changes_inventory() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("nested");
     fs::create_dir(&path).unwrap();
-    let before = inventory(temp.path());
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
-    assert_ne!(before, inventory(temp.path()));
+    assert_permission_bits(temp.path(), &path, 0o700);
 }
 
 #[test]
@@ -180,7 +190,8 @@ fn symlink_root_is_rejected() {
 
 #[test]
 fn non_regular_special_file_is_rejected() {
-    let temp = tempfile::tempdir().unwrap();
+    // macOS limits the full sockaddr_un path, including the caller's TMPDIR.
+    let temp = tempfile::tempdir_in("/tmp").unwrap();
     let socket_path = temp.path().join("local-socket");
     let listener = UnixListener::bind(&socket_path).unwrap();
     let error = inventory_bundle(&canonical(temp.path())).unwrap_err();

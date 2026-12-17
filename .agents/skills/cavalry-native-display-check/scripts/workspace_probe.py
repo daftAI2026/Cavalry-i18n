@@ -2,7 +2,7 @@
 """启动获准owned副本helper，并按回执PID清理测试进程。
 [INPUT]: 依赖Info.plist、已批准helper与可选字体库。
 [OUTPUT]: 输出原生主程序路径、启动回执和清理回执。
-[POS]: 受限启动器；托管wrapper映射到Cavalry，不执行UI动作。
+[POS]: macOS 受限启动器，托管 wrapper 映射到副本内的 Cavalry，不执行 UI 动作。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
 
@@ -59,7 +59,10 @@ def resolve_app_executable(value: str | Path) -> tuple[Path, Path]:
             raise ValueError(f"Managed Cavalry main is missing or not executable: {executable}")
     if not _executable_file(executable):
         raise ValueError(f"App main executable is missing or not executable: {executable}")
-    return app, executable.resolve(strict=True)
+    resolved = executable.resolve(strict=True)
+    if app not in resolved.parents:
+        raise ValueError("App main executable resolves outside the owned bundle")
+    return app, resolved
 
 def _executable_file(path: Path) -> bool:
     return path.is_file() and os.access(path, os.X_OK)

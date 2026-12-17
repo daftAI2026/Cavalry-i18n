@@ -1,11 +1,11 @@
 ---
 name: cavalry-native-display-check
-description: 验收 Cavalry 2.8 macOS 原生文字、字体、提示和首帧，按语言与场景复用成功驱动；不用于翻译审校、Windows或发布验收。
+description: Cavalry macOS 与 Windows 免登录窗验收、欢迎页和测试工作区的进程归属、单窗采集与回交。另含 macOS 原生文字、字体、提示和首帧验收。不用于账号认证、翻译审校或发布。
 ---
 
 <!--
 [INPUT]: 依赖统一验收流程、当前总账与本轮候选。
-[OUTPUT]: 路由macOS显示动作、合批、测试状态隔离与收尾。
+[OUTPUT]: 路由双平台免登录窗检查及 macOS 显示动作、合批、测试状态隔离与收尾。
 [POS]: 显示验收技能入口；流程与表单由验收工具持有。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
@@ -14,6 +14,11 @@ description: 验收 Cavalry 2.8 macOS 原生文字、字体、提示和首帧，
 
 整轮沿用[统一入口](../../../tools/acceptance/README.md)和[SOP](../../../docs/acceptance-workflow.md)，不另建流程。
 已有表继续填写；局部补验不强制新建整轮表。
+
+免登录窗、Welcome、SignInDialog 或 MainDock 先读[双平台免登录验收](references/workspace-window.md)。
+方法不限定 Cavalry 版本。按本轮宿主、架构和资源选择驱动与预期，旧版结果不自动转给新版。
+普通入口已显示目标时沿用该进程。仅测欢迎窗不需要进入工作区。
+Windows 在该页按 Windows 路线执行，其余 macOS 专用驱动不跨平台复用。
 
 1. 对照总账与适用证据，只补未完成或受影响项。
 2. 按[合批方法](references/batch-plan.md)备齐驱动、输入和预期，再启动。
@@ -30,7 +35,8 @@ description: 验收 Cavalry 2.8 macOS 原生文字、字体、提示和首帧，
 | --- | --- |
 | Timeline、Viewport质量/FPS、画布固定工具帮助 | [显示矩阵](references/surfaces.md) |
 | 打开或保存可重复场景 | [场景方法](references/test-fixtures.md) |
-| 已授权免登录工作区、启动与清理 | [helper方法](references/workspace-helper.md) |
+| 两平台免登录窗、实际前台窗口与采集 | [窗口脚本与判据](references/workspace-window.md) |
+| macOS 已获准的工作区 helper 启动与清理 | [helper 方法](references/workspace-helper.md) |
 | 菜单、属性、枚举、指南 | [控件动作](references/native-ui-actions.md) |
 | 属性提示、节点说明、脚本帮助 | [帮助动作](references/help-actions.md) |
 | Quick Add或Switcher备用入口 | [搜索与Switcher动作](references/search-switcher.md) |

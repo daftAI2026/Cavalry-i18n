@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 Easing caller合同、纯投影策略与native locale枚举。
- * [OUTPUT]: 验证20项精确源映射、未知输入短路、单次原调用与异常透传。
+ * [OUTPUT]: 按版本验证调用点及全部20项×六种语言状态的精确映射、未知输入短路、单次原调用与异常透传。
  * [POS]: Vendor-free策略测试；合成译文不证明真实表或App消费。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -67,22 +67,28 @@ int main()
     using native_easing_menu::contract::kPresetSourceCount;
 
     static_assert(kPresetSourceCount == 20);
+#if defined(CAVALRY_NATIVE_TARGET_282)
+    static_assert(kAddActionReturnOffset == 0x006937c4);
+    static_assert(kAddActionImportStubOffset == 0x00d3d168);
+    static_assert(kAddActionCallerOffset == 0x006937c0);
+#else
     static_assert(kAddActionReturnOffset == 0x006a9128);
     static_assert(kAddActionImportStubOffset == 0x00dbf834);
-    if (kAddActionCallerOffset != 0x006a9124 || !uniqueRows()) return 1;
-
-    if (native_easing_menu::sourceProjection("Bounce Out", Locale::Hans,
-                                             kSyntheticRows) != "H:bounce-out" ||
-        native_easing_menu::sourceProjection("Bounce Out", Locale::Hant,
-                                             kSyntheticRows) != "T:bounce-out" ||
-        native_easing_menu::sourceProjection("Bounce Out", Locale::Japanese,
-                                             kSyntheticRows) != "J:bounce-out") return 2;
-    if (!native_easing_menu::sourceProjection("Bounce Out", Locale::English,
-                                              kSyntheticRows).empty() ||
-        !native_easing_menu::sourceProjection("Bounce out", Locale::Hans,
-                                              kSyntheticRows).empty() ||
-        !native_easing_menu::sourceProjection("", Locale::Hans,
-                                              kSyntheticRows).empty()) return 3;
+    static_assert(kAddActionCallerOffset == 0x006a9124);
+#endif
+    if (!uniqueRows()) return 1;
+    for (const auto &row : kSyntheticRows) {
+        for (Locale locale : {Locale::Hans, Locale::Hant, Locale::Japanese,
+                              Locale::English, Locale::Unknown, Locale::Unset}) {
+            const auto expected = locale == Locale::Hans ? row.zhHans :
+                locale == Locale::Hant ? row.zhHant :
+                locale == Locale::Japanese ? row.japanese : std::string_view{};
+            if (native_easing_menu::sourceProjection(row.source, locale, kSyntheticRows)
+                != expected) return 2;
+        }
+    }
+    if (!native_easing_menu::sourceProjection("Bounce out", Locale::Hans, kSyntheticRows).empty() ||
+        !native_easing_menu::sourceProjection("", Locale::Hans, kSyntheticRows).empty()) return 3;
 
     constexpr std::array<Row, 2> duplicateSourceRows = {{
         {"test.one", "Same", "H:one", "T:one", "J:one"},

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 依赖 node:test、python_command.js、test_temp_dir.js 与仓库源码文件，读取跨平台 Tauri app、语言资源、工具脚本、编译期 C++ 翻译表、运行时噪声隔离清单、package 脚本及版本化 Release notes 契约
- * [OUTPUT]: 对外提供 npm run test:contracts 的换行与平台无关 Node 测试集合，冻结 Tauri app、full-ui、精确版本 CHANGELOG、发布供应链精确工具输入与预编译审计器校验后解包、Tauri npm/Rust minor前置核验、Qt bootstrap stdout/stderr 隔离与 npm 版本命令宿主解析、renderer typed warningCodes→Activity 投影、macOS ExtensionLayer 四处自绘提示的定点居中翻译与其余自绘文本英文边界、8 条跨平台 exact-only/owner 回补及 Scene Statistics 同窗 Update 三语值、Windows 普通 Qt 对话框/性能标签及 Tracking owner/receiver PE 包络、EditShapeTool/TransformTool 长操作前缀与 `Space`/`Shift` 纯键位保护、Pencil/Pen/Centre/Bone 静态 text-path、CogTool 动态节圆半径、selected-count 及来源绑定的 Mesh Explorer QLabel、Color Settings QComboBox 与单索引 QPlainTextEdit 占位文字、Time Editor niceName/复用图层名数据与 QAbstractItemView role 写回保护、Qt ABI-safe accessibility 源码边界、first-match (context, source) 哈希、capture-only inventory、dirty 子树与 item-model 局部补译、aboutToShow/ActionAdded/Show 菜单首次绘制前同步翻译、QLineEdit 实际值不回写与共享提示文字入口、受控动态显示属性专用 Paint 路径及 Quick Add 分类 getter 分流后的 QLabel fallback、ModalDialog 退出确认窗首次绘制前同步翻译、MessageBar 日志弹窗 meta-object、QTextEdit append/Copied/Undo 动态日志模板、禁止 QTextEdit 在 Paint/Show 或 inventory 路径读取整份日志、底部状态消息接入及 dyld 符号解析失败安全兜底、动态状态栏计数、冒号与 No-prefix 标签、运行时生成图层名与属性标签兜底、Canva 登录态品牌词、Forge 动力学术语与 Voronoi Shader 属性、TS message context 归属与三语 key 对称、裸 {} 占位符、ModelDisplay 中英间距、自动编号 Composition 标签分母、Guide 固定 loader slot、所有 JSON `type:font` 默认完整身份、macOS Assets/Tag/Tracking owner 边界与 Transform 五 source ABI 防火墙、English refresh/extract 只读与 apply-owned macOS recovery boundary
+ * [OUTPUT]: 对外提供 npm run test:contracts 的换行与平台无关 Node 测试集合，冻结 Tauri app、full-ui、精确版本 CHANGELOG、发布供应链精确工具输入与预编译审计器校验后解包、Tauri npm/Rust minor组合及精确版本前置核验、Qt bootstrap stdout/stderr 隔离与 npm 版本命令宿主解析、renderer typed warningCodes→Activity 投影、macOS ExtensionLayer 四处自绘提示的定点居中翻译与其余自绘文本英文边界、8 条跨平台 exact-only/owner 回补及 Scene Statistics 同窗 Update 三语值、Windows 普通 Qt 对话框/性能标签及 Tracking owner/receiver PE 包络、EditShapeTool/TransformTool 长操作前缀与 `Space`/`Shift` 纯键位保护、Pencil/Pen/Centre/Bone 静态 text-path、CogTool 动态节圆半径、selected-count 及来源绑定的 Mesh Explorer QLabel、Color Settings QComboBox 与单索引 QPlainTextEdit 占位文字、Time Editor niceName/复用图层名数据与 QAbstractItemView role 写回保护、Qt ABI-safe accessibility 源码边界、first-match (context, source) 哈希、capture-only inventory、dirty 子树与 item-model 局部补译、aboutToShow/ActionAdded/Show 菜单首次绘制前同步翻译、QLineEdit 实际值不回写与共享提示文字入口、受控动态显示属性专用 Paint 路径及 Quick Add 分类 getter 分流后的 QLabel fallback、ModalDialog 退出确认窗首次绘制前同步翻译、MessageBar 日志弹窗 meta-object、QTextEdit append/Copied/Undo 动态日志模板、禁止 QTextEdit 在 Paint/Show 或 inventory 路径读取整份日志、底部状态消息接入及 dyld 符号解析失败安全兜底、动态状态栏计数、冒号与 No-prefix 标签、运行时生成图层名与属性标签兜底、Canva 登录态品牌词、Forge 动力学术语与 Voronoi Shader 属性、TS message context 归属与三语 key 对称、裸 {} 占位符、ModelDisplay 中英间距、自动编号 Composition 标签分母、Guide 固定 loader slot、所有 JSON `type:font` 默认完整身份、macOS Assets/Tag/Tracking owner 边界与 Transform 五 source ABI 防火墙、English refresh/extract 只读与 apply-owned macOS recovery boundary
  * output派生报告不作fixture；稳定规则、打包资源与source artifact共同锁定隔离边界。
- * [POS]: tools 的 Tauri-only 应用合同测试，承接从旧壳层 baseline 迁出的非壳层断言，并阻止平台命令、换行、交互期全局刷新、普通运行 inventory 写盘与固定模板吞掉版本更新等回归
+ * [POS]: tools 的 Tauri-only 应用合同测试，核 Windows 启动器直接特性和更新测试清单归属，承接从旧壳层 baseline 迁出的非壳层断言，并阻止平台命令、换行、交互期全局刷新、普通运行 inventory 写盘与固定模板吞掉版本更新等回归
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 
@@ -22,15 +22,66 @@ const repoRoot = path.resolve(__dirname, '..');
 const rendererRoot = path.join(repoRoot, 'renderer');
 const injectorRoot = path.join(repoRoot, 'injector');
 
+test('Windows app and updater tests share the default Tauri v6 controls manifest', () => {
+  const build = fs.readFileSync(path.join(repoRoot, 'src-tauri/build.rs'), 'utf8');
+  const cargo = fs.readFileSync(path.join(repoRoot, 'src-tauri/Cargo.toml'), 'utf8');
+  // The pinned tauri-build uses compile_for_everything. Its predecessor linked only binaries.
+  const usesDefault = (script, manifest) =>
+    /^tauri-build = \{ version = "=2\.8\.1",/m.test(manifest) &&
+    script.split('tauri_build::build();').length === 2 &&
+    /^fn main\(\) \{[\s\S]*?\n    tauri_build::build\(\);\r?\n\}/m.test(script) &&
+    !/rustc-link-arg[^=]*=\/MANIFEST|embed_windows_test_manifest|new_without_app_manifest/i.test(script);
+  assert.ok(usesDefault(build, cargo));
+  for (const pin of ['=2.7.0', '^2.8.1', '']) {
+    assert.ok(!usesDefault(build, cargo.replace(/(tauri-build = \{ version = ")[^"]+/, '$1' + pin)));
+  }
+  for (const replacement of ['', 'embed_windows_test_manifest();', 'tauri_build::build();\n    tauri_build::build();']) {
+    const changed = build.replace('tauri_build::build();', replacement);
+    assert.ok(!usesDefault(changed, cargo));
+  }
+  for (const target of ['', '-bins', '-tests'])
+    assert.ok(!usesDefault(build + '\nprintln!("cargo:rustc-link-arg' + target + '=/MANIFEST:EMBED");', cargo));
+});
+
+test('Windows launcher owns every ShellExecuteExW feature without transitive feature unification', () => {
+  const parsed = spawnPythonSync(['-c', [
+    'import json, sys, tomllib',
+    'cfg = tomllib.loads(sys.stdin.read())["target"]["cfg(windows)"]',
+    'print(json.dumps(cfg["dependencies"]["windows"]["features"]))',
+  ].join('\n')], {input: fs.readFileSync(path.join(repoRoot, 'src-tauri/Cargo.toml')), encoding: 'utf8'});
+  assert.equal(parsed.status, 0, parsed.stderr);
+  const declared = JSON.parse(parsed.stdout);
+  const required = ['Foundation', 'System_Registry', 'System_Threading', 'UI_Shell', 'UI_WindowsAndMessaging']
+    .map(group => 'Win32_' + group);
+  const missing = features => required.filter(name => !features.includes(name));
+  assert.deepEqual(missing(declared), []);
+  for (const feature of required) {
+    const others = declared.filter(name => name !== feature);
+    assert.deepEqual(missing(others), [feature]);
+    assert.deepEqual(missing([...others.toReversed(), feature]), []);
+  }
+});
+
 test('Tauri npm pins match the Rust runtime minor before native compilation', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'));
   const cargo = fs.readFileSync(path.join(repoRoot, 'src-tauri', 'Cargo.toml'), 'utf8');
-  const rustMinor = cargo.match(/^tauri = \{ version = "=(2\.\d+)\.\d+"/m)?.[1];
-  assert.ok(rustMinor, 'Rust Tauri must remain an exact v2 version');
-  for (const [section, name] of [['dependencies', '@tauri-apps/api'], ['devDependencies', '@tauri-apps/cli']]) {
-    const version = manifest[section][name];
-    assert.match(version, /^2\.\d+\.\d+$/, `${name} must remain exactly pinned`);
-    assert.equal(version.split('.').slice(0, 2).join('.'), rustMinor, `${name} must match Rust Tauri minor`);
+  const compatible = (toml, api, cli) => {
+    const rust = toml.match(/^tauri = \{ version = "=(2\.(?:0|[1-9]\d*))\.(?:0|[1-9]\d*)"/m)?.[1];
+    return Boolean(rust) && [api, cli].every(v => typeof v === 'string' &&
+      /^2\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)$/.test(v) && v.startsWith(rust + '.'));
+  };
+  assert.ok(compatible(cargo, manifest.dependencies['@tauri-apps/api'], manifest.devDependencies['@tauri-apps/cli']),
+    'Rust Tauri, CLI and API must pin exact v2 versions on one minor');
+  const minors = [0, 1, 10, 12, 13, 14];
+  for (const rust of minors) for (const api of minors) for (const cli of minors) {
+    assert.equal(compatible(`tauri = { version = "=2.${rust}.1" }`, `2.${api}.0`, `2.${cli}.8`),
+      rust === api && api === cli);
+  }
+  for (const bad of ['^2.13.0', '2.13', '2.13.00', '2.13.1-rc.0', '3.13.0']) {
+    const toml = 'tauri = { version = "=2.13.0" }';
+    assert.equal(compatible(toml.replace('2.13.0', bad), '2.13.0', '2.13.1'), false);
+    assert.equal(compatible(toml, bad, '2.13.1'), false);
+    assert.equal(compatible(toml, '2.13.0', bad), false);
   }
 });
 

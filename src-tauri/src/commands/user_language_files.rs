@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖固定 Cavalry profile/state 路径（Windows偏好/资源根独立）、Preferences 与 Switcher 专属 strings、typed locale 投影及调用方提供的 closed-writer guard。
  * [OUTPUT]: 事务化应用合法 native UI-text pack、固定 en-GB restore、严格Current-owned hostless restore-only入口、pending 恢复与只读 profile projection；测试 fixture 仅用于隔离验证。
- * [POS]: commands/user_language 的受限 profile 文件 owner；apply复用首次验证且无pending的receipt，只有pending恢复路径再读回磁盘。
+ * [POS]: commands/user_language 的受限 profile 文件 owner；读取入口验证回执，派生状态写前再验；完成事务直接消费内存副本，恢复后重读磁盘。
  * 新动作回调只在receipt与前像校验、writer guard通过后且首次receipt写入前运行；回调不访问文件。
  * 事务比较active前像并保留hostless English的bytes+mode发布期望；path binding不证明writer closed，生产facade持锁并在每个写边界提供guard。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -236,12 +236,12 @@ fn apply_inner(
 
     let existing = match read_receipt(paths)? {
         Some(receipt) if receipt.pending.is_none() => Some(receipt),
-        Some(mut receipt) => {
+        Some(receipt) => {
             let recovery_injection = (interrupt_after == Some(InterruptAfter::RecoveryWarning))
                 .then_some(InterruptAfter::RecoveryWarning);
             resume_pending_before_next_action(
                 paths,
-                &mut receipt,
+                receipt,
                 recovery_injection,
                 "apply",
                 writer_guard,
@@ -329,7 +329,7 @@ fn apply_inner(
         );
     }
 
-    complete_pending(paths, &mut receipt, interrupt_after, writer_guard)
+    complete_pending(paths, receipt, interrupt_after, writer_guard)
 }
 
 #[cfg(test)]
@@ -418,14 +418,14 @@ fn restore(
             TransitionAction::Apply => Err("apply is not a restore action".to_string()),
         };
     };
-    validate_receipt(paths, &receipt)?;
+    // read_receipt_with_image validates this exact image before returning it.
     if receipt.pending.is_some() {
         if require_current_owned {
             return Err("pending user-language receipt cannot authorize restore-only".to_string());
         }
         let Some(recovered) = resume_pending_before_next_action(
             paths,
-            &mut receipt,
+            receipt,
             recovery_interrupt,
             "restore",
             writer_guard,
@@ -435,7 +435,7 @@ fn restore(
         };
         receipt = recovered;
     }
-    let Some(active) = receipt.active.clone() else {
+    let Some(active) = receipt.active.as_ref() else {
         if require_current_owned {
             return Err("active user-language image is required for restore-only".to_string());
         }
@@ -461,7 +461,7 @@ fn restore(
 
     receipt.pending = Some(PendingTransition {
         action,
-        before: active.image,
+        before: current,
         after,
         language: None,
     });
@@ -473,7 +473,7 @@ fn restore(
         write_receipt(paths, &receipt)?
     };
     require_durable("user-language restore receipt", receipt_commit)?;
-    match complete_pending(paths, &mut receipt, None, writer_guard)? {
+    match complete_pending(paths, receipt, None, writer_guard)? {
         CommitOutcome::Committed => Ok(RestoreOutcome::Restored),
         CommitOutcome::CommittedWithWarning(warning) => {
             Ok(RestoreOutcome::RestoredWithWarning(warning))
@@ -518,14 +518,13 @@ pub(crate) fn recover_with_writer_guard(
     writer_guard: &mut dyn FnMut() -> Result<(), String>,
 ) -> Result<RecoveryOutcome, String> {
     validate_mutation_paths(paths)?;
-    let Some(mut receipt) = read_receipt(paths)? else {
+    let Some(receipt) = read_receipt(paths)? else {
         return Ok(RecoveryOutcome::NothingPending);
     };
-    validate_receipt(paths, &receipt)?;
     if receipt.pending.is_none() {
         return Ok(RecoveryOutcome::NothingPending);
     }
-    let warning = recover_pending_inner(paths, &mut receipt, None, writer_guard)?;
+    let warning = recover_pending_inner(paths, receipt, None, writer_guard)?;
     let recovered = read_receipt(paths)?;
     if recovered
         .as_ref()
@@ -543,24 +542,21 @@ pub(crate) fn recover_with_writer_guard(
 
 fn recover_pending_inner(
     paths: &UserLanguagePaths,
-    receipt: &mut Receipt,
+    receipt: Receipt,
     interrupt_after: Option<InterruptAfter>,
     writer_guard: &mut dyn FnMut() -> Result<(), String>,
 ) -> Result<Option<String>, String> {
-    if receipt.pending.is_none() {
-        return Ok(None);
-    }
     match complete_pending(paths, receipt, interrupt_after, writer_guard)? {
         CommitOutcome::Committed => Ok(None),
-        CommitOutcome::CommittedWithWarning(warning) => Ok(Some(warning)),
-        CommitOutcome::PendingWithWarning(warning) => Ok(Some(warning)),
+        CommitOutcome::CommittedWithWarning(warning)
+        | CommitOutcome::PendingWithWarning(warning) => Ok(Some(warning)),
     }
 }
 
 /// 恢复旧事务并核对持久回执；任何警告或残留 pending 都禁止开始下一动作。
 fn resume_pending_before_next_action(
     paths: &UserLanguagePaths,
-    receipt: &mut Receipt,
+    receipt: Receipt,
     interrupt_after: Option<InterruptAfter>,
     next_action: &str,
     writer_guard: &mut dyn FnMut() -> Result<(), String>,
@@ -586,13 +582,14 @@ fn resume_pending_before_next_action(
 
 fn complete_pending(
     paths: &UserLanguagePaths,
-    receipt: &mut Receipt,
+    mut receipt: Receipt,
     interrupt_after: Option<InterruptAfter>,
     writer_guard: &mut dyn FnMut() -> Result<(), String>,
 ) -> Result<CommitOutcome, String> {
+    // The persisted pending receipt stays intact until publication succeeds.
     let pending = receipt
         .pending
-        .clone()
+        .take()
         .ok_or_else(|| "user-language transaction has no pending image".to_string())?;
     if interrupt_after == Some(InterruptAfter::RecoveryWarning) {
         return Ok(CommitOutcome::PendingWithWarning(
@@ -604,7 +601,8 @@ fn complete_pending(
     // Check both owned surfaces before the first write. A drifted peer must not leave a
     // half-reverted or half-applied transaction merely because the other surface still matches.
     let current = read_user_image(paths)?;
-    if current.strings != pending.before.strings && current.strings != pending.after.strings {
+    let publish_strings = current.strings != pending.after.strings;
+    if publish_strings && current.strings != pending.before.strings {
         return Err(
             "user-owned strings.json matches neither transaction preimage nor postimage; preserving it".to_string(),
         );
@@ -624,13 +622,7 @@ fn complete_pending(
         )?;
     }
 
-    let current_strings = current.strings;
-    if current_strings != pending.after.strings {
-        if current_strings != pending.before.strings {
-            return Err(
-                "user-owned strings.json matches neither transaction preimage nor postimage; preserving it".to_string(),
-            );
-        }
+    if publish_strings {
         match write_or_remove_image(
             paths,
             &paths.strings,
@@ -688,15 +680,13 @@ fn complete_pending(
         TransitionAction::Apply => {
             let language = pending
                 .language
-                .clone()
                 .ok_or_else(|| "apply receipt is missing its product language".to_string())?;
             receipt.active = Some(ActiveImage {
                 language,
                 image: pending.after,
             });
-            receipt.pending = None;
-            validate_receipt(paths, receipt)?;
-            match write_receipt(paths, receipt)? {
+            validate_receipt(paths, &receipt)?;
+            match write_receipt(paths, &receipt)? {
                 FileCommit::Durable => {}
                 FileCommit::VisibleButDurabilityUnproven(detail) => {
                     warning = Some(format!("active receipt durability is unproven: {detail}"));

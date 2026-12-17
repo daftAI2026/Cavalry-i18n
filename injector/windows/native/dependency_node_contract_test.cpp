@@ -1,6 +1,6 @@
 /*
- * [INPUT]: Windows节点header适配器、合成MSVC对象与三语完整/省略文字，不依赖Cavalry安装。
- * [OUTPUT]: 验证直属两header、可选child、坏指针与未知owner拒绝，单次字体选择及UTF8测量/绘制span一致。
+ * [INPUT]: Windows 节点文字适配器、合成 MSVC 对象与三语完整/省略文字，不依赖 Cavalry 安装。
+ * [OUTPUT]: 验证直属两标题与嵌套端口分流、错误配对拒绝、单次字体选择及 UTF8 测量/绘制一致。
  * [POS]: Windows2.8.2 NodeView回归合同；不替代真实字体与实屏验收。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -56,11 +56,39 @@ struct Objects {
         }
         return false;
     }
-    bool owns(const void *view) const {
-        return nd::headerOwner(reinterpret_cast<std::uintptr_t>(view), extension,
+    nd::Label label(const void *view) const {
+        return nd::labelOwner(reinterpret_cast<std::uintptr_t>(view), extension,
             [&](std::uintptr_t at, void *out, std::size_t size) { return read(at, out, size); });
     }
+    bool owns(const void *view) const { return label(view) == nd::Label::Header; }
 };
+
+// -- 原反例：端口文字与连接控件成对，绝不能把所有嵌套文本当作标题。
+void portCases() {
+    for (bool reversed : {false, true}) {
+        for (unsigned mask = 0; mask < 128; ++mask) {
+            Objects o(false);
+            auto *row = o.extra.data(), *text = o.name.data(), *port = o.type.data();
+            const auto link = [](void *a, std::size_t offset, const void *b) {
+                Objects::put(a, offset, reinterpret_cast<std::uintptr_t>(b));
+            };
+            Objects::put(row, 0, Objects::extension + nd::abi::kComposerVtable);
+            Objects::put(port, 0, Objects::extension + nd::abi::kInOutVtable + (mask & 1));
+            link(row, nd::abi::kParentOffset, mask & 2 ? row : o.node.data());
+            link(port, nd::abi::kParentOffset, mask & 4 ? nullptr : row);
+            link(text, nd::abi::kParentOffset, mask & 8 ? nullptr : row);
+            auto *begin = o.children.data();
+            o.children[reversed] = reinterpret_cast<std::uintptr_t>(mask & 16 ? nullptr : text);
+            o.children[!reversed] = reinterpret_cast<std::uintptr_t>(mask & 32 ? text : port);
+            link(row, nd::abi::kChildrenOffset, begin);
+            link(row, nd::abi::kChildrenOffset + 8, begin + (mask & 64 ? 3 : 2));
+            link(row, nd::abi::kChildrenOffset + 16, begin + o.children.size());
+            const auto original = o.children;
+            require(o.label(text) == (mask ? nd::Label::Other : nd::Label::Port), "port pair ownership");
+            require(o.label(port) == nd::Label::Other && o.children == original, "only the label can select a face");
+        }
+    }
+}
 bool validUtf8(const std::string &text) {
     std::size_t offset = 0;
     while (offset < text.size()) {
@@ -73,6 +101,7 @@ bool validUtf8(const std::string &text) {
 }
 
 int main() {
+    portCases();
     for (const bool optional : {false, true}) {
         Objects objects(optional);
         require(objects.owns(objects.name.data()), "name header with optional child");
@@ -91,7 +120,8 @@ int main() {
         Objects::put(objects.node.data(), nd::abi::kChildrenOffset + 8, 1);
         require(!objects.owns(objects.type.data()), "invalid vector rejected");
     }
-    for (const std::string source : {u8"简体节点测试 282", u8"繁體節點測試 282", u8"日本語ノード 282", u8"Mixed 混排 282"}) {
+    for (const std::string source : {u8"简体节点测试 282", u8"繁體節點測試 282", u8"日本語ノード 282", u8"Mixed 混排 282",
+                                     u8"输入形状.0", u8"輸入形狀.1", u8"入力シェイプ.10", u8"不透明度"}) {
         nd::PaintFrame frame;
         const auto original = source;
         require(frame.capture(source.data(), source.size(), 0), "complete source captured");

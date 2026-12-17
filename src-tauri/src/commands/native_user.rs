@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖共享manifest/profile事务与平台准入；Mac另外绑定runtime owner source，Windows经独立Local/Roaming根投影。
  * [OUTPUT]: 提供typed用户语言状态、pack/runtime更新提示、English恢复、stock/managed启动与apply提交后的直接launch。
- * [POS]: status先比pack摘要；Current-owned非英语再比runtime源；Windows English复用marker/QPA残留检查，保留协调入口并隐藏Official，不授hostless恢复许可。
+ * [POS]: status先比pack摘要；Current-owned非英语再比只读嵌入源摘要；Windows 英文及无覆盖的内置日文先查 marker/QPA 残留。仅可显示Official时核Windows厂商来源，不授hostless恢复许可。
  * Owner hint只验证schema/root；不读journal、App槽或签名，不授权App写或恢复。
  * English恢复能力仍只由Current-owned profile决定。
  * apply只读目标pack。file transaction负责pending恢复与写前像比较。
@@ -27,8 +27,6 @@ use super::{
 };
 #[cfg(target_os = "macos")]
 use crate::privilege::NativeRuntimeOwnerHint;
-#[cfg(target_os = "macos")]
-use sha2::{Digest, Sha256};
 use std::{fs, path::Path};
 const WRITER_REFUSAL: &str = "nativeWriterStillRunning";
 const WRITER_INSPECTION: &str = "nativeWriterInspectionFailed";
@@ -48,6 +46,7 @@ pub(crate) fn project_status(
     state_dir: &Path,
     repo: &Path,
     resources_dir: &Path,
+    vendor_origin: impl FnOnce() -> &'static str,
 ) -> StatusPayload {
     let resources = native_resources::load_status_resources(repo, resources_dir).ok();
     let mut profile = super::native_windows::profile_paths(state_dir, false)
@@ -66,12 +65,14 @@ pub(crate) fn project_status(
         }
     }
     reconcile_windows_runtime(&mut profile, Path::new(&status.app_path));
-    project_profile_status(status, &profile, resources.is_some())
+    project_profile_status(status, &profile, resources.is_some(), vendor_origin)
 }
 
 #[cfg(target_os = "windows")]
 fn reconcile_windows_runtime(profile: &mut ProfileStatus, app_path: &Path) {
-    if profile.current_lang != "en" {
+    // 内置日语也应使用原厂运行时。这里的 en 表示安装已还原，不覆盖用户的 locale。
+    let stock_japanese = profile.current_lang == "ja_JP" && profile.official_language;
+    if profile.current_lang != "en" && !stock_japanese {
         return;
     }
     let retained = super::status::marker_reconciliation_required(app_path, "en")
@@ -199,13 +200,13 @@ pub(crate) fn project_status(
         .map(|hint| hint.owned)
         .unwrap_or(false);
     if should_compare_runtime_source(&profile) {
-        let candidate_sha256 = super::native_runtime_source::approved_runtime_bytes()
+        let candidate_sha256 = super::native_runtime_source::approved_runtime()
             .ok()
-            .map(|bytes| format!("{:x}", Sha256::digest(bytes)));
+            .map(|source| source.sha256.as_str());
         profile.patch_status = runtime_aware_patch_status(
             "current",
             runtime_owner_hint.as_ref().ok(),
-            candidate_sha256.as_deref(),
+            candidate_sha256,
         )
         .into();
     }
@@ -226,8 +227,13 @@ fn project_profile_status(
     mut status: StatusPayload,
     profile: &ProfileStatus,
     resources_available: bool,
+    #[cfg(target_os = "windows")] vendor_origin: impl FnOnce() -> &'static str,
 ) -> StatusPayload {
     // -- 来源认证不等于翻译官方：两份只读事实共同准入徽章 ------------
+    #[cfg(target_os = "windows")]
+    if profile.official_language {
+        status.installation_mode = vendor_origin().into();
+    }
     if status.installation_mode == "official" && !profile.official_language {
         status.installation_mode = "unknown".into();
     }

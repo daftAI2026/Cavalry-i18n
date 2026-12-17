@@ -1,25 +1,27 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 既有production原生包producer、官方assets及冻结17 catalog目标。
- * [OUTPUT]: 为Windows DLL生成三语pack长度/摘要与官方相对catalog表；不生成或改写安装资源。
+ * [OUTPUT]: 仅接受目标17个目录的精确集合和三语字符串摘要，为Windows DLL生成包凭据与目录表。
  * [POS]: Windows启动降噪的构建期来源绑定；复用批准译文和生产完整度验证，不接Mac runtime。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 'use strict';
 const fs=require('node:fs');
 const {buildFromAssetRoot,validateResourceProfile}=require('./native_resource_bundle');
-const target=require('./cavalry_native_target.json');
+const {assertOfficialTarget}=require('./native_official_target');
+const {target}=assertOfficialTarget(fs.readFileSync(require.resolve('./cavalry_native_target.json')));
+const officialIds=new Set(target.catalogs.map(row=>row.id));
 const languages=['zh-Hans','zh-Hant','ja_JP'];
 function renderGuard(bundle,catalogs){
   validateResourceProfile(bundle.manifest,'production-2.8');
-  const ids=catalogs.map(row=>row.id);
-  if(ids.length!==17 || new Set(ids).size!==17 || ids.some(id=>
-    typeof id!=='string' || !/^[A-Za-z0-9 /-]+$/.test(id) || id.startsWith('/') || id.includes('..')))
+  const ids=Array.from(catalogs,row=>row?.id);
+  if(officialIds.size!==17 || ids.length!==17 || new Set(ids).size!==17 ||
+     ids.some(id=>!officialIds.has(id)))
     throw new Error('expected the 17 canonical official catalogs');
   const packs=languages.map(language=>{
     const proof=bundle.manifest.packs[language];
     const locale=language==='ja_JP'?'ja':language;
-    if(proof.nativeLocale!==locale || !/^[a-f0-9]{64}$/.test(proof.sha256) ||
+    if(proof.nativeLocale!==locale || typeof proof.sha256!=='string' || !/^[a-f0-9]{64}$/.test(proof.sha256) ||
        !Number.isSafeInteger(proof.bytes) || proof.bytes<1 || proof.bytes>4*1024*1024)
       throw new Error('invalid approved pack proof');
     return `    {${JSON.stringify(language)},${JSON.stringify(locale)},${JSON.stringify(proof.sha256)},${proof.bytes}}`;

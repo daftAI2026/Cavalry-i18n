@@ -1,7 +1,7 @@
 /**
  * [INPUT]: Official Cavalry 2.8.2 x86_64 ExtensionLayer NodeView, Lina TextView/Drawable,
  *          and the intercepted Skia call windows from the same universal bundle.
- * [OUTPUT]: Locks the Intel 2.8.2 NodeView header owner, complete-source closure, and callers.
+ * [OUTPUT]: Locks Intel 2.8.2 node headers, port pairs, complete-source closure and callers.
  * [POS]: x86_64-only profile; no ARM address or frame slot is reused.
  * [PROTOCOL]: Promote only with the matching x86_64 static checker and native map update.
  */
@@ -45,6 +45,8 @@ inline constexpr char kTextViewSetTextTargetInvokeSymbol[] =
 inline constexpr char kTextViewVtableSymbol[] = "__ZTVN4lina8TextViewE";
 inline constexpr char kNodeViewVtableSymbol[] = "__ZTVN7cavalry8NodeViewE";
 inline constexpr char kHeaderDecorationVtableSymbol[] = "__ZTVN4lina20ComplexRoundRectViewE";
+inline constexpr char kViewComposerVtableSymbol[] = "__ZTVN4lina12ViewComposerE";
+inline constexpr char kInOutViewVtableSymbol[] = "__ZTVN7cavalry9InOutViewE";
 
 // Offsets below are for the official x86_64 slice only. Vtable pointer stores use Itanium +0x10.
 inline constexpr std::uintptr_t kNodeViewConstructorOffset = 0x5ca700;
@@ -58,6 +60,10 @@ inline constexpr std::uintptr_t kNodeNameUpdatedLambdaOffset = 0x5d3620;
 
 inline constexpr std::uintptr_t kNodeViewVtableOffset = 0x1116870;
 inline constexpr std::uintptr_t kNodeViewVtableAddressPointOffset = kNodeViewVtableOffset + 0x10;
+inline constexpr std::uintptr_t kViewComposerVtableOffset = 0x11128f0;
+inline constexpr std::uintptr_t kViewComposerVtableAddressPointOffset = kViewComposerVtableOffset + 0x10;
+inline constexpr std::uintptr_t kInOutViewVtableOffset = 0x1116918;
+inline constexpr std::uintptr_t kInOutViewVtableAddressPointOffset = kInOutViewVtableOffset + 0x10;
 inline constexpr std::uintptr_t kHeaderDecorationVtableOffset = 0x11168b8;
 inline constexpr std::uintptr_t kHeaderDecorationAddressPointOffset = kHeaderDecorationVtableOffset + 0x10;
 inline constexpr std::uintptr_t kTextViewVtableOffset = 0x1116288;

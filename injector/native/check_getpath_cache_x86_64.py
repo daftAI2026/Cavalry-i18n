@@ -1,6 +1,6 @@
 """
 [INPUT]: 依赖官方2.8 Core/Extension/Skia x86 slice与owner合同。
-[OUTPUT]: 核验缓存GetPath两帧、ToolHelp/质量生产者及Core导入。
+[OUTPUT]: 核验缓存GetPath两帧、ToolHelp/质量生产者及所选架构头固定的Core导出。
 [POS]: 编译前静态ABI门；不运行Cavalry或授予字体全局准入。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -54,7 +54,7 @@ def main() -> None:
             extension, cpp_string(contract, "kViewportStatusProducerSymbol")),
     }
     expected_symbols = {
-        "core.MakePathFromText": 0x796F0,
+        "core.MakePathFromText": cpp_hex(graph, "kMakePathFromTextExportOffset"),
         "extension.getOrCreateTextPath": cpp_hex(
             contract, "kGetOrCreateTextPathFunctionOffset"),
         "extension.setupToolHelp": cpp_hex(

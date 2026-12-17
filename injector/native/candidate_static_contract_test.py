@@ -1,6 +1,6 @@
 """
-[INPUT]: 依赖candidate checker与合成反汇编；UUID用例读取只读Frameworks。
-[OUTPUT]: 验证目标符号边界、完整指令比较与arm64 UUID归属。
+[INPUT]: 依赖显式版本的candidate checker与合成反汇编；UUID用例读取只读Frameworks。
+[OUTPUT]: 验证目标符号边界、共享字体factory真实字节与旧setSize反例、arm64 UUID归属。
 [POS]: 后置门反例测试；不加载App或候选，不修改Frameworks。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -53,6 +53,28 @@ class CompiledFunctionBoundaryContract(unittest.TestCase):
                 self.disassembly(self.expected), "_missingFunction")
 
 
+@unittest.skipUnless(checker.TARGET_VERSION == "2.8.2", "2.8.2 font factory contract")
+class SharedFontFactoryContract(unittest.TestCase):
+    def contracts(self) -> tuple[str, str]:
+        source = ROOT / "injector/native"
+        return ((source / "getpath_font_abi_contract.h").read_text(),
+                (source / "timeline_system_fallback_contract.h").read_text())
+
+    def test_vendor_factory_entries_match_runtime_headers(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="native-font-entry.") as folder:
+            checker.verify_font_factory_contract(
+                FRAMEWORKS, pathlib.Path(folder), *self.contracts())
+
+    def test_old_setsize_instruction_is_rejected(self) -> None:
+        getpath, font = self.contracts()
+        old_font = font.replace("0x01, 0xe4, 0x00, 0x6f",
+                                "0x01, 0xe4, 0x00, 0x2f")
+        with tempfile.TemporaryDirectory(prefix="native-old-font-entry.") as folder:
+            with self.assertRaisesRegex(SystemExit, "共享字体入口 SetSize"):
+                checker.verify_font_factory_contract(
+                    FRAMEWORKS, pathlib.Path(folder), getpath, old_font)
+
+
 class UuidArchitectureContract(unittest.TestCase):
     def test_uuid_from_other_slice_cannot_admit_arm64(self) -> None:
         real_run = checker.run
@@ -72,7 +94,8 @@ class UuidArchitectureContract(unittest.TestCase):
             return "\n".join(lines) + "\n"
 
         with tempfile.TemporaryDirectory(prefix="native-static-negative.") as folder:
-            (pathlib.Path(folder) / "title-format-fmt10-abi.s").write_text("")
+            fmt = {"2.8.0": 10, "2.8.2": 11}[checker.TARGET_VERSION]
+            (pathlib.Path(folder) / f"title-format-fmt{fmt}-abi.s").write_text("")
             arguments = ["check_candidate_contract.py", str(ROOT), folder,
                          str(FRAMEWORKS), str(CANDIDATE)]
             with patch.object(checker, "run", mixed_slice_report), \

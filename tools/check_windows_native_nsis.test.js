@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 依赖 Windows NSIS smoke、Windows 目标版本配置及临时 native bundle fixture。
- * [OUTPUT]: 锁定当前 Windows 目标的 production-2.8 三语包，拒绝旧版本及字节漂移。
+ * [OUTPUT]: 锁定当前 Windows 目标的 production-2.8 三语包，逐字段拒绝伪标量、旧版本和逐语言字节漂移。
  * [POS]: tools 的 Windows 安装产物静态合同；不安装软件，不依赖真实构建输出。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -12,7 +12,7 @@ const { createHash } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
-const { runPowerShellScript } = require('./powershell_command.js');
+const { runPowerShellContract } = require('./powershell_command.js');
 const { cleanupTempDirs, makeTempDir } = require('./test_temp_dir.js');
 
 test.after(cleanupTempDirs);
@@ -91,7 +91,7 @@ test('Windows install smoke binds installed resources to current production-2.8 
 });
 
 test('PowerShell native pack verifier accepts current bytes and rejects drift', {
-  skip: process.platform === 'win32' ? false : 'requires Windows PowerShell host',
+  skip: process.platform === 'win32' || process.env.CAVALRY_I18N_PWSH ? false : 'requires a PowerShell host',
 }, () => {
   const fixtureRoot = makeTempDir();
   const sourceRoot = writeProductionFixture(path.join(fixtureRoot, 'source'));
@@ -99,7 +99,7 @@ test('PowerShell native pack verifier accepts current bytes and rejects drift', 
   const installedRoot = path.join(installRoot, 'target', 'native-language-packs');
   fs.cpSync(sourceRoot, installedRoot, { recursive: true });
 
-  const verify = () => runPowerShellScript(DRIVER_PATH, [
+  const verify = () => runPowerShellContract(DRIVER_PATH, [
     '-SourceRoot', sourceRoot,
     '-InstallRoot', installRoot,
   ]);
@@ -107,21 +107,39 @@ test('PowerShell native pack verifier accepts current bytes and rejects drift', 
 
   const sourceManifest = path.join(sourceRoot, 'manifest.json');
   const currentManifest = fs.readFileSync(sourceManifest);
-  const oldManifest = JSON.parse(currentManifest);
-  oldManifest.cavalryVersion = '2.8.0';
-  fs.writeFileSync(sourceManifest, JSON.stringify(oldManifest));
-  fs.copyFileSync(sourceManifest, path.join(installedRoot, 'manifest.json'));
-  assert.equal(verify().status, 1, 'matching old 2.8.0 resources fail current Windows admission');
-  fs.writeFileSync(sourceManifest, currentManifest);
-  fs.copyFileSync(sourceManifest, path.join(installedRoot, 'manifest.json'));
+  const replaceBoth = value => {
+    fs.writeFileSync(sourceManifest, Buffer.isBuffer(value) ? value : JSON.stringify(value));
+    fs.copyFileSync(sourceManifest, path.join(installedRoot, 'manifest.json'));
+  };
+  const valid = JSON.parse(currentManifest);
+  for (const invalid of [[valid], {...valid, cavalryVersion: '2.8.0'}, {...valid, complete: 'true'}]) {
+    replaceBoth(invalid);
+    assert.equal(verify().status, 1);
+  }
+  for (const field of ['schemaVersion', 'kind', 'cavalryVersion', 'complete', 'file', 'bytes', 'sha256']) {
+    const invalid = JSON.parse(currentManifest);
+    const target = Object.hasOwn(invalid, field) ? invalid : invalid.packs['zh-Hans'];
+    target[field] = [target[field]];
+    replaceBoth(invalid);
+    assert.equal(verify().status, 1, 'refuse singleton arrays for ' + field);
+  }
+  replaceBoth(currentManifest);
 
   const installedManifest = path.join(installedRoot, 'manifest.json');
   fs.appendFileSync(installedManifest, ' ');
   assert.equal(verify().status, 1, 'manifest byte drift fails');
   fs.copyFileSync(path.join(sourceRoot, 'manifest.json'), installedManifest);
 
-  fs.appendFileSync(path.join(installedRoot, 'zh-Hans.json'), 'drift');
-  assert.equal(verify().status, 1, 'pack byte drift fails after manifest restoration');
+  for (const locale of LOCALES) {
+    const file = path.join(installedRoot, locale + '.json');
+    const bytes = fs.readFileSync(file);
+    const changed = Buffer.from(bytes);
+    changed[changed.length - 1] ^= 1;
+    fs.writeFileSync(file, changed);
+    assert.equal(verify().status, 1, locale + ' equal-length byte drift');
+    fs.writeFileSync(file, bytes);
+  }
+  assert.equal(verify().status, 0, 'restoring all original bytes must pass');
 });
 
 test('PowerShell sources retain the UTF-8 BOM and CRLF contract', () => {

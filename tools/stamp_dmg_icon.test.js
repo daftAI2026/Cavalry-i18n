@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 依赖真实stamp_dmg_icon.sh与Node临时目录；模拟挂载卷、Finder 视图和卸载状态。
- * [OUTPUT]: 验证先恢复视图再盖章和临时卷仅对16有界重试、保留诊断及卸载失败不删backing镜像。
+ * [OUTPUT]: 枚举卷占用次数和Finder视图字段边界，核验先恢复视图再盖章、仅16重试与卸载失败保留原件。
  * [POS]: tools打包生命周期回归；不挂载真实卷，不代替真实DMG布局门。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -48,25 +48,26 @@ case "$1" in
     [ "$FAIL_MODE" != infoerror ] || exit 0
     n=0; [ ! -f "$FIXTURE_ROOT/count" ] || n=$(cat "$FIXTURE_ROOT/count"); n=$((n+1)); echo "$n" > "$FIXTURE_ROOT/count"
     if [ "$FAIL_MODE" = other ]; then echo 'detach I/O failure' >&2; exit 5; fi
-    if [ "$FAIL_MODE" = always ] || [ "$n" -le 2 ]; then
+    if [ "$FAIL_MODE" = always ] || [ "$n" -le "$BUSY_COUNT" ]; then
       [[ " $* " == *" -quiet "* ]] || echo 'hdiutil: Resource busy' >&2
       exit 16
     fi;;
 esac`);
   const result = spawnSync('bash', [path.join(dir, 'tools/stamp_dmg_icon.sh'), path.join(dir, 'dist')], {
-    encoding: 'utf8', env: { ...process.env, PATH: path.join(dir, 'bin')+path.delimiter+process.env.PATH, FIXTURE_ROOT:dir, FAIL_MODE:mode },
+    encoding: 'utf8', env: { ...process.env, PATH: path.join(dir, 'bin')+path.delimiter+process.env.PATH,
+      FIXTURE_ROOT:dir, FAIL_MODE:String(mode), BUSY_COUNT:String(Number.isInteger(mode) ? mode : 0) },
   });
   return { dir, result, calls:fs.readFileSync(path.join(dir, 'calls'), 'utf8'), image:fs.readFileSync(path.join(dir, 'dist/fixture_x64.dmg'), 'utf8') };
 }
-bashTest('DMG stamp waits only for EBUSY and completes after the holder releases', () => {
-  const f = fixture('release');
+for (const busy of [0, 1, 2]) bashTest(`DMG stamp completes after ${busy} busy replies`, () => {
+  const f = fixture(busy);
   try {
     assert.equal(f.result.status, 0, f.result.stderr);
     assert.ok(fs.existsSync(path.join(f.dir, 'volume/view-checked')));
     assert.equal(fs.readFileSync(path.join(f.dir, 'volume/.VolumeIcon.icns'), 'utf8'), 'fixture icon');
-    assert.equal(f.calls.split('\n').filter(s=>s.startsWith('detach ')).length, 3);
-    assert.match(f.calls, /sleep 2\nsleep 4|sleep 2[\s\S]*sleep 4/);
-    assert.match(f.result.stderr, /Resource busy/);
+    assert.equal(f.calls.split('\n').filter(s=>s.startsWith('detach ')).length, busy + 1);
+    assert.deepEqual(f.calls.match(/^sleep .*$/gm) ?? [], ['sleep 2', 'sleep 4'].slice(0, busy));
+    assert.equal((f.result.stderr.match(/Resource busy/g) ?? []).length, busy);
     assert.equal(f.image, 'converted\n');
   } finally { fs.rmSync(f.dir,{recursive:true,force:true}); }
 });
@@ -108,15 +109,24 @@ from tools.dmg_finder_layout import check
 def blob(name, key, data):
     return struct.pack('>I',len(name)) + name.encode('utf-16-be') + key + b'blob' + struct.pack('>I',len(data)) + data
 
-def sample(size=128, text=16, kind=2, alias=b'.background/background.png', x=212):
+def sample(size=128, text=16, kind=2, alias=b'.background/background.png',
+           x=212, y=170, folder_x=592, folder_y=170, origin=400, top=-51, width=800, height=476):
     view = dict(iconSize=size, textSize=text, backgroundType=kind, backgroundImageAlias=alias)
-    return (blob('.', b'bwsp', plistlib.dumps(dict(WindowBounds='{{400, -51}, {800, 476}}'))) +
+    bounds = '{{%d, %d}, {%d, %d}}' % (origin, top, width, height)
+    return (blob('.', b'bwsp', plistlib.dumps(dict(WindowBounds=bounds))) +
             blob('.', b'icvp', plistlib.dumps(view, fmt=plistlib.FMT_BINARY)) +
-            blob('Cavalry Language Switcher.app', b'Iloc', struct.pack('>II',x,170)) +
-            blob('Applications', b'Iloc', struct.pack('>II',592,170)))
+            blob('Cavalry Language Switcher.app', b'Iloc', struct.pack('>II',x,y)) +
+            blob('Applications', b'Iloc', struct.pack('>II',folder_x,folder_y)))
 
-check(sample())
-for changes in [dict(size=48),dict(text=12),dict(kind=0),dict(alias=b''),dict(x=213)]:
+for top in (-51, -1, 0):
+    check(sample(top=top))
+from inspect import signature
+invalid = [dict(size=48),dict(text=12),dict(kind=0),dict(top=1),dict(alias=b''),
+           dict(alias=b'.background'),dict(alias=b'background.png')]
+for field, param in signature(sample).parameters.items():
+    if field not in ('alias', 'top'):
+        invalid.extend({field:param.default + delta} for delta in (-1, 1))
+for changes in invalid:
     try:
         check(sample(**changes))
     except ValueError:

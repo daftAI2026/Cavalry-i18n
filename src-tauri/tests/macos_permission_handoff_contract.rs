@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 commands/contract/update、native_runtime协调器与AppKit handoff生产源码。
- * [OUTPUT]: 验证 App Management handoff 保持九命令内固定权限边界、CSS viewport 的 forward/return 坐标合同、per-session Channel、drop 后同进程 oracle、业务成功/错误 cleanup、native协调器映射、待协调或nativeRestoreOnly时不进入restart、仅显式 Back 重新捕获持久 Activity 动作并 reverse、透明底整条实时 App row 快照且只在 System Settings 整窗内接受的 file-URL Copy drag、参考同形 532×112 helper 的单行指令 / Back + App row 几何、Settings 右下内嵌定位与四边 clamp、live endpoint 更新、single motion surface 的内容与 shadow/stroke 共用边界、带 overscan 的箭头 spring、Reduce Motion 与无 TCC/AX 自动化副作用；权限链不主动重启 Switcher，系统“退出并重新打开”只产生待实机确认的新会话语义，程序 self-restart 只允许 updater 安装完成后持有。
+ * [OUTPUT]: 验证 App Management handoff 保持九命令内固定权限边界、CSS viewport 的 forward/return 坐标合同、per-session Channel、drop 后同进程 oracle、业务成功/错误 cleanup、native协调器映射、待协调或nativeRestoreOnly时不进入restart、仅显式 Back 重新捕获持久 Activity 动作并 reverse、透明底整条实时 App row 快照且只在 System Settings 整窗内接受的 file-URL Copy drag、参考同形 532×112 helper 的单行指令 / Back + App row 几何、Settings 右下内嵌定位与多屏四边投影属性、live endpoint 更新、single motion surface 的内容与 shadow/stroke 共用边界、带 overscan 的箭头 spring、Reduce Motion 与无 TCC/AX 自动化副作用；权限链不主动重启 Switcher，系统“退出并重新打开”只产生待实机确认的新会话语义，程序 self-restart 只允许 updater 安装完成后持有。
  * [POS]: src-tauri/tests 的只读 macOS 权限交接守门；证明源码边界与可编译合同，不冒充首次授权、多屏或真实 System Settings drop 证据。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -297,22 +297,43 @@ fn native_helper_matches_settings_lower_right_geometry_and_refreshes_the_live_fl
     assert_eq!(settings_helper, (351.0, 149.0));
     assert_eq!(settings_helper.0 + helper_width, 153.0 + 740.0 - half_inset);
     assert_eq!(settings_helper.1, 139.0 + half_inset);
-    assert_eq!(
-        helper_origin(0.0, 300.0, 500.0, 0.0, 0.0, 1710.0, 1073.0).0,
-        screen_inset
-    );
-    assert_eq!(
-        helper_origin(1000.0, 300.0, 710.0, 0.0, 0.0, 1710.0, 1073.0).0,
-        1710.0 - helper_width - screen_inset
-    );
-    assert_eq!(
-        helper_origin(200.0, 0.0, 740.0, 0.0, 0.0, 1710.0, 1073.0).1,
-        screen_inset
-    );
-    assert_eq!(
-        helper_origin(200.0, 1050.0, 740.0, 0.0, 0.0, 1710.0, 1073.0).1,
-        1073.0 - helper_height - screen_inset
-    );
+    // Cross all four edges, including a panel that only just fits and secondary displays.
+    let probes = |lo: f64, hi: f64| {
+        [
+            lo - 500.,
+            lo - 0.5,
+            lo,
+            (lo + hi) / 2.,
+            hi,
+            hi + 0.5,
+            hi + 500.,
+        ]
+    };
+    for (left, bottom, width, height) in [
+        (0., 0., 1710., 1073.),
+        (-1920., -240., 1920., 1080.),
+        (1350., -1080., 900., 1440.),
+        (-572., 400., 572., 152.),
+    ] {
+        let right = left + width;
+        let top = bottom + height;
+        let x_bounds = (left + screen_inset, right - helper_width - screen_inset);
+        let y_bounds = (bottom + screen_inset, top - helper_height - screen_inset);
+        for x in probes(x_bounds.0, x_bounds.1) {
+            for y in probes(y_bounds.0, y_bounds.1) {
+                let settings_x = x + helper_width + half_inset - 740.;
+                let settings_y = y - half_inset;
+                let (px, py) =
+                    helper_origin(settings_x, settings_y, 740., left, bottom, right, top);
+                for (want, got, (lo, hi)) in [(x, px, x_bounds), (y, py, y_bounds)] {
+                    assert!((lo..=hi).contains(&got));
+                    // No other legal position can be any closer to the requested origin.
+                    assert!((want - got) * (lo - got) <= 0.);
+                    assert!((want - got) * (hi - got) <= 0.);
+                }
+            }
+        }
+    }
 
     let tracking_start = native
         .find("- (void)trackSettings:(NSTimer *)timer")

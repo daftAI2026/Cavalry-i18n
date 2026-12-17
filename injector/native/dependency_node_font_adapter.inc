@@ -1,7 +1,7 @@
 /**
- * [INPUT]: 依赖282 NodeView帧、可选装饰前项合同与既有Viewport字符串解码。
- * [OUTPUT]: 两header共用完整源串字体回退；只修复原厂省略串的UTF8断点，不改模型。
- * [POS]: 仅完整header owner可修省略显示span；其它Lina owner仍原参单次透传。
+ * [INPUT]: 依赖282 NodeView帧、标题与端口配对合同、既有Viewport字符串解码。
+ * [OUTPUT]: 标题和端口共用完整源串字体回退，只修复原厂省略串的UTF8断点。
+ * [POS]: 不扫描节点树，不改模型；其它Lina owner原参单次透传。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 namespace dependency_node_font_adapter {
@@ -14,11 +14,11 @@ struct DirectChildrenView {
     std::uintptr_t capacity = 0;
 };
 
-bool readDirectChildren(const void *nodeView, DirectChildrenView *out) noexcept
+bool readDirectChildren(const void *owner, DirectChildrenView *out) noexcept
 {
-    if (nodeView == nullptr || out == nullptr) return false;
+    if (owner == nullptr || out == nullptr) return false;
     const void *vectorAddress = nullptr;
-    if (!addOffset(nodeView, abi::kNodeViewChildrenVectorOffset, &vectorAddress)) return false;
+    if (!addOffset(owner, abi::kNodeViewChildrenVectorOffset, &vectorAddress)) return false;
     std::array<std::uintptr_t, 3> fields{};
     if (!readSelf(vectorAddress, sizeof(fields), fields.data())) return false;
     DirectChildrenView candidate{fields[0], fields[1], fields[2]};
@@ -35,10 +35,35 @@ bool readDirectChildren(const void *nodeView, DirectChildrenView *out) noexcept
     return true;
 }
 
-bool proveNodeViewHeaderTextView(const void *textView,
-                                 std::uintptr_t extensionBase,
-                                 policy::OwnerProof *proof,
-                                 policy::HeaderSlot *headerSlot) noexcept
+bool readParent(const void *view, std::uintptr_t *parent) noexcept
+{
+    const void *address = nullptr;
+    return addOffset(view, abi::kDrawableParentPointerOffset, &address) &&
+        readSelf(address, sizeof(*parent), parent) && *parent != 0;
+}
+
+// Only the local TextView/InOutView pair, in either order. The composer
+// itself must belong to a NodeView; a matching caption is not evidence.
+bool provePortPair(std::uintptr_t composer, std::uintptr_t textView,
+                   const DirectChildrenView &children, std::uintptr_t extensionBase) noexcept
+{
+    std::array<std::uintptr_t, 2> pair{};
+    if (children.end - children.begin != sizeof(pair) ||
+        !readSelf(reinterpret_cast<const void *>(children.begin), sizeof(pair), pair.data()) ||
+        (pair[0] == textView) == (pair[1] == textView)) return false;
+
+    const auto *port = reinterpret_cast<const void *>(pair[pair[0] == textView ? 1 : 0]);
+    std::uintptr_t portVtable = 0, back = 0, node = 0, nodeVtable = 0;
+    return port != nullptr && readSelf(port, sizeof(portVtable), &portVtable) &&
+        portVtable == extensionBase + abi::kInOutViewVtableAddressPointOffset &&
+        readParent(port, &back) && back == composer &&
+        readParent(reinterpret_cast<const void *>(composer), &node) &&
+        readSelf(reinterpret_cast<const void *>(node), sizeof(nodeVtable), &nodeVtable) &&
+        nodeVtable == extensionBase + abi::kNodeViewVtableAddressPointOffset;
+}
+
+bool proveNodeViewTextView(const void *textView, std::uintptr_t extensionBase,
+                           policy::OwnerProof *proof, policy::HeaderSlot *headerSlot) noexcept
 {
     if (textView == nullptr || proof == nullptr || headerSlot == nullptr || extensionBase == 0)
         return false;
@@ -49,22 +74,29 @@ bool proveNodeViewHeaderTextView(const void *textView,
         abi::kTextViewVtableAddressPointOffset;
     if (!proof->textViewVtable) return false;
 
-    const void *parentAddress = nullptr;
-    if (!addOffset(textView, abi::kDrawableParentPointerOffset, &parentAddress)) return false;
     std::uintptr_t parent = 0;
-    if (!readSelf(parentAddress, sizeof(parent), &parent) || parent == 0) return false;
-    proof->nodeViewParentPointer = true;
+    if (!readParent(textView, &parent)) return false;
+    proof->parentPointer = true;
 
     std::uintptr_t parentVtable = 0;
     if (!readSelf(reinterpret_cast<const void *>(parent), sizeof(parentVtable), &parentVtable))
         return false;
     proof->nodeViewVtable = parentVtable == extensionBase +
         abi::kNodeViewVtableAddressPointOffset;
-    if (!proof->nodeViewVtable) return false;
+    const bool composer = parentVtable == extensionBase + abi::kViewComposerVtableAddressPointOffset;
+    if (!proof->nodeViewVtable && !composer) return false;
 
     DirectChildrenView children{};
     if (!readDirectChildren(reinterpret_cast<const void *>(parent), &children)) return false;
     proof->directChildVector = true;
+    if (composer) {
+        *headerSlot = policy::HeaderSlot::None;
+        if (!provePortPair(parent, reinterpret_cast<std::uintptr_t>(textView), children,
+                           extensionBase)) return false;
+        proof->nodeViewVtable = true;
+        proof->exactLabelChild = true;
+        return true;
+    }
 
     std::uintptr_t leadingChild = 0, leadingVtable = 0;
     if (!readSelf(reinterpret_cast<const void *>(children.begin), sizeof(leadingChild), &leadingChild) ||
@@ -91,8 +123,8 @@ bool proveNodeViewHeaderTextView(const void *textView,
     }
 
     *headerSlot = matchedSlot;
-    proof->exactHeaderChild = matchedSlot != policy::HeaderSlot::None;
-    return proof->exactHeaderChild;
+    proof->exactLabelChild = matchedSlot != policy::HeaderSlot::None;
+    return proof->exactLabelChild;
 }
 
 bool snapshotTextViewSource(const void *textView, std::uintptr_t extensionBase,
@@ -233,7 +265,7 @@ auto dispatchDependencyNodeFont(const void *originalFont, const void *text,
                                     &textView, &proof)) return original(originalFont, text, length);
 
     policy::HeaderSlot headerSlot = policy::HeaderSlot::None;
-    if (!proveNodeViewHeaderTextView(textView, extensionBase, &proof, &headerSlot))
+    if (!proveNodeViewTextView(textView, extensionBase, &proof, &headerSlot))
         return original(originalFont, text, length);
 
     TextSnapshot fullSource{};

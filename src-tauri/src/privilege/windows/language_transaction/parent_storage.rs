@@ -1,5 +1,5 @@
 /**
- * [INPUT]: 依赖 contract 派生 payload 路径、Windows 独占文件句柄、SHA-256 与 reparse 元数据。
+ * [INPUT]: 依赖 privilege::sha256_reader 处理已打开的文件流，并依赖 contract 派生 payload 路径、Windows 独占文件句柄、SHA-256 与 reparse 元数据。
  * [OUTPUT]: 提供父进程 payload staging/哈希、目标 preimage 快照和仅删除固定 plan.json/数字 payload 的保守清理。
  * [POS]: language_transaction parent 的本地存储子层；UAC 等待后拒绝递归删除被替换、重解析或含未知成员的目录。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -176,20 +176,10 @@ pub(super) fn snapshot_hash(path: &Path) -> Result<Option<String>, String> {
 }
 
 pub(super) fn sha256_file(path: &Path) -> Result<String, String> {
-    let mut file =
+    let file =
         File::open(path).map_err(|error| format!("Could not open {}: {error}", path.display()))?;
-    let mut digest = Sha256::new();
-    let mut buffer = [0u8; 64 * 1024];
-    loop {
-        let read = file
-            .read(&mut buffer)
-            .map_err(|error| format!("Could not hash {}: {error}", path.display()))?;
-        if read == 0 {
-            break;
-        }
-        digest.update(&buffer[..read]);
-    }
-    Ok(format!("{:x}", digest.finalize()))
+    crate::privilege::sha256_reader(file)
+        .map_err(|error| format!("Could not hash {}: {error}", path.display()))
 }
 
 pub(super) fn hex_digest(bytes: &[u8]) -> String {

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖官方 Cavalry 2.8.2 arm64 ExtensionLayer 的 NodeView、Lina TextView 与 Skia 调用窗。
- * [OUTPUT]: 锁定Name/Type相对0/1、可选装饰前项、完整源闭包与Skia返回点。
+ * [OUTPUT]: 锁定Name/Type、可选装饰、端口配对、完整源闭包与Skia返回点。
  * [POS]: Dependency Graph 节点文字的窄 ABI 合同；不授权 GraphEditor 空态或其它 Lina 文字。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -44,11 +44,17 @@ inline constexpr char kTextViewSetTextTargetInvokeSymbol[] =
 inline constexpr char kTextViewVtableSymbol[] = "__ZTVN4lina8TextViewE";
 inline constexpr char kNodeViewVtableSymbol[] = "__ZTVN7cavalry8NodeViewE";
 inline constexpr char kHeaderDecorationVtableSymbol[] = "__ZTVN4lina20ComplexRoundRectViewE";
+inline constexpr char kViewComposerVtableSymbol[] = "__ZTVN4lina12ViewComposerE";
+inline constexpr char kInOutViewVtableSymbol[] = "__ZTVN7cavalry9InOutViewE";
 
 // Mach-O link addresses are also the image-relative offsets consumed by imageAddress().
 inline constexpr std::uintptr_t kNodeViewConstructorOffset = 0x55f178;
 inline constexpr std::uintptr_t kNodeViewVtableOffset = 0x100dc88;
 inline constexpr std::uintptr_t kNodeViewVtableAddressPointOffset = kNodeViewVtableOffset + 0x10;
+inline constexpr std::uintptr_t kViewComposerVtableOffset = 0x1009c28;
+inline constexpr std::uintptr_t kViewComposerVtableAddressPointOffset = kViewComposerVtableOffset + 0x10;
+inline constexpr std::uintptr_t kInOutViewVtableOffset = 0x100dd30;
+inline constexpr std::uintptr_t kInOutViewVtableAddressPointOffset = kInOutViewVtableOffset + 0x10;
 inline constexpr std::uintptr_t kHeaderDecorationVtableOffset = 0x100dcd0;
 inline constexpr std::uintptr_t kHeaderDecorationAddressPointOffset =
     kHeaderDecorationVtableOffset + 0x10;

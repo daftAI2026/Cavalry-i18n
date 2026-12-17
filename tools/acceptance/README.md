@@ -1,6 +1,6 @@
 <!--
-[INPUT]: 依赖44项主账、schema2验收源与平台动作计划。
-[OUTPUT]: 提供整轮建表、记账、复验、收口和平台入口。
+[INPUT]: 依赖44项主账、schema2验收源、六名依赖图夹具与平台动作计划。
+[OUTPUT]: 提供整轮建表、依赖图连线复核、逐条与批量记账、复验不变量、收口和平台入口。
 [POS]: 离线验收工具总入口；不启动Cavalry，不替人工授予PASS。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 -->
@@ -94,6 +94,49 @@ node tools/acceptance/checklist.js amend-toolhelp --out '<已有schema2整轮目
 需要自定义编号时使用 `--out tools/acceptance/runs/<本轮编号>`。
 Windows 使用 `--platform windows`；发布阶段使用 `--platform release`。
 
+## 依赖图连线复核
+
+每种语言使用本轮内独立的新目录。Windows 将下例的 `python3` 换成 `python`。
+
+```sh
+python3 tools/acceptance/dependency_graph_fixture.py --out '<新的绝对路径>' --locale zh-Hans
+```
+
+原六例 DG-01 至 DG-06 仍使用 `fixture/dependency-graph-six-names.cv`、`expected.json` 和
+`plan.template.json`，操作及回交边界见[现有驱动](DRIVERS.md)。新增的
+`fixture/dependency-graph-connected.cv` 和 `connected.expected.json` 只供同轮补验，不增减整表项。
+连线副本保留原六名、机器 ID、隐藏节点及所有 42 条内部连接。三种语言共用相同 CV 字节。
+
+在本轮隔离副本中正常打开连线场景，显示 Dependency Graph。按编号核对三行各两个
+`javaScriptShape` 节点，逐个读回名称，检查标题、类型、端口文字和线条。端口标签对应父属性，
+分量和连接方向按机器路径另核。
+
+| 左侧输出 | 右侧输入 | 简体 | 繁体 | 日语 |
+| --- | --- | --- | --- | --- |
+| `#1.position.x` | `#2.rotation.z` | 位置 → 旋转 | 位置 → 旋轉 | 位置 → 回転 |
+| `#3.opacity` | `#4.opacity` | 不透明度 → 不透明度 | 不透明度 → 不透明度 | 不透明度 → 不透明度 |
+| `#5.rotation.z` | `#6.position.x` | 旋转 → 位置 | 旋轉 → 位置 | 回転 → 位置 |
+
+再由 Cavalry 创建带子节点的两组输入。按 `rows` 对应的完整名称选层，避免新增节点后沿用旧行号。
+
+1. 清空选择，依次选中 #2、#4，在工具架创建 Duplicator。核对 `duplicator.shapes` 的两个输入。
+2. 清空选择，依次选中 #4、#6，在工具架创建 Extrude。核对 `extrude.inputShapes` 的两个输入。
+3. 按 `appendInCavalry` 核对输入顺序。若应用自行排序，先记录实际顺序，再在属性编辑器按预期调整。
+   将新节点拖到图的右上和右下，确保 #4 分叉、两组索引和全部标题都可见。
+4. 按本轮 PID 截图，核对两个节点各自的 `.0` 与 `.1`。另存到新文件并正常重开，
+   回读原六名、连接端点和索引。保留原图及失败表现，按平台流程退出并回交。
+
+| 语言 | 两个节点的类型行 | 每个节点的两个端口 |
+| --- | --- | --- |
+| 简体 | 复制器、挤出 | 输入形状.0、输入形状.1 |
+| 繁体 | 複製器、擠出 | 輸入形狀.0、輸入形狀.1 |
+| 日语 | デュプリケーター、押し出し | 入力シェイプ.0、入力シェイプ.1 |
+
+属性路径来自 2.8.2 的 `assets/Definitions/nodeDefinitions.json`，X 到旋转的示例见
+`assets/Learn/Guides/guides.json`。工具架自动连接选中形状的说明见
+`shelf.tooltip.duplicator` 和 `shelf.tooltip.extrude`。上述文字是读图预期。
+离线生成不创建两组索引节点，不启动应用，不证明连线已加载或字形通过。
+
 ## 检查、修复、复验
 
 详细路线见 [SOP](../../docs/acceptance-workflow.md)。
@@ -114,6 +157,41 @@ node tools/acceptance/checklist.js check --out '<本轮目录>'
 不适用使用 `N/A`，用证据与说明记录范围裁决；不能假称通过。
 失败项不能改成 `REUSE` 或 `N/A` 绕过复验。
 目标目录变化时先对账，新轮复用未受影响证据，不全量重测。
+
+### 批量记账
+
+已有多条实测记录时，把它们按发生顺序放入独立的 UTF-8 JSONL 文件。每行包含
+`id`、`candidate`、`result`、`evidence`，按上面的规则补充 `note`、`fix`、`impact`。
+每个字段都是字符串。请从本轮 `session.json` 取 ID，保留同一项的失败和复验两行。
+
+```sh
+node tools/acceptance/checklist.js record-batch --out "$SESSION_DIR" --file "$RECORDS_JSONL"
+node tools/acceptance/checklist.js check --out "$SESSION_DIR"
+```
+
+工具先检查表格结构、原历史和整批输入。验证失败时原件不变。手填的失败须先补记
+`FAIL`。成功时撤销旧交接账，按输入顺序追加全部记录，每个 ID 在表上只显示最后一次结果。
+同一轮请串行写入。历史追加和表格替换分两步完成。若中途断电，先核对历史末尾与表格，
+保留已追加的记录，补齐表格后再检查，避免重复导入。
+
+### 为什么不能把失败改成复用
+
+对一个 ID 的有效历史 `H`，记 `F(H)` 为出现过失败，`D(H)` 为末条是带非空修复说明和影响范围的通过记录。
+空历史两者都为假。状态与历史满足以下关系。
+
+| 状态 | 历史条件 | 允许收口的表格结果 |
+| --- | --- | --- |
+| clean | ¬F | PASS、REUSE、N/A |
+| failed | F ∧ ¬D | 无 |
+| repaired | F ∧ D | PASS |
+
+空历史满足第一行。追加记录 `a` 后，`F(Ha) = F(H) ∨ (a.result = FAIL)`，
+`D(Ha)` 只由 `a` 决定。若 `a` 是失败，转到第二行。否则从第一行仍回到第一行，
+余下两行按 `D(Ha)` 的真假分别转到第三行或第二行。数学归纳法给出任意长度历史的状态。
+其他 ID 的记录不会改变本项状态。按 ID 保持输入顺序，批量与逐条执行就得到相同的末行和准入结论。
+
+`npm run test:acceptance:workflow` 检验初态、三种状态的每个转移、空白字段、终态判定和跨项交错。
+证明只覆盖有序记录的复验规则。表格结构、证据字段和来源链仍须单独检查，实测证据由验收人核实。
 
 ## 收口与交接
 

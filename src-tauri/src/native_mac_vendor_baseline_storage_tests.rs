@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖baseline storage adapter与隔离临时文件系统。
- * [OUTPUT]: 验证JSON字节限额、nofollow读取、流式blob与排他目录发布。
+ * [OUTPUT]: 验证JSON字节限额、权限位保留、nofollow读取、流式blob与排他目录发布。
  * [POS]: storage子模块的Unix合同；不访问Cavalry、profile或codesign。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -37,9 +37,12 @@ fn bounded_manifest_reader_accepts_exact_limit() {
     let temp = tempfile::tempdir().unwrap();
     let path = temp.path().join("manifest.json");
     fs::write(&path, b"12345").unwrap();
-    let (bytes, mode) = read_bounded_regular(&path, 5).unwrap();
-    assert_eq!(bytes, b"12345");
-    assert_eq!(mode, 0o644);
+    for expected in 0o600..=0o677 {
+        fs::set_permissions(&path, fs::Permissions::from_mode(expected)).unwrap();
+        let (bytes, mode) = read_bounded_regular(&path, 5).unwrap();
+        assert_eq!(bytes, b"12345");
+        assert_eq!(mode, expected);
+    }
 }
 
 #[test]

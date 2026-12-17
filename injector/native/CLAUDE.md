@@ -21,27 +21,27 @@ abi_2_8_2/: Cavalry 2.8.2 arm64合同快照及x86_64独立profile；composer按�
 abi_2_8_2/contract_snapshot_test.py: 校验14个2.8.0默认头的SHA快照、15个282 profile头及标题/SetSize边界；不调用vendor。
 dependency_node_font_abi_contract.h: 在282显式配置下按arm64/x86_64转入独立profile；280没有NodeView字体准入合同。
 native_font_candidate.mm: 定位同bundle Frameworks；接通Graph空态、Demo、字体、标题、帮助、Guide、Easing与Welcome，并装配Save caption及282固定Open caption。
-candidate_contract_test.cpp: 验证FPS/Graph直连帧、Graph三语精确门、旧owner透传与75项lane。
+candidate_contract_test.cpp: 按目标选择fmt10或fmt11，验证FPS/Graph直连帧、三语精确门和旧owner透传。逐字节删除检查225个GetPath条目的匹配边界。
 guide_body_abi_contract.h: 锁定唯一Guide正文caller、尾跳callee、双映像UUID与Qt setter符号。
 guide_body_policy.h: 仅把精确Keep going source映射到三语固定短文案；英文与未知输入透传。
 guide_body_runtime.inc: 复用同TU gLocale；ABI失败只关投影，未知caller单次调用Qt原setter。
-guide_body_contract_test.cpp: 验证Guide caller/source/locale门、单次调用与异常传播。
+guide_body_contract_test.cpp: 验证Guide caller/source/locale门、单次调用与异常传播。 按目标固定偏移并逐字节改动原文验证透传。
 easing_menu_abi_contract.h: 锁定addEasingMenu的addAction调用窗、Extension与Qt 6.9.2导出。
 easing_menu_policy.h: 仅按完整源标签选择三语预设显示文本；拒绝歧义与未知输入。
 finder_display_policy.h: 2.8.2 三个菜单和两个工具提示的精确调用点、源文字及三语 Finder 译名。
 easing_menu_runtime.inc: 同TU复用gLocale；精确caller才改QAction显示文本，再单次调用原addAction；Intel282菜单用独立Qt身份与导出门。
-easing_menu_contract_test.cpp: vendor-free验证20项表形状、精确匹配、短路、单次转发与异常。
+easing_menu_contract_test.cpp: vendor-free验证20项表形状、精确匹配、短路、单次转发与异常。 两套偏移独立断言，遍历各项和语言组合。
 save_scene_caption_abi_contract.h: 锁定Save调用窗；282额外锁定chooseSceneOpen的Load .cv source、getOpenFileName调用及QtWidgets导入。
 save_scene_caption_policy.h: Save按精确caller映射两种caption；282仅把精确Open caller的Load .cv source投影三语。
 upgrade_link_policy.h、upgrade_link_contract_test.h: 282 Mac 双架构和 Windows x64 各四处消息框 caller，仅翻译固定官方链接的可见词，校验 href 不变与未知输入透传。
 save_scene_caption_runtime.inc: 绑定同bundle QtWidgets；282 Open gate独立于Save gate，未知caller与参数原样单次转发。
-save_scene_caption_contract_test.cpp: QtCore-only按arm64/x86_64验证Save/282 Open翻译源、QString返回、参数引用、单次转发与透传。
-candidate_static_contract_test.py: 用合成反汇编锁定目标符号边界，并拒绝混合FAT UUID。
+save_scene_caption_contract_test.cpp: QtCore-only按arm64/x86_64验证Save/282 Open翻译源、QString返回、参数引用、单次转发与透传。 直接使用共享测试，覆盖Load .cv与未知参数透传。
+candidate_static_contract_test.py: 共享两版目标符号边界、fmt探针与混合FAT UUID检查。282另验字体入口与旧setSize反例。
 macho_bindings.py: 读取候选LLVM Bind/Lazy bind表；按精确符号、库与section校验GOT/interpose槽。
-macho_bindings_test.py: 离线验证LLVM列解析、错库、缺slot、flat反例与多合同汇总。
-check_help_popup_layout_contract_test.py: 验证arm Popup checker接受arm alias并拒绝x86/generic alias。
-native_uuid_slice_selector_contract_test.py: 用双slice双路径顺序fixture验证282 ARM实际profile与Intel构建器按dwarfdump第三字段选UUID；不读取仅委托composer的ARM入口包装器，不调用vendor。
-check_candidate_contract.py: 核GetPath/FPS、282 Load .cv source/caller/QtWidgets import与三语TS来源、Welcome producer及候选two-level绑定。
+macho_bindings_test.py: 离线验证LLVM列解析，按符号枚举三个槽的缺失、错库、精确库与flat组合。
+check_help_popup_layout_contract_test.py: 验证arm Popup checker接受arm alias并拒绝x86/generic alias，逐字节验证Intel调用窗口与stub偏差回显预期和实值并不发布。
+native_uuid_slice_selector_contract_test.py: 枚举三种slice的全部子集和顺序，验证282 ARM实际profile与Intel构建器按dwarfdump第三字段选UUID，缺席目标时拒绝从路径匹配。穷举合成薄文件及两种通用文件的窗口、截断与文件漂移。
+check_candidate_contract.py: 显式标记各自目标版本，核GetPath/FPS、282 Load .cv source/caller/QtWidgets import与三语TS来源、Welcome producer及候选two-level绑定。
 build_candidate.sh: 当前2.8.2 ARM默认入口，调用build_candidate_2_8_2.py在隔离树编译并运行完整vendor/夹具门；2.8.0仅历史release。
 title_format_x86_64_contract_test.cpp: Intel标题fallback位于参数表之后的地址证明、真实libc++短字符串空值与三语用户同名保全。
 demo_reader_abi_contract.h: 锁定Core optional<string>结果槽、Extension Preset caller、GOT与返回点。
@@ -71,7 +71,7 @@ native_locale_abi_contract.h: 锁定 activeLocale 入口、Extension 调用窗�
 native_locale_adapter.inc: 直接绑定原 getter并核对Extension GOT目标；同bundle路径由共享路径helper提供。
 native_locale_snapshot.h: 保存唯一 native locale 快照；原 getter 只调用一次且异常向上传播。
 help_description_abi_contract.h: 锁Cavalry 2.8 arm64 main/def caller条件与call字节、同一callee及四string/vector布局；仅+0x00语义已证。
-help_description_lookup.h: Mac/Windows共享裸name、精确英文源及三语main/def表选择；不依赖文档对象ABI。
+help_description_lookup.h: Mac/Windows按UTF-8字节序二分查找裸name，校验精确英文源并隔离三语main/def表；不依赖文档对象ABI。
 help_description_policy.h: 复用共享查询并保留Mac文档对象逐成员shadow；libc++布局不授Windows准入。
 help_description_adapter.inc: 按精确LR选表；source匹配时只复制description并单次转发。
 help_description_runtime.inc: 验证双caller机器码并发布两返回PC；复用同一gLocale与原导入。
@@ -83,9 +83,9 @@ help_description_veneer_probe.S: 合成callee记录x0-x8、v0-v7、sp/x29/x30和
 help_popup_layout_abi_contract.h: 锁定DocumentationPopup唯一activate调用窗、return PC与QtWidgets导出。
 help_popup_layout_policy.h: 识别四行结构及401项上限；只激活未显式隐藏的参数/返回行布局。
 help_popup_layout_adapter.mm: 仅在精确setContent caller前改布局；未知调用单次透传。
-help_popup_layout_contract_test.cpp: 用同bundleQt离线测401项上限、QLabel绘制行界、枚举词完整性与未知结构。
+help_popup_layout_contract_test.cpp: 用同bundleQt遍历两表、检查三语命中与来源漂移，离线测401项上限、QLabel绘制行界、枚举词完整性与未知结构。
 help_popup_layout_sequence_test.inc: 三语核长短参数/返回切换、fresh行几何及隐藏行恢复。
-check_help_popup_layout_contract.py: 核精确arm caller、401表、arm popup_abi与候选LLVM Qt绑定；保留全局no-flat门。
+check_help_popup_layout_contract.py: 按检查器的显式目标固定401或403项及各自的四个偏移，核精确arm caller、arm popup_abi与候选LLVM Qt绑定；保留全局no-flat门。
 title_format_policy.h: 共享Project/Scene字节投影保留名称、分隔符和后缀，支持分架构证明的正向/反向fallback相对位置；Mac兼容入口仍核24字节源对象/借用地址，Windows薄适配另证MSVC空值，不互借ABI。
 title_format_abi_contract.h: 默认锁定2.8.0 fmt10标题合同；显式282配置选择arm64 fmt11合同，不新增Intel准入。
 title_format_adapter.inc: 复用唯一gLocale与fmt原函数；fmt前快照源对象，原调用后只适配精确LR/format/descriptor。
@@ -136,10 +136,10 @@ preview协调器部署该字节，现场加载另验。
 build_x86_64_candidate.sh: Intel282生产入口，委托共享composer选择abi_2_8_2/x86_64完整构建输入；快照源码闭包，核owner、veneer和同bundle依赖后链接隔离dylib，不启动或部署产品。
 native_source_manifest_x86_64.py: 从仓库现行native编译闭包生成外部逐文件SHA/字节/模式快照；不读私档或vendor安装。
 native_source_manifest_x86_64_contract_test.py: 临时源码树行为合同；验证生成/消费、文件闭包与字节/模式漂移拒绝，不调用vendor或编译器。
-check_font_abi_x86_64.py: 逐字节核官方x86字体、Viewport、FPS机器码并输出回执。
-check_getpath_cache_x86_64.py: 从官方Core/Extension切片核UUID、调用窗和two-level导入。
+check_font_abi_x86_64.py: 282按显式选项读原始字节，历史分支保留反汇编。逐字节核官方x86字体、Viewport、FPS机器码并输出回执。
+check_getpath_cache_x86_64.py: 从所选Graph合同头读取Core导出偏移，从官方Core/Extension切片核UUID、调用窗和two-level导入。
 check_help_popup_layout_x86_64.py: 用dyld_info核官方UI/QtWidgets x86窗口与GOT；用LLVM核候选Popup QtWidgets和Demo libCore双slot绑定。
-check_timeline_owner_observer_x86_64.py: 核官方x86 Timeline字节与builder传入的当前源码manifest，再编译寄存器合同；不回退私档路径。
+check_timeline_owner_observer_x86_64.py: 分别固定两版UUID与全文件摘要，282明确按两个函数取指令。核官方x86 Timeline字节与builder传入的当前源码manifest，再编译寄存器合同；不回退私档路径。
 getpath_cache_x86_64_abi_contract.h: 锁定Core→缓存→ToolHelp/Viewport质量生产者的x86返回点与字节窗。
 getpath_cache_x86_64_contract_test.cpp: Rosetta验证双帧owner、错误链拒绝和原函数单次透传。
 getpath_font_veneer_x86_64.S: 保留x86调用寄存器并转发GetPath owner。
@@ -166,20 +166,20 @@ viewport_blob_x86_64_owner_snapshot.h: 从x86 RBP-0xd0读取同一短/长串；�
 welcome_log_it_veneer_x86_64.S: 保存x86日志参数并按窄caller门路由。
 x86_64_owner_veneer_contract_test.cpp: 验证x86 veneers的寄存器透传与单次回调。
 x86_64_owner_veneer_probe.S: 为x86 owner合同提供合成调用帧。
-x86_macho_contract.py: 供x86静态合同复用UUID、符号、字节窗和Mach-O读取原语。
+x86_macho_contract.py: Intel UUID与符号检查，另供两种架构打开原文件按切片和__TEXT边界读取字节窗，不缓存路径或反复提取整片。
 
 native_font_candidate.mm（2.8.2增量）: 仅显式arm64目标启用NodeView头文字与fmt v11符号；默认2.8.0路径保持原样。
 utf8_elision_policy.h: 跨平台纯UTF8省略边界；只修与完整源串吻合的截断片段，不依赖Mac或Windows对象ABI。
-dependency_node_font_policy.h: 识别282两header slots；复用共享UTF8省略边界，Mac原有接口保持一致。
-dependency_node_font_adapter.inc: 证明两种NodeView布局、完整源串与caller帧；字体覆盖后仅在同步原调用中修复省略span，模型原文不变。
-dependency_node_font_contract_test.cpp: 验证measure/draw取帧与有/无ComplexRoundRectView前项的两种布局；仅准两个header，拒绝composer伪装者。
-skia_text_dispatch_282.inc: 仅供CAVALRY_NATIVE_TARGET_282 arm64使用；把两个NodeView header的Measure/Draw接入既有字体核心。
+dependency_node_font_policy.h: 验证282节点文字归属和完整源串，复用共享UTF8省略边界。
+dependency_node_font_adapter.inc: 证明直属标题或ViewComposer中的TextView/InOutView双向配对，沿精确caller和全串快照同步测绘，不扫节点树。
+dependency_node_font_contract_test.cpp: 验证measure/draw取帧、两种标题布局、正反端口顺序和逐项断链拒绝，穷举归属条件及UTF8截断位置。
+skia_text_dispatch_282.inc: 把282节点标题与配对端口的精确Measure/Draw调用接入既有字体核心。
 
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
 build_candidate_2_8_2.py：在临时源树按arm64/x86_64选择独立abi_2_8_2合同与目标构建脚本；fmt11标题只核C字符串指针，不要求未初始化的第二word；不覆盖280原源或安装App。
-build_candidate_2_8_2_test.py：核282架构选择、隔离源及fmt/Viewport/TextBlob输入；编译实际选中的标题suffix判断，验证282允许非零第二word、未知/空指针仍拒绝，280零值合同与原源保留。
-check_dependency_node_font_contract.py：对282 NodeView两header定位的符号与调用窗做只读vendor校验。
+build_candidate_2_8_2_test.py：核282架构选择、隔离源及fmt/Viewport/TextBlob输入；编译实际选中的标题suffix判断，验证282允许非零第二word、未知/空指针仍拒绝，280零值合同与原源保留。 逐架构核对四个共享C++测试，ARM另核两份、Intel另核三份共享Python检查的源字节，拒绝缺失或重复的替换锚点。
+check_dependency_node_font_contract.py：只读验证282 NodeView标题、端口配对虚表与调用窗。
 dg_context_menu_abi_contract.h: 仅282 arm64锁定ToolMenu及五个TransformTool菜单helper的符号、frame prologue与调用字节。
 dg_context_menu_policy.h: 纯source/helper策略供Mac与Windows复用；构建器只生成五条已批准三语菜单文本，未知locale与源原样透传。
 dg_context_menu_contract_test.cpp: 显式引入282双架构ABI合同，验证 Finder 显示与五项source/caller/locale门、三语值与单次转发。

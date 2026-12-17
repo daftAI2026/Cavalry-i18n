@@ -1,6 +1,6 @@
 /*
  * [INPUT]: 依赖OS Known Folder、ToolHelp进程快照、既有CommandRunner同用户SID探针与正常EXE启动能力。
- * [OUTPUT]: 解析独立Local/Roaming根；拒绝当前用户所有Cavalry配置写者；正常启动选定安装，不终止进程。
+ * [OUTPUT]: 为安装发现与写者准入提供逐次进程快照；解析Local/Roaming根，拒绝同用户写者，正常启动选定安装。
  * [POS]: Windows 2.8用户profile系统边界；不写安装目录、不部署旧QPA、不改全局环境或安全策略。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -67,7 +67,7 @@ pub(crate) fn guard_writers<R: CommandRunner>(runner: &mut R) -> Result<(), Stri
     }
 }
 
-fn has_cavalry_process() -> Result<bool, String> {
+pub(crate) fn has_cavalry_process() -> Result<bool, String> {
     use windows::{
         core::{Owned, HRESULT},
         Win32::{

@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖Qt6.9.2、403根布局表、跨平台386/17说明查询与布局策略，不依赖文档对象ABI。
- * [OUTPUT]: 验证三语自然上限、长短切换、正文行界与未知结构透传。
+ * [OUTPUT]: 遍历两表验证三语命中与漂移透传、自然上限、长短切换、正文行界与未知结构透传。
  * [POS]: 仓外构建时运行的隐藏Qt fixture；不启动Cavalry或改产品控件。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -710,6 +710,22 @@ bool testUnknownLayoutRemainsUntouched()
 #include "help_popup_layout_sequence_test.inc"
 void runLocale(const LocaleLabels &labels)
 {
+    const auto verifyLookup = [&](const auto &table) {
+        for (const auto &row : table) {
+            const auto lookup = [&](std::string_view name, std::string_view source) {
+                return native_help_description::approvedDescription(
+                    table, std::size(table), name, source, labels.locale);
+            };
+            expect(lookup(row.runtimeName, row.sourceDescription) == helpText(row, labels.locale),
+                   "every generated key returns its own translation");
+            expect(lookup(row.runtimeName, std::string(row.sourceDescription) + '\0').empty(),
+                   "description with a trailing NUL passes through");
+            expect(lookup(std::string(row.runtimeName) + '\0', row.sourceDescription).empty(),
+                   "runtime name with a trailing NUL passes through");
+        }
+    };
+    verifyLookup(native_help_description::kApprovedRuntimeRootHelp);
+    verifyLookup(native_help_description::kApprovedRuntimeDefHelp);
     const ApiCase install = findApi("installPlugin");
     const ApiCase map = findApi("map");
     const ApiCase playApi = findApi("play");

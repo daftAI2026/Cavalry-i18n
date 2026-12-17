@@ -6,7 +6,7 @@
  * NRT仅在实际回写App前预读profile；判定使用恢复器同份manifest。
  * stock、runtime更新和English恢复保留App写前profile准入。
  * English、源不匹配、坏hint与非2.8候选保留原完整owner准入。
- * 独立restart保留独立准入。source SHA绑定嵌入字节与staging实读。不自动启动Cavalry。
+ * 独立restart保留独立准入。共享嵌入源摘要，每次独立验证staging实读。不自动启动Cavalry。
  * staging dylib 使用bundle安装模式0755；0700父目录隔离暂存内容。
  * 同路径官方升级必须通过完整新来源证明，归档旧owner后走stock路径；English不写新bundle。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
@@ -21,7 +21,9 @@ use std::{
 
 use super::{
     contract::{self, ActionPayload, OperationPhase, OperationPhaseGuard, OperationReporter},
-    native_resources, native_user,
+    native_resources,
+    native_runtime_source::RuntimeSource,
+    native_user,
     user_language_files::{self, UserLanguagePaths},
 };
 use crate::{
@@ -91,7 +93,7 @@ fn apply_with_paths<R: OperationReporter, C: CommandRunner>(
         app,
         language,
         paths,
-        super::native_runtime_source::approved_runtime_bytes,
+        super::native_runtime_source::approved_runtime,
         native_resources::load_language_resource,
         reporter,
         runner,
@@ -115,12 +117,15 @@ fn apply_with_paths_using_loaders<'source, R, C, RuntimeLoader, PackLoader>(
 where
     R: OperationReporter,
     C: CommandRunner,
-    RuntimeLoader: FnOnce() -> Result<&'source [u8], String>,
+    RuntimeLoader: FnOnce() -> Result<&'source RuntimeSource<'source>, String>,
     PackLoader: FnOnce(&Path, &Path, &str) -> Result<Vec<u8>, String>,
 {
     let language = native_action_language(language);
-    let mut runtime_loader = Some(runtime_loader);
-    let mut pack_loader = Some(pack_loader);
+    let runtime = std::cell::LazyCell::new(runtime_loader);
+    let load_pack = || {
+        pack_loader(repo, resources, language)
+            .map_err(|error| ActionPayload::error_with_code(&error, "nativeResourceUnavailable"))
+    };
     let mut verify = OperationPhaseGuard::start(&reporter, OperationPhase::VerifyInstallation);
     if !super::context::is_supported_language(language) {
         return ActionPayload::error_with_code(
@@ -156,50 +161,27 @@ where
     }
 
     // 同源hint只缩短profile-only动作；源、owner或宿主不吻合时沿用原完整准入顺序。
-    let mut hinted_source = None;
     if language != "en" {
-        if let Ok(hint) = privilege::native_runtime_owner_hint_for_selection(state, app) {
-            if hint.owned {
-                if let Some(owner_sha256) = hint.source_sha256.as_deref() {
-                    let load_source = runtime_loader
-                        .take()
-                        .expect("runtime loader is consumed at most once");
-                    let source = load_source();
-                    let source_matches = source
-                        .as_ref()
-                        .is_ok_and(|bytes| format!("{:x}", Sha256::digest(bytes)) == owner_sha256);
-                    hinted_source = Some(source);
-                    if source_matches
-                        && matches!(
-                            native_resources::observe_install(app),
-                            Ok((_canonical_app, version))
-                                if version == native_resources::NATIVE_VERSION
-                        )
-                    {
-                        let load_pack = pack_loader
-                            .take()
-                            .expect("pack loader is consumed at most once");
-                        let pack = match load_pack(repo, resources, language) {
-                            Ok(pack) => pack,
-                            Err(error) => {
-                                return ActionPayload::error_with_code(
-                                    &error,
-                                    "nativeResourceUnavailable",
-                                )
-                            }
-                        };
-                        verify.completed();
-                        // 用户profile恢复阶段覆盖真实receipt检查；新事务只在首次receipt写前开始。
-                        return native_user::apply_profile(
-                            paths,
-                            language,
-                            Some(&pack),
-                            &mut native_user::writer_guard,
-                            &reporter,
-                        );
-                    }
-                }
-            }
+        let hint = privilege::native_runtime_owner_hint_for_selection(state, app)
+            .ok()
+            .filter(|owner| owner.owned)
+            .and_then(|owner| owner.source_sha256);
+        if hint.is_some_and(|digest| runtime.as_ref().is_ok_and(|source| source.sha256 == digest))
+            && native_resources::observe_install(app)
+                .is_ok_and(|(_, version)| version == native_resources::NATIVE_VERSION)
+        {
+            let pack = match load_pack() {
+                Ok(pack) => pack,
+                Err(payload) => return payload,
+            };
+            verify.completed();
+            return native_user::apply_profile(
+                paths,
+                language,
+                Some(&pack),
+                &mut native_user::writer_guard,
+                &reporter,
+            );
         }
     }
 
@@ -247,40 +229,23 @@ where
     }
     // 已受管动作也先读取经过build gate核验的嵌入制品。
     // owner缺SHA或制品变化时，只更新Switcher自有runtime槽。
-    let runtime_candidate = if language == "en" {
-        None
+    let (runtime_candidate, pack) = if language == "en" {
+        (None, None)
     } else {
-        let source = hinted_source.unwrap_or_else(|| {
-            let load_source = runtime_loader
-                .take()
-                .expect("runtime loader is consumed at most once");
-            load_source()
-        });
-        match source {
-            Ok(bytes) => {
-                let source_sha256 = format!("{:x}", Sha256::digest(bytes));
-                let owner_sha256 = managed
-                    .as_ref()
-                    .and_then(|owner| owner.source_sha256.as_deref());
-                let needs_install = runtime_candidate_needs_install(owner_sha256, &source_sha256);
-                needs_install.then_some((bytes, source_sha256))
-            }
+        let source = match runtime.as_ref() {
+            Ok(source) => *source,
             Err(error) => {
-                return ActionPayload::error_with_code(&error, "nativeResourceUnavailable")
+                return ActionPayload::error_with_code(error, "nativeResourceUnavailable")
             }
-        }
-    };
-    let pack = if language == "en" {
-        None
-    } else {
-        let load_pack = pack_loader
-            .take()
-            .expect("pack loader is consumed at most once");
-        match load_pack(repo, resources, language) {
-            Ok(pack) => Some(pack),
-            Err(error) => {
-                return ActionPayload::error_with_code(&error, "nativeResourceUnavailable")
-            }
+        };
+        let owner_sha256 = managed
+            .as_ref()
+            .and_then(|owner| owner.source_sha256.as_deref());
+        let candidate =
+            runtime_candidate_needs_install(owner_sha256, &source.sha256).then_some(source);
+        match load_pack() {
+            Ok(pack) => (candidate, Some(pack)),
+            Err(payload) => return payload,
         }
     };
     verify.completed();
@@ -322,11 +287,11 @@ where
     let mut apply_phase = OperationPhaseGuard::start(&reporter, OperationPhase::ApplyTransaction);
     let mut warnings = Vec::new();
     let mut runtime_committed = false;
-    if let Some((bytes, expected_source_sha256)) = runtime_candidate {
+    if let Some(candidate) = runtime_candidate {
         let result = with_embedded_runtime_source(
             state,
-            bytes,
-            &expected_source_sha256,
+            candidate.bytes,
+            &candidate.sha256,
             |source, staging, staged_source_sha256| {
                 let baseline = baseline.as_ref().expect("non-English runtime baseline");
                 match previous_owner_preimage.as_ref() {
@@ -491,7 +456,11 @@ pub(crate) fn apply_disposable_profile<C: CommandRunner>(
     assert_eq!(
         format!(
             "{:x}",
-            Sha256::digest(super::native_runtime_source::approved_runtime_bytes().unwrap())
+            Sha256::digest(
+                super::native_runtime_source::approved_runtime()
+                    .unwrap()
+                    .bytes
+            )
         ),
         expected_injector_sha
     );

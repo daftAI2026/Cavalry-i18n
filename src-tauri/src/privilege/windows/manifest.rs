@@ -1,12 +1,12 @@
 /**
- * [INPUT]: 依赖 CopyPair、sha2、serde 与用户临时目录；生成 hash-locked UAC manifest、短 loader 和事务 PowerShell。
+ * [INPUT]: 依赖 privilege::sha256_reader 处理已打开的文件流，并依赖 CopyPair、sha2、serde 与用户临时目录；生成 hash-locked UAC manifest、短 loader 和事务 PowerShell。
  * [OUTPUT]: 提供 manifest/script 写入、SHA-256 验证、UTF-16 Base64 编码及 0/42/43/44 子进程合同。
  * [POS]: Windows UAC 的受限载荷投影；提升进程只执行已验证 manifest/script，绝不写用户 TEMP 报告。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 use std::{
     fs,
-    io::{Read, Write},
+    io::Write,
     path::{Path, PathBuf},
 };
 
@@ -403,27 +403,15 @@ struct WindowsCopyManifestPair {
 
 #[cfg(target_os = "windows")]
 fn sha256_hex(bytes: &[u8]) -> String {
-    let digest = Sha256::digest(bytes);
-    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+    format!("{:x}", Sha256::digest(bytes))
 }
 
 #[cfg(target_os = "windows")]
 fn sha256_file(path: &Path) -> Result<String, String> {
-    let mut file = fs::File::open(path)
+    let file = fs::File::open(path)
         .map_err(|error| format!("Could not open staged source {}: {error}", path.display()))?;
-    let mut hasher = Sha256::new();
-    let mut buffer = [0_u8; 64 * 1024];
-    loop {
-        let read = file
-            .read(&mut buffer)
-            .map_err(|error| format!("Could not hash staged source {}: {error}", path.display()))?;
-        if read == 0 {
-            break;
-        }
-        hasher.update(&buffer[..read]);
-    }
-    let digest = hasher.finalize();
-    Ok(digest.iter().map(|byte| format!("{byte:02x}")).collect())
+    crate::privilege::sha256_reader(file)
+        .map_err(|error| format!("Could not hash staged source {}: {error}", path.display()))
 }
 
 #[cfg(target_os = "windows")]

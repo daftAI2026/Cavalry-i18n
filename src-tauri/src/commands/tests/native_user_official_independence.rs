@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 native_user 的profile投影、pack/runtime digest、owner hint、status shell与临时用户路径。
- * [OUTPUT]: 验证Official来源分离、runtime-only更新提示及digest变化不降级恢复许可。
+ * [OUTPUT]: 穷举包状态、owner与候选摘要组合，验证Official来源分离、runtime-only更新提示及digest变化不降级恢复许可。
  * [POS]: commands/tests 的临时profile语义合同；签名由native_official独立测试，本文件不运行codesign、不读真实home，也不从徽章授予事务权限。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -31,104 +31,44 @@ fn profile(locale: Option<&str>) -> (tempfile::TempDir, UserLanguagePaths) {
     )
 }
 
+// e7a86d0: partition digests by equality, keep unreadable and absent owners distinct.
 #[test]
-fn runtime_source_difference_marks_same_pack_as_update_available() {
-    let owner = crate::privilege::NativeRuntimeOwnerHint {
-        owned: true,
-        source_sha256: Some("a".repeat(64)),
-    };
-    let candidate = "b".repeat(64);
-
-    assert_eq!(
-        runtime_aware_patch_status("current", Some(&owner), Some(&candidate)),
-        "updateAvailable"
-    );
-}
-
-#[test]
-fn matching_runtime_source_keeps_current_and_legacy_or_missing_owner_requests_update() {
-    let candidate = "b".repeat(64);
-    let matching_owner = crate::privilege::NativeRuntimeOwnerHint {
-        owned: true,
-        source_sha256: Some(candidate.clone()),
-    };
-    let legacy_owner = crate::privilege::NativeRuntimeOwnerHint {
-        owned: true,
-        source_sha256: None,
-    };
-    let absent_owner = crate::privilege::NativeRuntimeOwnerHint {
-        owned: false,
-        source_sha256: None,
-    };
-
-    assert_eq!(
-        runtime_aware_patch_status("current", Some(&matching_owner), Some(&candidate)),
-        "current"
-    );
-    assert_eq!(
-        runtime_aware_patch_status("current", Some(&legacy_owner), Some(&candidate)),
-        "updateAvailable"
-    );
-    assert_eq!(
-        runtime_aware_patch_status("current", Some(&absent_owner), Some(&candidate)),
-        "updateAvailable"
-    );
-}
-
-#[test]
-fn runtime_hint_failure_is_unknown_but_never_erases_pack_update_or_drift() {
-    let owner = crate::privilege::NativeRuntimeOwnerHint {
-        owned: true,
-        source_sha256: Some("a".repeat(64)),
-    };
-
-    assert_eq!(
-        runtime_aware_patch_status("current", None, Some("b")),
-        "unknown"
-    );
-    assert_eq!(
-        runtime_aware_patch_status("current", Some(&owner), None),
-        "unknown"
-    );
-    assert_eq!(
-        runtime_aware_patch_status("updateAvailable", None, None),
-        "updateAvailable"
-    );
-    assert_eq!(runtime_aware_patch_status("unknown", None, None), "unknown");
-    assert_eq!(
-        runtime_aware_patch_status("notApplicable", None, None),
-        "notApplicable"
-    );
-}
-
-#[test]
-fn runtime_freshness_is_limited_to_current_owned_non_english_profiles() {
-    let profile = |patch_status: &str, current_lang: &str, english_restore: bool| ProfileStatus {
-        official_language: false,
-        current_lang: current_lang.into(),
-        native_locale_state: NativeLocaleState::Explicit,
-        patch_status: patch_status.into(),
-        reconciliation_required: false,
-        native_english_restore_available: english_restore,
-    };
-
-    assert!(should_compare_runtime_source(&profile(
-        "current", "zh-Hans", true
-    )));
-    assert!(!should_compare_runtime_source(&profile(
-        "current", "en", false
-    )));
-    assert!(!should_compare_runtime_source(&profile(
-        "current", "zh-Hans", false
-    )));
-    assert!(!should_compare_runtime_source(&profile(
-        "updateAvailable",
-        "zh-Hans",
-        true
-    )));
-    assert!(!should_compare_runtime_source(&profile(
-        "unknown", "zh-Hans", false
-    )));
+fn runtime_status_never_overrides_a_noncurrent_pack_or_infers_missing_evidence() {
+    for pack in ["current", "unknown", "updateAvailable", "notApplicable"] {
+        for candidate in [None, Some("a"), Some("b")] {
+            for owned in [None, Some(false), Some(true)] {
+                for digest in [None, Some("a"), Some("b")] {
+                    let hint = owned.map(|owned| NativeRuntimeOwnerHint {
+                        owned,
+                        source_sha256: digest.map(str::to_owned),
+                    });
+                    let expected = match (pack, owned, candidate) {
+                        ("current", None, _) | ("current", _, None) => "unknown",
+                        ("current", Some(true), Some(_)) if digest == candidate => "current",
+                        ("current", _, _) => "updateAvailable",
+                        _ => pack,
+                    };
+                    assert_eq!(
+                        runtime_aware_patch_status(pack, hint.as_ref(), candidate),
+                        expected,
+                        "{pack} {candidate:?} {owned:?} {digest:?}"
+                    );
+                }
+            }
+        }
+        for language in ["en", "zh-Hans", "zh-Hant", "ja_JP"] {
+            for restore in [false, true] {
+                let mut profile = unknown_profile();
+                profile.current_lang = language.into();
+                profile.patch_status = pack.into();
+                profile.native_english_restore_available = restore;
+                assert_eq!(
+                    should_compare_runtime_source(&profile),
+                    restore && language != "en" && pack == "current"
+                );
+            }
+        }
+    }
 }
 
 #[test]
@@ -268,32 +208,42 @@ fn projected(paths: &UserLanguagePaths, vendor_origin: &str) -> StatusPayload {
     project_profile_status(status, &profile_projection(paths, None), false)
 }
 
+// 6200828: the badge needs independent vendor and profile facts.
 #[test]
-fn builtin_english_and_vendor_japanese_can_be_official_without_preview_resources() {
-    for locale in [None, Some("en-GB"), Some("ja")] {
+fn unowned_profile_official_status_is_the_intersection_of_origin_locale_and_no_overlay() {
+    for locale in [
+        None,
+        Some("en-GB"),
+        Some("ja"),
+        Some("zh-Hans"),
+        Some("zh-Hant"),
+        Some("private-locale"),
+    ] {
         let (_temp, paths) = profile(locale);
-        let status = projected(&paths, "official");
-        assert_eq!(status.installation_mode, "official");
-        assert!(!status.native_resource_available);
-        assert!(!status.native_english_restore_available);
-        assert_eq!(projected(&paths, "unknown").installation_mode, "unknown");
-    }
-}
-
-#[test]
-fn unowned_custom_or_unrecognized_language_and_external_strings_are_not_official() {
-    for locale in [Some("zh-Hans"), Some("zh-Hant"), Some("private-locale")] {
-        let (_temp, paths) = profile(locale);
-        assert_eq!(projected(&paths, "official").installation_mode, "unknown");
-    }
-    for locale in [None, Some("en-GB"), Some("ja")] {
-        let (_temp, paths) = profile(locale);
-        fs::create_dir_all(paths.strings().parent().unwrap()).unwrap();
-        fs::write(paths.strings(), pack()).unwrap();
-        let status = projected(&paths, "official");
-        assert_eq!(status.installation_mode, "unknown");
-        assert!(status.reconciliation_required);
-        assert!(!status.native_english_restore_available);
+        for overlay in [false, true] {
+            if overlay {
+                fs::create_dir_all(paths.strings().parent().unwrap()).unwrap();
+                fs::write(paths.strings(), pack()).unwrap();
+            }
+            for origin in ["official", "unknown"] {
+                let status = projected(&paths, origin);
+                let builtin = matches!(locale, None | Some("en-GB" | "ja"));
+                assert_eq!(
+                    status.installation_mode,
+                    if builtin && !overlay {
+                        origin
+                    } else {
+                        "unknown"
+                    }
+                );
+                assert!(
+                    !status.native_resource_available && !status.native_english_restore_available
+                );
+                if overlay {
+                    assert!(status.reconciliation_required);
+                }
+            }
+        }
     }
 }
 

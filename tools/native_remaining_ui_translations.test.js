@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖显式审批的剩余全局/节点UI模块、有限真实回退样本、原生格式/显示投影与完整源身份摘要。
- * [OUTPUT]: 锁定十三分区5643键及有限旧值回退；按序还原第三分区单键revision以复算历史摘要。
+ * [OUTPUT]: 逐槽验证旧值和源身份突变，锁定十三分区5643键及有限旧值回退；按序还原第三分区单键revision以复算历史摘要。
  * [POS]: tools 的剩余 UI 入库合同，不读取私有审稿台账或真实 App，不构建安装包、不证明 live。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -15,7 +15,7 @@ const { resolveTranslations, renderNativePack, nativeSourceIdentitySha256 } = re
 const { assertNativeTranslationFormat } = require('./native_translation_format');
 const { NODE_B_THIRD_REPAIRS, GLOBAL_FIFTH_REPAIRS, NODE_B_SECOND_REPAIRS, NODE_A_SECOND_REPAIRS, NODE_A_THIRD_REPAIRS, NODE_B_FIRST_REPAIRS, GLOBAL_FOURTH_REPAIRS } = require('./native_remaining_ui_repair_cases');
 const { GLOBAL_SIXTH_REPAIRS, GLOBAL_SIXTH_DECISION_REPAIRS, NODE_A_FOURTH_REPAIRS } = require('./native_remaining_ui_final_repair_cases');
-const { LOCALES, hash, sorted, identity, decisionRows, assertAdditionalPartition, assertFiniteRepairs, restoreMessageBarNoFurtherRevision } = require('./native_remaining_ui_contract');
+const { LOCALES, hash, sorted, identity, decisionRows, assertAdditionalPartition, assertFiniteRepairs, assertRepairProperties, restoreMessageBarNoFurtherRevision } = require('./native_remaining_ui_contract');
 const MODULE = 'remaining_global_ui_01';
 const EXPECTED = Object.freeze({
   keys: 418,
@@ -281,12 +281,7 @@ test('node A02 pins all 21 independently rechecked repairs and exact source iden
   const { entries } = require('../languages/native/remaining_node_ui_a_02');
   assert.equal(NODE_A_SECOND_REPAIRS.length, 21);
   assert.equal(new Set(NODE_A_SECOND_REPAIRS.map(([key]) => key)).size, 13);
-  assertFiniteRepairs(entries, NODE_A_SECOND_REPAIRS);
-  for (const [key, locale, before] of NODE_A_SECOND_REPAIRS) {
-    const reverted = structuredClone(entries);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_A_SECOND_REPAIRS), undefined, `${key}/${locale}`);
-  }
+  assertRepairProperties(entries, NODE_A_SECOND_REPAIRS);
 });
 
 test('node A02 keeps physics states, deformable bodies and frozen geometry apart', () => {
@@ -313,12 +308,7 @@ test('node A03 pins all 45 finite repairs and rejects each actual old-value roll
   const { entries } = require('../languages/native/remaining_node_ui_a_03');
   assert.equal(NODE_A_THIRD_REPAIRS.length, 45);
   assert.equal(new Set(NODE_A_THIRD_REPAIRS.map(([key]) => key)).size, 21);
-  assertFiniteRepairs(entries, NODE_A_THIRD_REPAIRS);
-  for (const [key, locale, before] of NODE_A_THIRD_REPAIRS) {
-    const reverted = structuredClone(entries);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_A_THIRD_REPAIRS), undefined, `${key}/${locale}`);
-  }
+  assertRepairProperties(entries, NODE_A_THIRD_REPAIRS);
 });
 test('node A03 keeps geometric start order, layout wrapping and numeric factors distinct', () => {
   const { entries, provenance } = require('../languages/native/remaining_node_ui_a_03');
@@ -349,12 +339,7 @@ test('node A04 pins all 77 source-bound repairs and rejects each original-value 
   const { entries } = require(`../languages/native/${NODE_A_FOURTH.module}`);
   assert.equal(NODE_A_FOURTH_REPAIRS.length, 77);
   assert.equal(new Set(NODE_A_FOURTH_REPAIRS.map(([key]) => key)).size, 42);
-  assertFiniteRepairs(entries, NODE_A_FOURTH_REPAIRS);
-  for (const [key, locale, before] of NODE_A_FOURTH_REPAIRS) {
-    const reverted = structuredClone(entries);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_A_FOURTH_REPAIRS), undefined, `${key}/${locale}`);
-  }
+  assertRepairProperties(entries, NODE_A_FOURTH_REPAIRS);
 });
 test('node A04 preserves legal Curl, Metaballs, Text Box and Projecting keeps while separating math and geometry', () => {
   const { entries, provenance } = require(`../languages/native/${NODE_A_FOURTH.module}`);
@@ -409,12 +394,7 @@ test('node B01 pins all 128 finite repairs and rejects every actual old-value ro
   const { entries } = require('../languages/native/remaining_node_ui_b_01');
   assert.equal(NODE_B_FIRST_REPAIRS.length, 128);
   assert.equal(new Set(NODE_B_FIRST_REPAIRS.map(([key]) => key)).size, 58);
-  assertFiniteRepairs(entries, NODE_B_FIRST_REPAIRS);
-  for (const [key, locale, before] of NODE_B_FIRST_REPAIRS) {
-    const reverted = structuredClone(entries);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_B_FIRST_REPAIRS), undefined, `${key}/${locale}`);
-  }
+  assertRepairProperties(entries, NODE_B_FIRST_REPAIRS);
 });
 test('node B01 separates numeric multiplication, image blending, text lines and physics bodies', () => {
   const { entries, provenance } = require('../languages/native/remaining_node_ui_b_01');
@@ -453,12 +433,7 @@ test('global UI04 pins 154 actual finite repairs and rejects each original-value
   const { entries } = require('../languages/native/remaining_global_ui_04');
   assert.equal(GLOBAL_FOURTH_REPAIRS.length, 154);
   assert.equal(new Set(GLOBAL_FOURTH_REPAIRS.map(([key]) => key)).size, 83);
-  assertFiniteRepairs(entries, GLOBAL_FOURTH_REPAIRS);
-  for (const [key, locale, before] of GLOBAL_FOURTH_REPAIRS) {
-    const reverted = structuredClone(entries);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, GLOBAL_FOURTH_REPAIRS), undefined, `${key}/${locale}`);
-  }
+  assertRepairProperties(entries, GLOBAL_FOURTH_REPAIRS);
 });
 test('global UI04 keeps valid loanwords and Unicode while colour names, graph view and counts stay exact', () => {
   const { entries, provenance } = require('../languages/native/remaining_global_ui_04');
@@ -495,12 +470,7 @@ test('global UI04 keeps valid loanwords and Unicode while colour names, graph vi
 test('node UI B02 pins 38 finite repairs and rejects each actual old-value rollback', () => {
   const rows = require('../languages/native/remaining_node_ui_b_02').entries;
   assert.equal(NODE_B_SECOND_REPAIRS.length, 38);
-  assertFiniteRepairs(rows, NODE_B_SECOND_REPAIRS);
-  for (const [key, locale, before] of NODE_B_SECOND_REPAIRS) {
-    const reverted = structuredClone(rows);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_B_SECOND_REPAIRS), undefined, key + '/' + locale);
-  }
+  assertRepairProperties(rows, NODE_B_SECOND_REPAIRS);
 });
 test('node UI B02 separates physical impulse, HSV value, submeshes and extrude end faces', () => {
   const { entries, provenance } = require('../languages/native/remaining_node_ui_b_02');
@@ -659,12 +629,7 @@ test('global UI05 pins 133 finite source-bound repairs and every actual old-valu
   const rows = require('../languages/native/remaining_global_ui_05').entries;
   assert.equal(GLOBAL_FIFTH_REPAIRS.length, 133);
   assert.equal(new Set(GLOBAL_FIFTH_REPAIRS.map(([key]) => key)).size, 73);
-  assertFiniteRepairs(rows, GLOBAL_FIFTH_REPAIRS);
-  for (const [key, locale, before] of GLOBAL_FIFTH_REPAIRS) {
-    const reverted = structuredClone(rows);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, GLOBAL_FIFTH_REPAIRS), undefined, key + '/' + locale);
-  }
+  assertRepairProperties(rows, GLOBAL_FIFTH_REPAIRS);
 });
 test('global UI05 composes all 18 safety warnings and keeps parenting direction and valid ID words', () => {
   const { entries, provenance } = require('../languages/native/remaining_global_ui_05');
@@ -704,12 +669,7 @@ test('node UI B03 pins 50 actual source-bound repairs and rejects each old-value
   const rows = require('../languages/native/remaining_node_ui_b_03').entries;
   assert.equal(NODE_B_THIRD_REPAIRS.length, 50);
   assert.equal(new Set(NODE_B_THIRD_REPAIRS.map(([key]) => key)).size, 31);
-  assertFiniteRepairs(rows, NODE_B_THIRD_REPAIRS);
-  for (const [key, locale, before] of NODE_B_THIRD_REPAIRS) {
-    const reverted = structuredClone(rows);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, NODE_B_THIRD_REPAIRS), undefined, key + '/' + locale);
-  }
+  assertRepairProperties(rows, NODE_B_THIRD_REPAIRS);
 });
 test('node UI B03 retains Taiwan Row/Column axes and distinguishes minute counts from image blending', () => {
   const { entries, provenance } = require('../languages/native/remaining_node_ui_b_03');
@@ -737,12 +697,7 @@ test('global UI06 pins 112 real repairs and rejects every original text rollback
   const rows = require('../languages/native/remaining_global_ui_06').entries;
   assert.equal(GLOBAL_SIXTH_REPAIRS.length, 112);
   assert.equal(new Set(GLOBAL_SIXTH_REPAIRS.map(([key]) => key)).size, 52);
-  assertFiniteRepairs(rows, GLOBAL_SIXTH_REPAIRS);
-  for (const [key, locale, before] of GLOBAL_SIXTH_REPAIRS) {
-    const reverted = structuredClone(rows);
-    reverted.find(row => row.key === key).translations[locale].text = before;
-    assert.throws(() => assertFiniteRepairs(reverted, GLOBAL_SIXTH_REPAIRS), undefined, key + '/' + locale);
-  }
+  assertRepairProperties(rows, GLOBAL_SIXTH_REPAIRS);
 });
 test('global UI06 preserves physical key names without altering raw DNT and keeps valid cap variants', () => {
   const { entries, provenance } = require('../languages/native/remaining_global_ui_06');
@@ -751,22 +706,8 @@ test('global UI06 preserves physical key names without altering raw DNT and keep
   assert.equal(provenance.rootRevision.changedDecisionSlots, 6);
   assert.equal(provenance.rootRevision.confirmedErrorSlots, 75);
   assert.equal(provenance.rootRevision.advisorySlotsAdopted, 37);
-  const assertKeys = rows => {
-    const keyed = new Map(rows.map(row => [row.key, row]));
-    for (const [key, locale, , after, identity] of GLOBAL_SIXTH_DECISION_REPAIRS) {
-      const row = keyed.get(key);
-      assert.equal(nativeSourceIdentitySha256(row), identity);
-      assert.equal(row.dontTranslate === true, false);
-      assert.equal(row.translations[locale].decision, after);
-      assert.equal(row.translations[locale].text, row.source);
-    }
-  };
-  assert.equal(GLOBAL_SIXTH_DECISION_REPAIRS.length, 6); assertKeys(entries);
-  for (const [key, locale, before] of GLOBAL_SIXTH_DECISION_REPAIRS) {
-    const reverted = structuredClone(entries);
-    reverted.find(row => row.key === key).translations[locale].decision = before;
-    assert.throws(() => assertKeys(reverted));
-  }
+  assert.equal(GLOBAL_SIXTH_DECISION_REPAIRS.length, 6);
+  assertRepairProperties(entries, GLOBAL_SIXTH_DECISION_REPAIRS, 'decision');
   assert.deepEqual(LOCALES.map(l => byKey.get('tool.cap.projecting').translations[l].text), ['投影', '投影', '突出線端']);
   assert.equal(byKey.get('uploadManager.log.noPreset').translations.ja_JP.text, '現在のプリセットはありません。');
 });

@@ -1,7 +1,7 @@
 /**
- * [INPUT]: 依赖共享2.8 profile/resource状态与平台只读发现；Windows native沿现有发现链，不依赖旧QPA ACTIVE；Mac来源验签独立。
+ * [INPUT]: 依赖共享2.8 profile/resource状态与平台只读发现；Windows保留原始安装路径供profile按需核验厂商来源；Mac来源验签独立。
  * [OUTPUT]: 提供卸载到blocking worker的启动期只读安装观察；显式macOS native runtime另独立投影厂商Official来源、typed profile/receipt语言、脱敏nativeLocaleState（Absent按已锁2.8原厂fallback为en+unset；Known为explicit；Unknown/错误输入为unknown+unrecognized）、资源可用性及强Current-owned postimage限定的nativeEnglishRestoreAvailable；厂商来源要求可显示bundle身份及固定OS验签，最终Official还须native_user证明内置语言且无Switcher覆盖；资源/兼容性/恢复许可独立，不由徽章授权，其余默认2.7路径不变；四态版本兼容、补丁状态、当前语言、安装选择及Windows残留提示仍各守自身证明边界。status不探测journal、英文快照、进程或写权限，事务证明和收敛留给用户触发的Switch/Restore。
- * [POS]: commands 的状态与安装选择owner；启动投影只读，Browse保留原保存语义，Windows Apply持锁复用同一持久化owner；人工烟测不启动GUI。
+ * [POS]: commands 的状态与安装选择owner；启动投影只读，Browse保留原保存语义，Windows Apply持锁复用同一持久化owner；测试在临时目录跨平台验证选择重试；人工烟测不启动GUI。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 use std::path::{Path, PathBuf};
@@ -94,7 +94,7 @@ fn persist_selected_state(state_dir: &Path, next: &State) -> Result<State, Strin
 }
 
 /// 用户动作持锁且验证宿主后保存选择；只读自动发现不制造控制状态。
-#[cfg(target_os = "windows")]
+#[cfg(any(test, target_os = "windows"))]
 pub(super) fn persist_native_selection(
     state_dir: &Path,
     app_path: &Path,
@@ -385,23 +385,31 @@ fn native_status_for_paths(
         .chain(candidates.iter().cloned())
         .find_map(|path| super::native_resources::observe_install(&path).ok());
     let mut status = status_shell(&paths.repo_root, &paths.resource_dir, candidates);
+    #[cfg(target_os = "windows")]
+    let mut selected = None;
     if let Some((app, version)) = installation {
         #[cfg(target_os = "macos")]
         {
             status.installation_mode = super::native_official::vendor_origin(&app).into();
         }
-        #[cfg(target_os = "windows")]
-        {
-            status.installation_mode = super::native_windows::vendor_origin(&app).into();
-        }
         status.app_path = app.to_string_lossy().to_string();
         status.version = version;
+        #[cfg(target_os = "windows")]
+        {
+            selected = Some(app);
+        }
     }
     Ok(super::native_user::project_status(
         status,
         &paths.state_dir,
         &paths.repo_root,
         &paths.resource_dir,
+        #[cfg(target_os = "windows")]
+        || {
+            selected
+                .as_deref()
+                .map_or("unknown", super::native_windows::vendor_origin)
+        },
     ))
 }
 
@@ -592,6 +600,57 @@ pub(crate) fn is_app_management_error(error: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_verified_selection_retry_republishes_the_requested_host() {
+        let _serial = crate::operation_lock::lock_bundle_operation_tests();
+        for first in 0..2 {
+            for second in 0..2 {
+                let temp = tempfile::tempdir().unwrap();
+                let state = temp.path().join("state");
+                let hosts = [temp.path().join("Host A"), temp.path().join("任意路径 B")];
+                for host in &hosts {
+                    std::fs::create_dir(host).unwrap();
+                }
+                let guard = crate::operation_lock::try_begin_bundle_operation(&state).unwrap();
+                guard.require_state_dir(&state).unwrap();
+                let mut last = 0;
+                for (i, version) in [(first, "2.8.0"), (second, "2.8.2"), (second, "2.8.2")] {
+                    let saved = persist_native_selection(&state, &hosts[i], version).unwrap();
+                    let disk = state::read_state_document(&state).unwrap();
+                    assert_eq!(disk.state, saved);
+                    assert_eq!(Path::new(&saved.app_path), hosts[i]);
+                    assert_eq!(saved.cavalry_version, version);
+                    assert!(saved.cavalry_revision.is_empty());
+                    assert!(disk.generation > last);
+                    last = disk.generation;
+                }
+                // Repair the saved state first. Never silently apply the new selection on that turn.
+                std::fs::write(state.join("state.json"), b"not JSON").unwrap();
+                let next = &hosts[1 - second];
+                assert!(persist_native_selection(&state, next, "2.8.2")
+                    .unwrap_err()
+                    .contains("recovered"));
+                assert_eq!(
+                    Path::new(&state::read_state_strict(&state).unwrap().app_path),
+                    hosts[second]
+                );
+                persist_native_selection(&state, next, "2.8.2").unwrap();
+                assert_eq!(
+                    Path::new(&state::read_state_strict(&state).unwrap().app_path),
+                    next
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn selection_write_failure_is_not_reported_as_success() {
+        let temp = tempfile::tempdir().unwrap();
+        let state = temp.path().join("state");
+        std::fs::create_dir_all(state.join("state.json")).unwrap();
+        assert!(persist_native_selection(&state, temp.path(), "2.8.2").is_err());
+    }
 
     #[test]
     fn version_compatibility_preserves_user_direction() {

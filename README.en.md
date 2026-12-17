@@ -24,12 +24,12 @@ Simplified Chinese on Cavalry 2.8.0: three-level menus, the Attribute Editor, la
 
 ## What’s New in 2.8.2
 
-- Updated the Simplified Chinese, Traditional Chinese, and Japanese language packs for captions, onboarding, and scripting help.
-- Translated holiday greetings, upgrade notices, and link labels in dialogs. Link destinations and custom names stay intact.
-- Fixed a problem that could block language switching or English restoration after upgrading Cavalry to 2.8.2 in place.
-- Restored the background, drag arrow, and full-size icons in affected macOS installer windows.
+- Fixed missing glyphs in Dependency Graph port labels, including Duplicator and Extrude inputs.
+- Revised translations in the File menu, the connections tutorial, and the voxel size tooltip.
+- Reduced redundant checks when switching languages and sped up script help lookups.
+- Fixed incorrect status messages on Windows at first launch and after an interrupted language switch.
 
-See [all p1 changes](https://github.com/daftAI2026/Cavalry-i18n/releases/tag/cavalry-2.8.2-p1).
+[See the latest release notes](https://github.com/daftAI2026/Cavalry-i18n/releases/latest).
 
 ## Quick Start
 

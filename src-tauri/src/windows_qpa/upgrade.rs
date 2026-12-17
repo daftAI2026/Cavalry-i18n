@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 官方 2.8.2 五文件摘要、2.8.1 的 active 清单、原厂备份及 generic。
- * [OUTPUT]: 只读证明同路径 MSI 已换回新原厂文件，返回可淘汰的旧归属。
+ * [OUTPUT]: 只读证明同路径 MSI 已换回新原厂文件，返回可淘汰的旧归属。测试枚举阶段、身份、额外文件和两次 generic 核验。
  * [POS]: 仅供 QPA 计划与执行重验。新原厂始终是唯一恢复源，旧备份不得回写。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -86,7 +86,6 @@ mod tests {
         fs::create_dir_all(dir.path().join("generic")).unwrap();
         fs::write(vendor_qwindows_backup(&layout), b"fixture").unwrap();
         let generic = dir.path().join(GENERIC_PLUGIN_RELATIVE_PATH);
-        fs::write(&generic, b"previous").unwrap();
         let mut manifest = QpaManifest {
             schema_version: 1,
             phase: QpaManifestPhase::Active,
@@ -98,27 +97,53 @@ mod tests {
             proxy_qwindows_sha256: sha256_bytes(b"proxy"),
             generic_plugin_sha256: sha256_bytes(b"previous"),
         };
-        let publish = |m: &QpaManifest| {
-            fs::write(manifest_path(&layout), serde_json::to_vec(m).unwrap()).unwrap()
-        };
-        publish(&manifest);
-        assert_eq!(verify_owner(&layout, &policy, None).unwrap(), manifest);
-        assert!(prove(&layout, &policy, PREVIOUS_VENDOR, None).is_err());
-        fs::write(&generic, b"staged").unwrap();
-        assert!(verify_owner(&layout, &policy, None).is_err());
+        let extra = recovery_directory(&layout).join("unowned");
         let staged = sha256_bytes(b"staged");
-        assert!(verify_owner(&layout, &policy, Some(&staged)).is_ok());
-        fs::write(&generic, b"previous").unwrap();
-        manifest.phase = QpaManifestPhase::Prepared;
-        publish(&manifest);
-        assert!(verify_owner(&layout, &policy, None).is_err());
-        manifest.phase = QpaManifestPhase::Active;
-        manifest.cavalry_executable_sha256 = sha256_bytes(b"other");
-        publish(&manifest);
-        assert!(verify_owner(&layout, &policy, None).is_err());
-        manifest.cavalry_executable_sha256 = PREVIOUS_EXE.into();
-        publish(&manifest);
-        fs::write(recovery_directory(&layout).join("unowned"), b"keep").unwrap();
-        assert!(verify_owner(&layout, &policy, None).is_err());
+        use QpaManifestPhase::{Active, Prepared, Restoring};
+        for phase in [Prepared, Active, Restoring] {
+            for matching in [true, false] {
+                manifest.phase = phase;
+                manifest.cavalry_executable_sha256 = if matching {
+                    PREVIOUS_EXE.into()
+                } else {
+                    sha256_bytes(b"other")
+                };
+                let bytes = serde_json::to_vec(&manifest).unwrap();
+                fs::write(manifest_path(&layout), &bytes).unwrap();
+                for residue in [false, true] {
+                    if residue {
+                        fs::write(&extra, b"keep").unwrap();
+                    }
+                    for content in ["previous", "staged", "foreign"] {
+                        fs::write(&generic, content).unwrap();
+                        for requested in [None, Some(staged.as_str())] {
+                            let eligible = phase == Active && matching && !residue;
+                            let expected = if requested.is_some() {
+                                "staged"
+                            } else {
+                                "previous"
+                            };
+                            let owner = verify_owner(&layout, &policy, requested);
+                            assert_eq!(
+                                owner.is_ok(),
+                                eligible && content == expected,
+                                "{phase:?} {matching} {residue} {content} {requested:?}"
+                            );
+                            if let Ok(owner) = owner {
+                                assert_eq!(owner, manifest);
+                            }
+                            // Even a valid old owner cannot replace independent proof of the new host.
+                            assert!(prove(&layout, &policy, PREVIOUS_VENDOR, requested).is_err());
+                        }
+                        assert_eq!(fs::read(&generic).unwrap(), content.as_bytes());
+                    }
+                    assert_eq!(fs::read(manifest_path(&layout)).unwrap(), bytes);
+                    if residue {
+                        assert_eq!(fs::read(&extra).unwrap(), b"keep");
+                        fs::remove_file(&extra).unwrap();
+                    }
+                }
+            }
+        }
     }
 }

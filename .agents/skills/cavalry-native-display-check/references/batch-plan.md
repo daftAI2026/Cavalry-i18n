@@ -8,14 +8,14 @@
 
 ## 分母与范围
 
-项目根的[CAVALRY_2_8_MIGRATION_PLAN.md](../../../../CAVALRY_2_8_MIGRATION_PLAN.md)§5.2是唯一44项主账。
+按目标版本对应的主账确定范围。现有 2.8 的 44 项对应[迁移计划](../../../../CAVALRY_2_8_MIGRATION_PLAN.md) §5.2。
 A–H含调查、资源、事务、显示和发行，不是操作次数。
 源键库存、观察索引与批准实屏项分开。
 词表存在不新增实屏门；一张父图可供多项引用。
 代表项不抵全键覆盖；每项仍须独立判定。
 整轮表和记录流程沿用[统一入口](../../../../tools/acceptance/README.md)。
 已有表继续填写，不因中断或单项补验重新prepare。
-本技能不关闭Windows、安装包或发行项。
+Windows 免登录窗使用[双平台窗口检查](workspace-window.md)。下文的 macOS 批次不关闭 Windows、安装包或发行项。
 
 ## 合批依据
 

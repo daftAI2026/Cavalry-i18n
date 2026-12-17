@@ -1,7 +1,7 @@
 /**
  * [INPUT]: 依赖先行加载的user-profile-text.js，再合并renderer稳定的其余四语copy。
- * [OUTPUT]: 含更新说明标题、稍后、缺说明状态与四语版本Tooltip； 对外提供统一四语 UI_TEXT 与状态标题路由；用户级恢复确认、资源故障与恢复阶段copy由独立子域spread合并，旧宿主仅提示不支持，2.7.2另保留既有p12入口；About社交按钮提供四语「关注」与平台区分名称，主窗单行关注入口提供四语操作提示与可访问名称；Official说明只声明已验证原厂App及无Switcher语言覆盖，不冒称任意第三方/全UI原样。
- * [POS]: renderer 的视觉文案与状态语义数据层；将持久事实、即时决策和短时局部失败分别供 Activity、AlertDialog 与 Toast 消费。
+ * [OUTPUT]: 含更新说明标题、稍后、缺说明状态与四语版本Tooltip； 对外提供统一四语 UI_TEXT 与状态标题路由；用户级配置核验、恢复确认、资源故障与恢复阶段copy由独立子域spread合并，旧宿主仅提示不支持，2.7.2另保留既有p12入口；About社交按钮提供四语「关注」与平台区分名称，主窗单行关注入口提供四语操作提示与可访问名称；Official说明只声明已验证原厂App及无Switcher语言覆盖，不冒称任意第三方/全UI原样。
+ * [POS]: renderer 的视觉文案与状态语义数据层；对账仅提示核查，不能据此推定运行时已生效。持久事实、即时决策和短时局部失败分别供 Activity、AlertDialog 与 Toast 消费。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 const UI_TEXT = {
@@ -159,7 +159,7 @@ const UI_TEXT = {
     noLanguage: 'Choose a language before switching.',
     preparingApply: 'Saving the original files needed for recovery before Cavalry is modified.',
     restoring: 'Cavalry will open after its official English files and runtime are restored.',
-    runtimeResidueWarning: 'Files from a previous Windows language setup are still active. Choose Restore English to finish cleanup.',
+    runtimeResidueWarning: 'Windows language files need to be checked. Choose Restore English to check them and finish cleanup.',
     applying: 'Cavalry will open when the language files are ready.',
     waitingPermission: 'Allow the Switcher to modify Cavalry, then retry.',
     permissionRestartRequiredBody:
@@ -335,7 +335,7 @@ const UI_TEXT = {
     noLanguage: '选择语言后再切换。',
     preparingApply: '修改 Cavalry 前，将保存恢复所需的原始文件。',
     restoring: '恢复官方英文文件和运行环境后，将打开 Cavalry。',
-    runtimeResidueWarning: '之前的 Windows 语言设置仍有文件在生效。选择“恢复英文”以完成清理。',
+    runtimeResidueWarning: '无法确认 Windows 语言文件是否已清理。请选择“恢复英文”检查并完成清理。',
     applying: '语言文件就绪后，Cavalry 将自动打开。',
     waitingPermission: '允许语言切换器修改 Cavalry，然后重试。',
     permissionRestartRequiredBody:
@@ -511,7 +511,7 @@ const UI_TEXT = {
     noLanguage: '選擇語言後再切換。',
     preparingApply: '修改 Cavalry 前，將儲存還原所需的原始檔案。',
     restoring: '還原官方英文檔案和執行環境後，將開啟 Cavalry。',
-    runtimeResidueWarning: '之前的 Windows 語言設定仍有檔案在生效。選擇「還原英文」以完成清理。',
+    runtimeResidueWarning: '無法確認 Windows 語言檔案是否已清理。請選擇「還原英文」檢查並完成清理。',
     applying: '語言檔案就緒後，Cavalry 將自動開啟。',
     waitingPermission: '允許語言切換器修改 Cavalry，然後重試。',
     permissionRestartRequiredBody:
@@ -691,7 +691,7 @@ const UI_TEXT = {
     noLanguage: '言語を選択してから切り替えてください。',
     preparingApply: 'Cavalry を変更する前に、復元に必要な元のファイルを保存しています。',
     restoring: '公式の英語ファイルとランタイムを復元した後、Cavalry を起動します。',
-    runtimeResidueWarning: '以前の Windows 言語設定のファイルがまだ有効です。「英語に戻す」を選んでクリーンアップを完了してください。',
+    runtimeResidueWarning: 'Windows の言語ファイルが削除済みか確認できません。「英語に戻す」を選んで確認し、クリーンアップを完了してください。',
     applying: '言語ファイルの準備ができると Cavalry が起動します。',
     waitingPermission: '言語スイッチャーによる Cavalry の変更を許可してから、再試行してください。',
     permissionRestartRequiredBody:
@@ -742,6 +742,7 @@ const STATUS_TITLE_KEYS = Object.freeze({
   newerVersionUnsupported: 'newerVersionUnsupportedTitle',
   unknownVersionUnsupported: 'unknownVersionUnsupportedTitle',
   runtimeResidueWarning: 'finishRuntimeCleanupTitle',
+  nativeProfileUnconfirmed: 'nativeProfileUnconfirmedTitle',
   nativeUserProfileReconciliation: 'nativeUserProfileRecoveryTitle',
   nativeResourceUnavailable: 'nativeResourceUnavailableTitle', nativeUserProfileResourcesUnavailableRecovery: 'nativeUserProfileRecoveryTitle',
   readyToApply: 'readyToApplyTitle',

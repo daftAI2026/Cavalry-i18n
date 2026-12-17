@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 纯 Dependency NodeView ABI 合同、adapter frame reader与合成只读栈槽。
- * [OUTPUT]: 验证两种header布局、取this帧和捕获的UTF8省略损坏样本。
+ * [OUTPUT]: 验证两种标题布局、端口双向配对、取this帧、归属条件和UTF8省略。
  * [POS]: 不加载 Cavalry、Qt 或 Skia 的离线 adapter合同 smoke source。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -132,11 +132,11 @@ static_assert(dependency_node_font::policy::sourceTargetForAddressPoint(
 constexpr OwnerProof kCompleteProof{
     true, true, true, true, true, true, true, true, true, true,
 };
-constexpr OwnerProof kNoHeaderProof{
+constexpr OwnerProof kNoLabelProof{
     true, true, true, true, true, true, true, false, true, true,
 };
 static_assert(dependency_node_font::policy::completeOwnerProof(kCompleteProof));
-static_assert(!dependency_node_font::policy::completeOwnerProof(kNoHeaderProof));
+static_assert(!dependency_node_font::policy::completeOwnerProof(kNoLabelProof));
 
 #include "dependency_node_font_adapter.inc"
 
@@ -166,9 +166,51 @@ bool finalNodeViewChildrenUseBothHeaderSlots(bool decorated)
             : index == firstHeader + 1 ? HeaderSlot::NodeType : HeaderSlot::None;
         OwnerProof proof{};
         HeaderSlot slot = HeaderSlot::None;
-        const bool accepted = dependency_node_font_adapter::proveNodeViewHeaderTextView(
+        const bool accepted = dependency_node_font_adapter::proveNodeViewTextView(
             reinterpret_cast<const void *>(views[index]), kSyntheticImageBase, &proof, &slot);
         if (accepted != (expected != HeaderSlot::None) || slot != expected) return false;
+    }
+    return true;
+}
+
+bool portRequiresExactPair(bool reversed)
+{
+    namespace abi = dependency_node_font::contract;
+    constexpr std::uintptr_t node = 0x10000, composer = 0x20000, children = 0x30000;
+    constexpr std::uintptr_t text = 0x40000, port = 0x50000;
+    constexpr auto parent = abi::kDrawableParentPointerOffset;
+    constexpr auto vector = composer + abi::kNodeViewChildrenVectorOffset;
+    resetFakeMemory();
+    if (!addFakeWord(text, kSyntheticImageBase + abi::kTextViewVtableAddressPointOffset) ||
+        !addFakeWord(text + parent, composer) ||
+        !addFakeWord(port, kSyntheticImageBase + abi::kInOutViewVtableAddressPointOffset) ||
+        !addFakeWord(port + parent, composer) ||
+        !addFakeWord(composer, kSyntheticImageBase + abi::kViewComposerVtableAddressPointOffset) ||
+        !addFakeWord(composer + parent, node) ||
+        !addFakeWord(node, kSyntheticImageBase + abi::kNodeViewVtableAddressPointOffset) ||
+        !addFakeWord(vector, children) || !addFakeWord(vector + 8, children + 16) ||
+        !addFakeWord(vector + 16, children + 24) ||
+        !addFakeWord(children, reversed ? port : text) ||
+        !addFakeWord(children + 8, reversed ? text : port)) return false;
+
+    const auto accepted = [&] {
+        OwnerProof proof{};
+        HeaderSlot slot = HeaderSlot::None;
+        return dependency_node_font_adapter::proveNodeViewTextView(
+            reinterpret_cast<const void *>(text), kSyntheticImageBase, &proof, &slot) &&
+            slot == HeaderSlot::None && proof.exactLabelChild && proof.nodeViewVtable;
+    };
+    if (!accepted()) return false;
+    // Break each ownership link separately, including a third child within capacity.
+    for (std::size_t i = 0; i < gFakeWordCount; ++i) {
+        auto &word = gFakeWords[i];
+        const auto original = word.value;
+        if (word.address == children || word.address == children + 8)
+            word.value = original == text ? port : text;
+        else if (word.address == vector + 8) word.value = children + 24;
+        else word.value = 0;
+        if (accepted()) return false;
+        word.value = original;
     }
     return true;
 }
@@ -214,6 +256,34 @@ bool drawReadsDrawableFrameReceiver(std::uintptr_t drawReturnOffset) noexcept
     return accepted && proof.exactSkiaCaller && proof.exactLinaCallChain &&
         textView == reinterpret_cast<const void *>(kTextViewAddress);
 }
+// The oracle uses the construction boundaries, independently of the production decoder.
+bool allElisionCuts()
+{
+    using namespace dependency_node_font::policy;
+    for (const char *first : {"a", "é", "字", "🍵"}) {
+        for (const char *second : {"z", "ß", "語", "🌙"}) {
+            const std::string name = std::string(first) + second;
+            const std::size_t boundary = std::strlen(first);
+            for (std::size_t cut = 0; cut <= name.size(); ++cut) {
+                std::string span = name.substr(0, cut) + "...";
+                const auto repair = [&] {
+                    return repairedElisionPrefix(reinterpret_cast<const unsigned char *>(name.data()),
+                                                 name.size(), span.data(), span.size(), 0);
+                };
+                const auto expected = cut == 0 || cut == boundary || cut == name.size()
+                    ? kUnchangedTextSpan : cut < boundary ? 0 : boundary;
+                if (repair() != expected) return false;
+                for (auto &byte : span) {
+                    byte ^= 1;
+                    if (repair() != kUnchangedTextSpan) return false;
+                    byte ^= 1;
+                }
+            }
+        }
+    }
+    return true;
+}
+
 bool elisionPreservesCompleteCharactersAndUnrelatedSpans()
 {
     namespace policy = dependency_node_font::policy;
@@ -251,7 +321,7 @@ int main()
     dependency_node_font::policy::HeaderSlot slot =
         dependency_node_font::policy::HeaderSlot::None;
     TextSnapshot snapshot{};
-    if (dependency_node_font_adapter::proveNodeViewHeaderTextView(
+    if (dependency_node_font_adapter::proveNodeViewTextView(
             nullptr, kSyntheticImageBase, &proof, &slot)) return 1;
     if (dependency_node_font_adapter::snapshotTextViewSource(
             nullptr, kSyntheticImageBase, &snapshot, &proof)) return 2;
@@ -260,6 +330,13 @@ int main()
     if (!drawReadsDrawableFrameReceiver(0x47caf0)) return 4;
     if (!finalNodeViewChildrenUseBothHeaderSlots(false)) return 5;
     if (!finalNodeViewChildrenUseBothHeaderSlots(true)) return 6;
-    if (!elisionPreservesCompleteCharactersAndUnrelatedSpans()) return 7;
+    if (!portRequiresExactPair(false) || !portRequiresExactPair(true)) return 9;
+    if (!elisionPreservesCompleteCharactersAndUnrelatedSpans() || !allElisionCuts()) return 7;
+    for (unsigned mask = 0; mask < 1024; ++mask) {
+        const auto bit = [mask](unsigned i) { return (mask & (1U << i)) != 0; };
+        OwnerProof state{bit(0), bit(1), bit(2), bit(3), bit(4),
+                         bit(5), bit(6), bit(7), bit(8), bit(9)};
+        if (dependency_node_font::policy::completeOwnerProof(state) != (mask == 1023)) return 8;
+    }
     return 0;
 }

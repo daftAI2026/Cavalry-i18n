@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖仓外表生成器、合成行与可选的SHA锁定官方MetaData目录。
- * [OUTPUT]: 验证C++转义、仓外边界、分版本三语说明表及根排版表。
+ * [OUTPUT]: 验证C++转义、UTF-8严格字节序、仓外边界、分版本三语说明表及根排版表。
  * [POS]: 纯构建期合同；不读取安装profile，不启动App，不证明live consumer。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -177,5 +177,23 @@ test('2.8.2 validates 514 descriptions and projects both new API roots', {
     }
   } finally {
     fs.rmSync(directory, { recursive: true, force: true });
+  }
+});
+
+test('each table is strictly byte-ordered even across UTF-16 ordering boundaries', () => {
+  const rows = ['a', 'aa', 'é', '中', '\uE000', '😀'].map(runtimeName => ({
+    runtimeName, sourceDescription: 'source',
+    translations: { 'zh-Hans': '简', 'zh-Hant': '繁', ja_JP: '日' },
+  }));
+  // Each table has its own namespace. Sharing names across tables is intentional.
+  assert.doesNotThrow(() => generator.renderCppTable(rows, rows));
+  for (let i = 1; i < rows.length; ++i) {
+    for (const replacement of [rows[i - 1], rows[i]]) {
+      const bad = rows.slice();
+      bad.splice(i - 1, 2, replacement, rows[i - 1]);
+      for (const pair of [[bad, rows], [rows, bad]]) {
+        assert.throws(() => generator.renderCppTable(...pair), /strictly increase in UTF-8 order/);
+      }
+    }
   }
 });

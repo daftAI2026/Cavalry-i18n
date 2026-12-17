@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 2.8.0历史审批、历史2.8.1目标快照与2.8.2生产目标的三语增量。
- * [OUTPUT]: 验证两次增量的源绑定、删除、升级消息和未变译文复用边界。
+ * [OUTPUT]: 验证两次增量的源绑定、删除、文件菜单与提示语义、升级消息和未变译文复用边界。
  * [POS]: 原生版本增补行为合同，不授实屏或字体PASS。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -158,6 +158,33 @@ test('2.8.2 update notices and AI upgrade copy use the local feature names', () 
     }
     for (const key of ['file.dialog.newerVersionMessage', 'sceneFile.dialog.cannotSaveMessage', 'licence.dialog.proRequiredMessage']) {
       assert.equal(text(key).split('{0}').length, 2);
+    }
+  }
+});
+
+test('2.8.2 menu and hint edits preserve identity, control names and vendor Japanese', () => {
+  const next = new Map(approvedEntries('2.8.2').map(row => [row.key, row]));
+  const terms = {
+    'menu.file.openRecent': ['场景', '場景', 'シーン'],
+    'menu.file.incrementAndSave': ['版本号', '版本號', 'バージョン番号'],
+    'menu.file.restoreAutosave': ['自动备份', '自動備份', 'バックアップ'],
+    'menu.file.saveAsEncrypted': ['加密文件...', '加密檔案...', '暗号化'],
+    'onboarding.connectionBasics.step2.body': ['<b>位置 X</b>', '<b>位置 X</b>', 'Position X'],
+    'attrInfo:voxelizeDistribution.size': ['体素', '體素', 'ボクセル'],
+  };
+  for (const [key, expected] of Object.entries(terms)) {
+    const old = currentByKey.get(key);
+    const { translations, ...identity } = next.get(key);
+    assert.deepEqual({ ...identity, translations: old.translations }, old);
+    assert.ok(!identity.dontTranslate);
+    if (identity.vendorJapanese && identity.vendorJapanese !== identity.source) {
+      assert.equal(translations.ja_JP.text, identity.vendorJapanese);
+    }
+    for (const [i, locale] of ['zh-Hans', 'zh-Hant', 'ja_JP'].entries()) {
+      const { text } = translations[locale];
+      assert.ok(text.includes(expected[i]), key + '/' + locale);
+      assert.doesNotMatch(text, /在在|ボクセルセル/);
+      assert.equal(text.endsWith('...'), identity.source.endsWith('...'));
     }
   }
 });

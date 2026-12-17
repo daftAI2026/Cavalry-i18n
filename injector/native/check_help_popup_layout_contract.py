@@ -1,6 +1,6 @@
 """
-[INPUT]: 依赖401根布局表、精确arm64帮助调用与候选LLVM Bind表。
-[OUTPUT]: 核验调用方原函数透传、401表、Qt two-level绑定和窄布局边界。
+[INPUT]: 依赖静态检查目标、对应布局表、精确arm64帮助调用与候选LLVM Bind表。
+[OUTPUT]: 核验调用方原函数透传、401/403表、Qt two-level绑定和窄布局边界。
 [POS]: 候选构建后的静态ABI门；不启动Cavalry或授予实屏消费信用。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -13,7 +13,7 @@ import re
 import sys
 
 from check_candidate_contract import (
-    arm64_macho_bytes_at, cpp_byte_array, cpp_hex, cpp_string, require, run,
+    TARGET_VERSION, arm64_macho_bytes_at, cpp_byte_array, cpp_hex, cpp_string, require, run,
 )
 from macho_bindings import (
     BindingRequirement, read_bindings, validate_bindings,
@@ -58,6 +58,13 @@ def stub_bytes(image: pathlib.Path, offset: int, length: int) -> bytes:
                     for step in range(0, length, 4))
 
 
+# These expectations are independent of the generated receipt and the C++ headers.
+ROOTS, CONTENT, CALL, RETURN_PC, STUB = {
+    "2.8.0": (401, 0x92394, 0x924F4, 0x92500, 0xAD15C),
+    "2.8.2": (403, 0x91548, 0x916A0, 0x916AC, 0xA8048),
+}[TARGET_VERSION]
+
+
 def main() -> None:
     require(len(sys.argv) == 5,
             "用法: check_help_popup_layout_contract.py ROOT OUT FRAMEWORKS CANDIDATE")
@@ -74,22 +81,22 @@ def main() -> None:
     layout_file = out / "help-description-table.inc.layout.inc"
     receipt_file = out / "help-description-table.inc.receipt.json"
     require(layout_file.is_file() and receipt_file.is_file(),
-            "缺少构建期401根布局表或其回执")
+            f"缺少构建期{ROOTS}根布局表或其回执")
     receipt = json.loads(receipt_file.read_text())
     layout_sha = hashlib.sha256(layout_file.read_bytes()).hexdigest()
     require(receipt["output"]["layoutSha256"] == layout_sha
-            and receipt["output"]["layoutRootEntries"] == 401,
-            "布局表哈希或401根分母与producer回执不一致")
+            and receipt["output"]["layoutRootEntries"] == ROOTS,
+            f"布局表哈希或{ROOTS}根分母与producer回执不一致")
     layout_text = layout_file.read_text()
     require("struct Row {" in layout_text
             and "kRows[]" in layout_text and "kRowCount" in layout_text,
             "构建产物不是批准的根布局表")
 
     expected_values = {
-        "kDocumentationSetContentOffset": 0x92394,
-        "kActivateCallWindowOffset": 0x924F4,
-        "kActivateReturnOffset": 0x92500,
-        "kActivateImportStubOffset": 0xAD15C,
+        "kDocumentationSetContentOffset": CONTENT,
+        "kActivateCallWindowOffset": CALL,
+        "kActivateReturnOffset": RETURN_PC,
+        "kActivateImportStubOffset": STUB,
         "kQtLayoutActivateOffset": 0x3CDA0,
     }
     for name, value in expected_values.items():
@@ -149,7 +156,7 @@ def main() -> None:
             and "static const int envelopeWidth" in adapter
             and "native_help_popup_metadata::kRowCount" in adapter
             and "NATIVE_HELP_LAYOUT_ROWS" in adapter,
-            "adapter必须只在首次精确帮助调用缓存401布局宽度")
+            f"adapter必须只在首次精确帮助调用缓存{ROOTS}布局宽度")
     require(all(token not in adapter for token in (
         "QTimer", "setFixedWidth", "setFixedHeight", "setFixedSize",
         "setGeometry(", "setFont(", "setStyleSheet(", "setText(",
@@ -188,7 +195,7 @@ def main() -> None:
             "candidate QtWidgets QLayout binding contract failed:\n  - " +
             "\n  - ".join(binding_errors))
 
-    print("PASS: 401-row table receipt and approved source identity")
+    print(f"PASS: {ROOTS}-row table receipt and approved source identity")
     print("PASS: exact setContent QLayout::activate arm64 source window")
     print("PASS: narrow return-PC gate, one cached width, one original call")
     print("PASS: unknown callers use one original activation; no font/content/padding edits or event pumping")

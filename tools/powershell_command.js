@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * [INPUT]: 依赖 Windows PATH 中可用的 pwsh.exe 或 powershell.exe、待执行的仓库 PowerShell 脚本与 node:child_process 无 shell 启动能力
- * [OUTPUT]: 对外提供 runPowerShellScript；优先复用 PowerShell 7，仅在宿主不存在时回退 Windows PowerShell，并原样透传脚本退出状态
+ * [OUTPUT]: 对外提供 runPowerShellScript 和单独的跨平台合同入口 runPowerShellContract；优先复用 PowerShell 7，仅在宿主不存在时回退 Windows PowerShell，并原样透传脚本退出状态
  * [POS]: tools 的 Windows 开发脚本宿主边界，隔离跨 PowerShell edition 继承的 PSModulePath，供 injector 构建与 NSIS 安装态守门复用
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -72,6 +72,16 @@ function runPowerShellScript(
   );
 }
 
+// Only test drivers opt in to pwsh outside Windows. Product builds keep their own host selection.
+function runPowerShellContract(scriptPath, args) {
+  if (process.platform === 'win32') return runPowerShellScript(scriptPath, args);
+  const result = spawnSync(process.env.CAVALRY_I18N_PWSH, [
+    '-NoLogo', '-NoProfile', '-NonInteractive', '-File', scriptPath, ...args,
+  ], { encoding: 'utf8' });
+  if (result.error) throw result.error;
+  return result;
+}
+
 function main(arguments_) {
   const [scriptPath, ...scriptArguments] = arguments_;
   const result = runPowerShellScript(scriptPath, scriptArguments);
@@ -94,6 +104,7 @@ if (require.main === module) {
 }
 
 module.exports = {
+  runPowerShellContract,
   runPowerShellScript,
   withoutPowerShellModulePath,
 };

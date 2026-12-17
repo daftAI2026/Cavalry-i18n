@@ -13,8 +13,8 @@ Cavalry 2.8.2 Intel专属ABI与构建输入。共享composer按显式x86_64目�
 
 - `native_candidate_architecture*.h/cpp`：目标UUID与架构准入、未知caller及头文件编译夹具。
 - `native_font_x86_64_abi_contract.h`、`getpath_*contract.h`、`viewport_*h`、`timeline_*h`：既有Intel字体、FPS、Graph、Timeline与Viewport的282身份和owner窗口。
-- `check_font_abi_x86_64.py`、`check_getpath_cache_x86_64.py`、`check_timeline_owner_observer_x86_64.py`：只读官方切片字节、符号和寄存器合同。
-- `dependency_node_font_abi_contract.h`、`check_dependency_node_font_abi.py`：NodeView Name/Type、标准libc++名称源、measure/draw调用帧与静态核验。
+- `check_font_abi_x86_64.py`、`check_getpath_cache_x86_64.py`、`check_timeline_owner_observer_x86_64.py` 位于父层共享源码。构建脚本显式选择282字体字节窗及Timeline独立摘要与反汇编目标，缓存检查读取所选Graph头的导出偏移。
+- `dependency_node_font_abi_contract.h`、`check_dependency_node_font_abi.py`：Intel NodeView标题和配对端口虚表、标准libc++文字源、measure/draw调用帧与静态核验。
 - `native_locale*contract.h`、`help_popup_layout*`：locale sret与帮助布局ABI及C++夹具。
 - `demo_reader_abi_contract.h`、`save_scene_caption_abi_contract.h`、`welcome_log_it_abi_contract.h`、`dg_context_menu_abi_contract.h`：Demo、Save/Open、Welcome和五个菜单固定调用点。
 - `check_locale_popup_contract.py`：合并核对locale、Popup与上述固定调用点。

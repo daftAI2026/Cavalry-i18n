@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 [INPUT]: 依赖只读官方2.8 Frameworks、builder生成的源码manifest与x86_64 observer合同。
-[OUTPUT]: 核精确机器码，真实编译/链接x86_64 veneer并执行寄存器合同。
+[OUTPUT]: 按显式282或默认历史目标固定完整摘要、UUID和反汇编范围，核精确机器码，真实编译/链接x86_64 veneer并执行寄存器合同。
 [POS]: 单一Timeline ABI离线验证入口；不构建或接入完整native候选。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -16,7 +16,7 @@ import shlex
 import stat
 import subprocess
 import sys
-from typing import Sequence
+from typing import NamedTuple, Sequence
 
 sys.dont_write_bytecode = True
 NATIVE_DIR = pathlib.Path(__file__).resolve().parent
@@ -24,12 +24,28 @@ sys.path.insert(0, str(NATIVE_DIR))
 import check_candidate_contract as candidate_contract  # noqa: E402
 import native_source_manifest_x86_64 as source_manifest  # noqa: E402
 
-EXPECTED_EXTENSION_SHA = (
-    "55c165bfa3f780f73e35a0b4e7cbd30929fe54de46c41424c74a239e2f9f4d15"
+
+class Target(NamedTuple):
+    extension_sha: str
+    skia_sha: str
+    extension_uuid: str
+    skia_uuid: str
+
+
+LEGACY = Target(
+    "55c165bfa3f780f73e35a0b4e7cbd30929fe54de46c41424c74a239e2f9f4d15",
+    "90f898395fe68f6922c1377841074f34d777ffe039c5175c881a4154d92863c2",
+    "DB431633-99A8-3C32-89EF-3378D4B418EA",
+    "3E709FF2-F798-3456-9282-28F9350B57A7",
 )
-EXPECTED_SKIA_SHA = (
-    "90f898395fe68f6922c1377841074f34d777ffe039c5175c881a4154d92863c2"
+V282 = Target(
+    "518c0b9889bb2f88d798b321b1e459e7af6a01c71076d1a2d963ffbb84c069bd",
+    "1e24caf0316b945e3d69cb4eb016ea74a712f0e39c24007167dbc227069b2c9a",
+    "C3212E8A-B23C-31F2-A69F-AB12E82AC1CE",
+    "8C5F8E49-E4B8-3A6E-A994-21768E88DED5",
 )
+
+
 class CheckError(RuntimeError):
     pass
 
@@ -164,23 +180,44 @@ def parse_contract() -> tuple[
 
 def selected_vendor_instructions(
     extension: pathlib.Path, offsets: dict[str, int],
-    arrays: dict[str, bytes], out_dir: pathlib.Path,
+    arrays: dict[str, bytes], out_dir: pathlib.Path, symbols: dict[str, str],
+    target: Target,
 ) -> dict[int, tuple[bytes, str]]:
-    addresses = {
-        offsets[key]
-        for key in (
-            "kClosureCallOffset", "kClosureCaptureOffset",
-            "kMeasureCaptureLoadOffset",
-            "kMeasureCallOffset", "kMeasureReturnUseOffset",
-            "kDrawCaptureLoadOffset", "kDrawCallOffset",
-        )
-    }
+    addresses = {offsets[key] for key in (
+        "kClosureCallOffset", "kClosureCaptureOffset", "kMeasureCaptureLoadOffset",
+        "kMeasureCallOffset", "kMeasureReturnUseOffset", "kDrawCaptureLoadOffset", "kDrawCallOffset",
+    )}
     addresses.add(offsets["kMeasureCaptureLoadOffset"] + 4)
-    ranges = (
-        (offsets["kMeasureArgSetupOffset"], arrays["kMeasureArgSetupBytes"]),
-        (offsets["kDrawTextArgSetupOffset"], arrays["kDrawTextArgSetupBytes"]),
-        (offsets["kDrawFloatArgSetupOffset"], arrays["kDrawFloatArgSetupBytes"]),
-    )
+    ranges = tuple((offsets[key], arrays[array]) for key, array in (
+        ("kMeasureArgSetupOffset", "kMeasureArgSetupBytes"),
+        ("kDrawTextArgSetupOffset", "kDrawTextArgSetupBytes"),
+        ("kDrawFloatArgSetupOffset", "kDrawFloatArgSetupBytes"),
+    ))
+    if target == LEGACY:
+        return legacy_instructions(extension, out_dir, addresses, ranges)
+    found: dict[int, tuple[bytes, str]] = {}
+    pattern = re.compile(r"^\s*([0-9a-fA-F]+):\s*((?:[0-9a-fA-F]{2}\s+)+)(.*)$")
+    with (out_dir / "vendor-x86_64-instructions.log").open("w") as log:
+        for index, symbol in enumerate((symbols["kPaintNodeTextSymbol"], symbols["kTimelineClosureSymbol"])):
+            command = ["xcrun", "llvm-objdump", "--macho", "--arch=x86_64", "-d",
+                       "--dis-symname", symbol, str(extension)]
+            result = record_command(f"vendor-function-{index}", command, out_dir)
+            log.write(f"$ {shlex.join(command)}\n")
+            for line in result.stdout.splitlines():
+                match = pattern.match(line)
+                if match is None:
+                    continue
+                address = int(match.group(1), 16)
+                if address not in addresses and not any(
+                        begin <= address < begin + len(expected) for begin, expected in ranges):
+                    continue
+                found[address] = (bytes.fromhex(match.group(2)), match.group(3).strip())
+                log.write(line + "\n")
+    (out_dir / "vendor-x86_64-instructions.exit").write_text("0\n")
+    return found
+
+
+def legacy_instructions(extension, out_dir, addresses, ranges):
     command = [
         "xcrun", "llvm-objdump", "--macho", "--arch=x86_64", "-d",
         str(extension),
@@ -238,6 +275,7 @@ def instruction_window_bytes(
 def verify_official_abi(
     frameworks: pathlib.Path, out_dir: pathlib.Path,
     offsets: dict[str, int], arrays: dict[str, bytes], symbols: dict[str, str],
+    target: Target,
 ) -> None:
     extension = frameworks / "libExtensionLayer.dylib"
     skia = frameworks / "libskia.dylib"
@@ -259,9 +297,9 @@ def verify_official_abi(
 
     extension_sha = hash_file(extension)
     skia_sha = hash_file(skia)
-    require(extension_sha == EXPECTED_EXTENSION_SHA,
+    require(extension_sha == target.extension_sha,
             "官方Extension整文件SHA偏离只读采样")
-    require(skia_sha == EXPECTED_SKIA_SHA,
+    require(skia_sha == target.skia_sha,
             "官方libskia整文件SHA偏离只读采样")
     (out_dir / "vendor-sha256.log").write_text(
         f"{extension_sha}  {extension}\n{skia_sha}  {skia}\n"
@@ -272,9 +310,9 @@ def verify_official_abi(
         "vendor-uuids", ["xcrun", "dwarfdump", "--uuid", str(extension), str(skia)],
         out_dir,
     ).stdout
-    require("DB431633-99A8-3C32-89EF-3378D4B418EA (x86_64)" in uuid_text,
+    require(f"{target.extension_uuid} (x86_64)" in uuid_text,
             "官方Extension x86_64 UUID偏离")
-    require("3E709FF2-F798-3456-9282-28F9350B57A7 (x86_64)" in uuid_text,
+    require(f"{target.skia_uuid} (x86_64)" in uuid_text,
             "官方libskia x86_64 UUID偏离")
 
     ext_symbols = record_command(
@@ -296,7 +334,7 @@ def verify_official_abi(
                 f"Extension符号偏移不匹配: {symbol}")
     require(offsets["kPaintNodeTextOffset"] < offsets["kClosureCallOffset"]
             < offsets["kClosureEntryOffset"],
-            "闭包调用点不在paintNodeText与$_46符号地址之间")
+            "闭包调用点不在paintNodeText与闭包符号地址之间")
     for key in ("kMeasureSymbol", "kDrawSymbol"):
         rows = [line.split() for line in skia_symbols.splitlines()
                 if line.split() and line.split()[-1] == symbols[key]]
@@ -315,7 +353,7 @@ def verify_official_abi(
             "Extension未按x86_64双层导入drawSimpleText")
 
     instructions = selected_vendor_instructions(
-        extension, offsets, arrays, out_dir,
+        extension, offsets, arrays, out_dir, symbols, target,
     )
     expected_bytes = {
         offsets["kClosureCallOffset"]: arrays["kClosureCallBytes"],
@@ -337,7 +375,7 @@ def verify_official_abi(
                 f"官方x86_64机器码偏离合同: 0x{address:x}")
     require(symbols["kTimelineClosureSymbol"] in
             instructions[offsets["kClosureCallOffset"]][1],
-            "paintNodeText未调用固定$_46 closure")
+            "paintNodeText未调用固定闭包")
     require(symbols["kMeasureSymbol"] in
             instructions[offsets["kMeasureCallOffset"]][1],
             "精确measure call site未绑定SkFont::measureText")
@@ -354,7 +392,7 @@ def verify_official_abi(
         )
         require(actual == arrays[array_key], f"官方x86_64{label}机器码偏离合同")
     require("%rdi, %rbx" in instructions[offsets["kClosureCaptureOffset"]][1],
-            "$_46未将closure保存到callee-saved%rbx")
+            "闭包入口未将closure保存到callee-saved%rbx")
     require(offsets["kMeasureCallOffset"] +
             len(arrays["kMeasureCallBytes"]) == offsets["kMeasureReturnOffset"],
             "Measure return PC不是原call后的首地址")
@@ -408,11 +446,12 @@ def compile_and_link(native: pathlib.Path, out_dir: pathlib.Path) -> pathlib.Pat
 
 
 def main() -> int:
-    if len(sys.argv) != 4:
+    target = V282 if sys.argv[4:] == ["--target-282"] else LEGACY
+    if len(sys.argv) != 4 and target == LEGACY:
         print(
             "用法: python3 check_timeline_owner_observer_x86_64.py "
             "<readonly-Cavalry-2.8-Contents/Frameworks> <evidence-output-dir> "
-            "<builder-source-manifest.json>",
+            "<builder-source-manifest.json> [--target-282]",
             file=sys.stderr,
         )
         return 2
@@ -433,7 +472,7 @@ def main() -> int:
     try:
         check_source_identity(source_root, out_dir, manifest_path)
         _, offsets, arrays, symbols = parse_contract()
-        verify_official_abi(frameworks, out_dir, offsets, arrays, symbols)
+        verify_official_abi(frameworks, out_dir, offsets, arrays, symbols, target)
         binary = compile_and_link(NATIVE_DIR, out_dir)
         run_result = record_command(
             "run-veneer-contract-x86_64",
@@ -446,8 +485,8 @@ def main() -> int:
             )
         summary.update({
             "status": "PASS_X86_64_TIMELINE_VENEER_CONTRACT_ONLY",
-            "officialExtensionSha256": EXPECTED_EXTENSION_SHA,
-            "officialSkiaSha256": EXPECTED_SKIA_SHA,
+            "officialExtensionSha256": target.extension_sha,
+            "officialSkiaSha256": target.skia_sha,
             "binary": str(binary),
             "binarySha256": hash_file(binary),
             "runtimeContract": "PASS",
