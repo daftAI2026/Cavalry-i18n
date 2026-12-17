@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Read-only static audit for Cavalry 2.8.2 Intel NodeView/TextView ABI profile."""
+"""[INPUT]: Official 2.8.2 Intel ExtensionLayer slice and ABI profile.
+[OUTPUT]: Checks node headers, port vtables and text measurement/drawing contracts.
+[POS]: Read-only build gate. No application launch.
+[PROTOCOL]: Update with the ABI contract, then check CLAUDE.md.
+"""
 from __future__ import annotations
 import argparse
 import ast
@@ -58,6 +62,8 @@ SYMBOL_OFFSET = {
     'kTextViewSetTextTargetInvokeSymbol': 'kTextViewSetTextTargetInvokeOffset',
     'kTextViewVtableSymbol': 'kTextViewVtableOffset',
     'kNodeViewVtableSymbol': 'kNodeViewVtableOffset',
+    'kViewComposerVtableSymbol': 'kViewComposerVtableOffset',
+    'kInOutViewVtableSymbol': 'kInOutViewVtableOffset',
     'kHeaderDecorationVtableSymbol': 'kHeaderDecorationVtableOffset',
     'kTextViewConstructorTargetVtableSymbol': 'kTextViewConstructorTargetVtableOffset',
     'kTextViewSetTextTargetVtableSymbol': 'kTextViewSetTextTargetVtableOffset',

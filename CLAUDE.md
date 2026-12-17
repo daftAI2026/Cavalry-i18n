@@ -18,6 +18,8 @@ Welcome、双Save caption、Graph空态与Demo reader源码已归位。9c冻结�
 验收schema2按ID归并复验历史。逐条和JSONL批量入口共用失败复验规则，分开保存完整源键库存与批准实屏项。旧表显式迁移保留原件、全部历史及逐项映射；库存不授通过信用，未解决失败不转库存。
 插件324源键与ToolHelp三语198译值各保留库存；ToolHelp沿既有四工具组。Timeline180观察索引由15父场景负责；Null15误展开源项归库存。macOS细项数由当前目录生成，同一场景可共享操作。
 
+macOS 2.8.2 依赖图按架构分别核实节点标题与端口布局。只为直属标题和同一节点下配对的端口文字复用全串字体回退，不修改名称、连接或槽位索引。
+
 Windows 2.8.2生产入口沿2.8.0成功基线复用native资源与用户事务；安装发现沿既有动态链，profile独立解析Local/Roaming系统根。ToolHelp确认零写者时不启动辅助进程；同名进程再核用户SID。安装journal与profile共享Windows目录同步，实际补充runtime与完整验收独立裁决。
 Windows2.8.2窄补充在`injector/windows/native/`：Windows独立核官方PE、fmt11与全部既有caller；节点图只在直属标题或节点内双向配对的端口文字绘制时捕获原厂完整串，同次测量/绘制复用字体并沿Mac纯策略修复UTF8省略；保存/Open caption与五项菜单继续由共享策略投影，不改身份。复用225项/固定状态及Graph目录/完整字形覆盖与标题、保存caption、Guide、内置Easing及Fast Unicode策略；386/17帮助说明及403根四行布局共用既有producer，Windows单独证明MSVC文档/调用布局。Demo沿共享297源/489位置，仅将完整源等价的Windows CRLF映射到实际SHA/位置，在动态官方Preset根与菜单工厂/Onboarding两个已证reader投影。Welcome沿共享裸句/精确节日策略，Windows先核logger及启动producer才读取影子payload。Qt6.9.2构建且只用宿主Qt。runtime-only沿既有QPA/vendor备份/CAS和固定payload journal，普通根/Program Files共用执行器；状态同时比较编译期runtime来源。完整实屏与首帧验收独立，不继承Mac或私人helper信用。
 

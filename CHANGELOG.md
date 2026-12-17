@@ -14,6 +14,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- 修复 macOS 和 Windows 上依赖图的端口文字在简体中文、繁体中文和日文下可能显示为方框的问题，包括复制器和挤出的多路输入标签。
+
 ## [1.3.0] - 2026-12-16
 
 ### Added

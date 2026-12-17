@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """[INPUT]: Official Cavalry 2.8.2 arm64 ExtensionLayer and this slice's ABI contract.
 [OUTPUT]: Read-only vendor windows and profile checks; header indices describe the final live layout.
-[POS]: Dependency Graph NodeView header text owner proof; never launches or edits Cavalry.
+[POS]: Dependency Graph header and paired port owner proof; never launches or edits Cavalry.
 [PROTOCOL]: Update with the ABI contract, then check CLAUDE.md.
 """
 
@@ -33,6 +33,8 @@ SYMBOL_CONSTANTS = {
     "kTextViewConstructorTargetInvokeSymbol": 0x55A158,
     "kTextViewSetTextTargetInvokeSymbol": 0x5673C0,
     "kNodeViewVtableSymbol": 0x100DC88,
+    "kViewComposerVtableSymbol": 0x1009C28,
+    "kInOutViewVtableSymbol": 0x100DD30,
     "kHeaderDecorationVtableSymbol": 0x100DCD0,
     "kTextViewVtableSymbol": 0x100D6A0,
     "kTextViewConstructorTargetVtableSymbol": 0x100D6E8,
@@ -42,6 +44,8 @@ SYMBOL_CONSTANTS = {
 OFFSET_CONSTANTS = {
     "kNodeViewConstructorOffset": 0x55F178,
     "kNodeViewVtableOffset": 0x100DC88,
+    "kViewComposerVtableOffset": 0x1009C28,
+    "kInOutViewVtableOffset": 0x100DD30,
     "kHeaderDecorationVtableOffset": 0x100DCD0,
     "kTextViewConstructorOffset": 0x559CE0,
     "kTextViewVtableOffset": 0x100D6A0,

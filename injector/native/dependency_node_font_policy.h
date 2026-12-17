@@ -1,7 +1,7 @@
 /**
- * [INPUT]: 依赖NodeView header合同、完整源串、实际省略片段与既有严格UTF8解码器。
- * [OUTPUT]: 判定header owner，并仅为切断UTF8字符的原厂省略片段提供完整字符边界。
- * [POS]: 仅描述已证 NodeView header 的准入条件；未知 Lina owner 一律不准入。
+ * [INPUT]: 依赖NodeView标题和端口归属、完整源串、实际省略片段与严格UTF8解码器。
+ * [OUTPUT]: 判定标签归属，仅修复切断UTF8字符的原厂省略片段。
+ * [POS]: 未证实归属的 Lina 文字不准入。
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
 #pragma once
@@ -35,10 +35,10 @@ struct OwnerProof {
     bool frameChainReadable = false;
     bool exactLinaCallChain = false;
     bool textViewVtable = false;
-    bool nodeViewParentPointer = false;
+    bool parentPointer = false;
     bool nodeViewVtable = false;
     bool directChildVector = false;
-    bool exactHeaderChild = false;
+    bool exactLabelChild = false;
     bool recognizedSourceTarget = false;
     bool completeSourceString = false;
 };
@@ -59,8 +59,8 @@ constexpr bool completeOwnerProof(const OwnerProof &proof) noexcept
 {
     return proof.exactSkiaCaller && proof.frameChainReadable &&
         proof.exactLinaCallChain && proof.textViewVtable &&
-        proof.nodeViewParentPointer && proof.nodeViewVtable &&
-        proof.directChildVector && proof.exactHeaderChild &&
+        proof.parentPointer && proof.nodeViewVtable &&
+        proof.directChildVector && proof.exactLabelChild &&
         proof.recognizedSourceTarget && proof.completeSourceString;
 }
 

@@ -3,7 +3,7 @@
 
 本目录保存 `CAVALRY_NATIVE_TARGET_282` 使用的Cavalry 2.8.2 arm64 ABI合同；当前默认arm64 builder会设置该宏。14个既有合同头保留未定义宏时的2.8.0历史源，定义目标宏后由对应源头包含本目录版本。
 
-`dependency_node_font_abi_contract.h` 是282 arm64新增合同；Name/Type相对位置为0/1，可选ComplexRoundRectView前项使两者后移一项；Composer不准入，2.8.0没有该字体准入。
+`dependency_node_font_abi_contract.h` 锁定282 arm64的Name/Type相对位置0/1与可选装饰前项，另核ViewComposer和InOutView虚表，仅准节点下配对的端口文字。2.8.0没有该字体准入。
 `title_format_abi_contract.h` 只包含282 arm64 fmt11合同；x86_64由独立子目录覆盖隔离树，使用本架构fmt11合同。
 `timeline_system_fallback_contract.h` 锁定282 SkFont::setSize窗口，首指令字节为`01 e4 00 6f`。
 

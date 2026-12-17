@@ -170,16 +170,16 @@ x86_macho_contract.py: Intel UUID与符号检查，另供两种架构打开原�
 
 native_font_candidate.mm（2.8.2增量）: 仅显式arm64目标启用NodeView头文字与fmt v11符号；默认2.8.0路径保持原样。
 utf8_elision_policy.h: 跨平台纯UTF8省略边界；只修与完整源串吻合的截断片段，不依赖Mac或Windows对象ABI。
-dependency_node_font_policy.h: 识别282两header slots；复用共享UTF8省略边界，Mac原有接口保持一致。
-dependency_node_font_adapter.inc: 证明两种NodeView布局、完整源串与caller帧；字体覆盖后仅在同步原调用中修复省略span，模型原文不变。
-dependency_node_font_contract_test.cpp: 验证measure/draw取帧与有/无ComplexRoundRectView前项的两种布局；仅准两个header，拒绝composer伪装者。 穷举十个归属条件及UTF-8截断位置。
-skia_text_dispatch_282.inc: 仅供CAVALRY_NATIVE_TARGET_282 arm64使用；把两个NodeView header的Measure/Draw接入既有字体核心。
+dependency_node_font_policy.h: 验证282节点文字归属和完整源串，复用共享UTF8省略边界。
+dependency_node_font_adapter.inc: 证明直属标题或ViewComposer中的TextView/InOutView双向配对，沿精确caller和全串快照同步测绘，不扫节点树。
+dependency_node_font_contract_test.cpp: 验证measure/draw取帧、两种标题布局、正反端口顺序和逐项断链拒绝，穷举归属条件及UTF8截断位置。
+skia_text_dispatch_282.inc: 把282节点标题与配对端口的精确Measure/Draw调用接入既有字体核心。
 
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 
 build_candidate_2_8_2.py：在临时源树按arm64/x86_64选择独立abi_2_8_2合同与目标构建脚本；fmt11标题只核C字符串指针，不要求未初始化的第二word；不覆盖280原源或安装App。
 build_candidate_2_8_2_test.py：核282架构选择、隔离源及fmt/Viewport/TextBlob输入；编译实际选中的标题suffix判断，验证282允许非零第二word、未知/空指针仍拒绝，280零值合同与原源保留。 逐架构核对四个共享C++测试，ARM另核两份、Intel另核三份共享Python检查的源字节，拒绝缺失或重复的替换锚点。
-check_dependency_node_font_contract.py：对282 NodeView两header定位的符号与调用窗做只读vendor校验。
+check_dependency_node_font_contract.py：只读验证282 NodeView标题、端口配对虚表与调用窗。
 dg_context_menu_abi_contract.h: 仅282 arm64锁定ToolMenu及五个TransformTool菜单helper的符号、frame prologue与调用字节。
 dg_context_menu_policy.h: 纯source/helper策略供Mac与Windows复用；构建器只生成五条已批准三语菜单文本，未知locale与源原样透传。
 dg_context_menu_contract_test.cpp: 显式引入282双架构ABI合同，验证 Finder 显示与五项source/caller/locale门、三语值与单次转发。

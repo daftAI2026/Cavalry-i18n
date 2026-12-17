@@ -1,6 +1,6 @@
 """
 [INPUT]: 依赖候选源码、冻结表、共享Mach-O字节窗、Frameworks与LLVM候选Bind表。
-[OUTPUT]: 固定2.8.2静态检查目标，核验225槽GetPath、共享字体factory入口及FPS/Graph/标题/Fast/Mesh ABI；聚合two-level绑定错误。
+[OUTPUT]: 固定2.8.2静态检查目标，核验225槽GetPath、共享字体、节点标题与端口、FPS/Graph/标题/Fast/Mesh ABI及绑定。
 [POS]: 候选静态门；核GetPath精确veneer、source-bound文本与二进制ABI。
 [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
 """
@@ -1094,13 +1094,14 @@ def main() -> None:
             "isMeasureReturnOffset(callerPc - extensionBase)" in skia_dispatch and
             "isDrawReturnOffset(callerPc - extensionBase)" in skia_dispatch and
             skia_dispatch.count("dependency_node_font_adapter::dispatchDependencyNodeFont(") == 2 and
-            "proveNodeViewHeaderTextView" in node_adapter and
+            "proveNodeViewTextView" in node_adapter and
+            "provePortPair" in node_adapter and
             "snapshotTextViewSource" in node_adapter and
             "dispatchVerifiedText(originalFont, fullSource" in node_adapter and
             "completeOwnerProof" in node_adapter and
             "HeaderSlot::NiceName" in node_policy and
             "HeaderSlot::NodeType" in node_policy,
-            "Dependency Graph NodeView字体适配必须只接两个经证明的header TextView Measure/Draw owner")
+            "Dependency Graph字体适配仅限NodeView直属标题或已配对的端口文字")
 
     checks = [
         "PASS: 5 input image arm64 UUID contracts, including fmt 11.2.0",
@@ -1115,7 +1116,7 @@ def main() -> None:
         "PASS: native getter once/exception and GetPath unknown-owner source gates",
         "PASS: exact FPS direct caller bytes and two-return owner contract",
         "PASS: exact GraphEditor caller bytes, direct frame owner and three full strings",
-        "PASS: exact Dependency Graph NodeView Measure/Draw and two header TextView owner routes",
+        "PASS: exact Dependency Graph NodeView Measure/Draw for headers and paired ports",
         "PASS: one gLocale, 512-byte GetPath cap, 225 source-bound UI strings",
         "PASS: exact Gui::updateAppTitle caller, format pointer/length and descriptor",
         "PASS: fmt11 ABI probe matches sret x8, format view x0/x1, args x2/x3",
