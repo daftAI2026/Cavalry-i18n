@@ -274,7 +274,7 @@ dependencies = [
 
 [[package]]
 name = "cavalry-i18n-tauri"
-version = "1.3.0"
+version = "1.3.1"
 dependencies = [
  "base64 0.22.1",
  "cc",
